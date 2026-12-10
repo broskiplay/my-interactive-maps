@@ -1,0 +1,56 @@
+# Сумма сбора DonationAlerts → data/goal.json раз в час.
+# Ссылка виджета цели с токеном — секрет репозитория DA_GOAL_URL (Settings → Secrets and variables → Actions);
+# имена для строки благодарности — API DonationAlerts, секрет DA_TOKEN (как получить — scripts/donate_goal.py).
+# Если сумма изменилась: коммит goal.json в main и запуск сборки Pages
+# (push от GITHUB_TOKEN сам pages.yml не запускает, поэтому — workflow_dispatch).
+name: Donate goal
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: donate-goal
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Сумма с виджета
+        env:
+          DA_GOAL_URL: ${{ secrets.DA_GOAL_URL }}
+          DA_TOKEN: ${{ secrets.DA_TOKEN }}
+        run: python3 scripts/donate_goal.py
+
+      - name: Коммит и пересборка сайта
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet -- data/goal.json && { echo "без изменений"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Сбор: $(python3 -c 'import json;d=json.load(open("data/goal.json"));print(d["raised"],"/",d["goal"])')" -- data/goal.json
+          git pull --rebase && git push
+          gh workflow run pages.yml --ref main
+
+      # Сайт на Beget: подвал читает /data/goal.json в браузере, поэтому хватает залить один файл.
+      # Секреты: BEGET_SSH_KEY — закрытый ключ ~/.ssh/beget_ed25519, BEGET_HOST — vpuzyr28@vpuzyr28.beget.tech.
+      # Запись поверх файла (не mv) — иначе файл теряет ACL пользователя сайта и отдаёт 403.
+      - name: Заливка на Beget
+        env:
+          KEY: ${{ secrets.BEGET_SSH_KEY }}
+          HOST: ${{ secrets.BEGET_HOST }}
+        run: |
+          [ -n "$KEY" ] && [ -n "$HOST" ] || { echo "нет секретов BEGET_SSH_KEY/BEGET_HOST — пропуск"; exit 0; }
+          install -m 600 /dev/null ~/beget_key && printf '%s\n' "$KEY" > ~/beget_key
+          ssh -i ~/beget_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR "$HOST" \
+            'cat > broskiplay.ru/public_html/data/goal.json' < data/goal.json
+          rm -f ~/beget_key
