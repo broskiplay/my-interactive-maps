@@ -1864,9 +1864,9 @@ class Game:
     def sections(self):
         """[(путь, вкладка, заголовок, описание, лид, [(id группы, имя группы, [(href, имя, подпись)])])]"""
         g, full, b = self.cfg["short"], self.cfg["game"], "/" + self.base()
-        host_of = self.merged()[0]
-        items = [r for r in self.data["items"] if r["sec"] != "books" and r["slug"] not in host_of]
-        books = [r for r in self.data["items"] if r["sec"] == "books" and r["slug"] not in host_of]
+        variants = self.variant_slugs()
+        items = [r for r in self.data["items"] if r["sec"] != "books" and r["slug"] not in variants]
+        books = [r for r in self.data["items"] if r["sec"] == "books" and r["slug"] not in variants]
 
         def grouped(rows, key, names=None):
             by = {}

@@ -1167,7 +1167,7 @@ html[data-game="skyrim"] .db-qi-q-dbn { --qt: #6aa38c; } /* sp-ok: оттено�
 .dbs-game small { color: var(--sp-accent); font: 600 10.5px/1.1 var(--font-display); letter-spacing: .24em; text-transform: uppercase; }
 .dbs-game b { font: 700 21px/1.1 var(--font-display); letter-spacing: .03em; }
 .cp.db .dbs-game:hover b { color: var(--sp-accent); }
-.dbs-search { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 5px 0 14px; border-radius: var(--sp-r-pill); background: var(--sp-base); box-shadow: var(--sp-press); }
+.dbs-search { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 5px 0 14px; border-radius: var(--sp-r-pill); background: var(--sp-base); box-shadow: var(--sp-press); }
 .dbs-search:focus-within { box-shadow: var(--sp-press), inset 0 0 0 1.5px var(--sp-accent); }
 .dbs-search svg { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--sp-muted); stroke-width: 2; stroke-linecap: round; }
 .dbs-search input { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; background: none; color: var(--sp-text); font: 15px var(--font-body); outline: none; box-shadow: none; }
@@ -1392,11 +1392,12 @@ h1 + .db-copybar { margin: 0 0 14px; display: flex; }
 
 /* ---------- в каркасе сайта (html[data-shell], шапка и навигация — css/shell.css) ---------- */
 /* сцена записи — от нижнего края шапки, без полосы отступа .bx-body; полоса игры выезжает под шапкой, правее навигации */
-html[data-shell] .db-scene { top: -28px; }
+html[data-shell] .db-scene { width: calc(100vw - var(--bx-rail-w)); top: -28px; }
 html[data-shell] .dbs-fix { top: var(--bx-top-h); left: var(--bx-rail-w); z-index: 45; }
 @media (max-width: 860px) {
   html[data-shell] .db-scene { top: -20px; }
   /* над нижней панелью навигации */
+  html[data-shell] .db-copy { padding-bottom: 48px; }
   html[data-shell] .db-top { bottom: calc(76px + env(safe-area-inset-bottom)); }
   html[data-shell] .db-toast { bottom: calc(78px + env(safe-area-inset-bottom)); }
 }

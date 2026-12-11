@@ -13,7 +13,7 @@ export default function WrapLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru" suppressHydrationWarning>
       <head>
-        <link rel="stylesheet" href="/css/shell.css?v=dark16" />
+        <link rel="stylesheet" href="/css/shell.css?v=dark17" />
         <link rel="stylesheet" href="/css/ui-system.css?v=dark6" />
       </head>
       <body>{children}</body>

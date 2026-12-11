@@ -21,7 +21,7 @@ export function PageDocument({ page, children }: { page: PageKey; children: Reac
     <html {...props(p.htmlAttrs)} data-shell="" suppressHydrationWarning>
       <head>
         <RawHead tags={p.head} />
-        <link rel="stylesheet" href="/css/shell.css?v=dark16" />
+        <link rel="stylesheet" href="/css/shell.css?v=dark17" />
         <link rel="stylesheet" href="/css/ui-system.css?v=dark6" />
       </head>
       <body {...props(p.bodyAttrs)}>{children}</body>

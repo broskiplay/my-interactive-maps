@@ -25,7 +25,7 @@ export function MapDocument({ folder, mapId, children }: { folder: string; mapId
     <html {...props({ ...p.htmlAttrs, class: cls })}>
       <head>
         <RawHead tags={p.head.filter((tag) => !(typeof tag.attrs.href === "string" && tag.attrs.href.includes("/css/ui-system.css")))} />
-        <link rel="stylesheet" href="/css/shell.css?v=dark16" />
+        <link rel="stylesheet" href="/css/shell.css?v=dark17" />
         <link rel="stylesheet" href="/css/ui-system.css?v=dark6" />
         {/* скрипты движка подключаются только после гидратации (LegacyScripts) — качаем их заранее, параллельно с Next */}
         {[PWA, ...p.scripts].map((src) => (

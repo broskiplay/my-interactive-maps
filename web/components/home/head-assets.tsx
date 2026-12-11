@@ -13,7 +13,7 @@ export function HomeHeadAssets() {
       <link rel="preload" href="/fonts/manrope-cyrillic-var.woff2" as="font" type="font/woff2" crossOrigin="" />
       <link rel="preload" href="/fonts/unbounded-cyrillic-var.woff2" as="font" type="font/woff2" crossOrigin="" />
       <link rel="stylesheet" href="/css/spatial.css?v=dark2" />
-      <link rel="stylesheet" href="/css/shell.css?v=dark16" />
+      <link rel="stylesheet" href="/css/shell.css?v=dark17" />
       <link rel="stylesheet" href="/css/home-neo.css?v=bg22" />
       {/* Метрика DOM не трогает — грузится как раньше; остальные скрипты главной подключает <LegacyScripts> */}
       <script src="/js/metrika.js?v=1" defer />

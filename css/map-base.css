@@ -224,6 +224,11 @@ html[data-game] body > :is(.bp-suggest, #bp-notify, .support-toast) { margin-bot
 html[data-game] body.bp-focus :is(.bx-top, .bx-rail) { display: none; }
 html[data-game] body.bp-focus .bx-map { top: 0; left: 0; bottom: 0; }
 
+/* В низком окне зум оказывается на высоте язычка меню шириной до 26px. */
+@media (min-width: 701px) and (max-height: 560px) {
+    html[data-game] body:not(.bp-focus) .leaflet-left .leaflet-control-zoom { margin-left: calc(26px + var(--bp-gap)); }
+}
+
 /* Смартфон: кнопки зума «+/−» скрыты — зум жестами (щипок, двойной тап) */
 @media (max-width: 700px) {
     html[data-game] .leaflet-control-zoom { display: none !important; }

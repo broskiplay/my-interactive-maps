@@ -327,7 +327,7 @@ html[data-shell] .bx-top .auth-text b { font-weight: 600; }
 
 /* страницы, которые генерирует Python (база /db/): каркас вокруг их разметки — web/scripts/assemble.mjs, html[data-shell] */
 html[data-shell] body { padding: 0; }
-.bx-app-page .bx-body { min-height: calc(100dvh - var(--bx-top-h)); padding-bottom: 40px; }
+:where(.bx-app-page) .bx-body { min-height: calc(100dvh - var(--bx-top-h)); padding-bottom: 40px; }
 
 /* ---------- подвал ---------- */
 .bx-footer { max-width: 1320px; margin: 56px auto 0; padding: 28px 0 32px; border-top: 1px solid var(--bx-line); display: grid; gap: 20px; }
