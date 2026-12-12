@@ -158,7 +158,7 @@ MAX_WHERE = 40
 MAX_SHOTS = 6
 SHOTS_JS = '\n    <script src="/js/db-shots.js?v=1" defer></script>'
 CSS_V = 29
-JS_V = 21
+JS_V = 22
 LINKS_V = 3
 EXTRAS_V = 6
 SMALL = {}        # слаг игры → {"<kind> <адрес>"} уменьшенных копий (img_small)

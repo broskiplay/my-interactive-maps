@@ -245,7 +245,9 @@
             return;
         }
         var b = e.target.closest("[data-filter]"); if (!b) return;
-        filter = b.dataset.filter; write("bp_home_filter", filter); write("bp_home_order", order);
+        filter = b.dataset.filter;
+        if (filter === "all") genre = status = "";
+        write("bp_home_filter", filter); write("bp_home_order", order);
         openDd(dds[0], false); layout();
         if (b.getAttribute("role") === "menuitemradio") moreBtn.focus();
     });

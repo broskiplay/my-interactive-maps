@@ -323,13 +323,19 @@
     // ---------- фильтры над списком: качество, «Есть на карте», вид ----------
     function isItems() { return state.tab === "items"; }
     function hasMap() { return !!(idx.onmap && idx.onmap[state.tab === "books" ? "items" : state.tab]); }
+    // Поиск раскрывает варианты по умолчанию. var=0 сворачивает их для текущего запроса.
+    function variantsVisible() { return state.var ? state.var === "1" : !!norm(state.q); }
+    function toggleVariants() {
+        var show = !variantsVisible();
+        state.var = show === !!norm(state.q) ? "" : (show ? "1" : "0");
+        shown = PAGE;
+        render();
+    }
     function baseRows(l) {
         var rows = l.rows;
         if (state.m && hasMap()) rows = rows.filter(function (r) { return r._m; });
         if (state.qc && isItems()) rows = rows.filter(function (r) { return r[7] === state.qc; });
         if (state.dlc && isItems()) rows = rows.filter(function (r) { return r[9] === state.dlc; });
-        // «Арбалет горения», «Арбалет душ»… свёрнуты в «Арбалет»; при поиске и по кнопке в фильтрах показываются все
-        if (!state.var && !norm(state.q)) rows = rows.filter(function (r) { return !r[11]; });
         return rows;
     }
     function hit(r, q) { return norm(r[0]).indexOf(q) >= 0 || norm(r[1]).indexOf(q) >= 0; }
@@ -513,11 +519,11 @@
     function clearSearch() { clearTimeout(t); search.value = ""; state.q = ""; shown = PAGE; render(); search.focus(); }
     resetBtn.addEventListener("click", function () { resetFilters(false); });
     if (qClear) qClear.addEventListener("click", clearSearch);
-    varBtn.addEventListener("click", function () { state.var = state.var ? "" : "1"; shown = PAGE; render(); });
+    varBtn.addEventListener("click", toggleVariants);
 
     function render() {
         if (!idx) return;
-        writeUrl();
+        if (state.var === "0" && !norm(state.q)) state.var = "";
         tabs.forEach(function (b) { if (b.getAttribute("data-tab") === state.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
         if (qClear) qClear.hidden = !search.value;
         var l = listFor(state.tab);
@@ -532,7 +538,7 @@
         var hasVars = isItems() && l.rows.some(function (r) { return r[11]; });
         if (!hasVars) state.var = "";
         ffV.hidden = !hasVars;
-        varBtn.setAttribute("aria-pressed", String(!!state.var));
+        varBtn.setAttribute("aria-pressed", String(hasVars && variantsVisible()));
         viewBox.hidden = !tableOk;
         var asTable = tableOk && viewIsTable();
         viewBox.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String((b.getAttribute("data-v") === "table") === asTable)); });
@@ -544,7 +550,9 @@
         fBadge.hidden = !nPanel; fBadge.textContent = nPanel;
         resetBtn.hidden = !nAct;
         setPanel(fBtn.getAttribute("aria-expanded") === "true");
-        var all = baseRows(l);
+        var candidates = baseRows(l);
+        var grouped = hasVars && !variantsVisible();
+        var all = grouped ? candidates.filter(function (r) { return !r[11]; }) : candidates;
         renderChips(all);
         var q = norm(state.q), rows = all;
         if (state.sec) rows = rows.filter(function (r) { return r[5] === state.sec; });
@@ -554,6 +562,7 @@
         sortBox.hidden = !isItems();
         if (!isItems()) state.sort = "";
         fillSort(rows);
+        writeUrl();
         rows = sortRows(rows);
         if (q) rows = rows.filter(function (r) { return hit(r, q); });
         if (q && !state.sort) rows = rows.slice().sort(function (a, b) { return (norm(a[0]).indexOf(q) === 0 ? 0 : 1) - (norm(b[0]).indexOf(q) === 0 ? 0 : 1); });
@@ -570,8 +579,8 @@
         headEl.textContent = [tabName(state.tab), state.sec && chipName(), state.t].filter(Boolean).join(" · ");
         countEl.innerHTML = "";
         var nV = rows.filter(function (r) { return r[11]; }).length;
-        var hidV = !state.var && !q && rows.length && !fold ? l.rows.filter(function (r) {
-            return r[11] && (!state.sec || r[5] === state.sec) && (!state.t || typeOf(r) === state.t) && (!state.dlc || r[9] === state.dlc) && (!state.qc || r[7] === state.qc) && (!state.m || r._m);
+        var hidV = grouped ? candidates.filter(function (r) {
+            return r[11] && (!state.sec || r[5] === state.sec) && (!state.t || typeOf(r) === state.t) && (!q || hit(r, q));
         }).length : 0;
         if (rows.length && !fold) {
             var nb = document.createElement("b");
@@ -580,12 +589,12 @@
             var vt = hidV ? "ещё " + num(hidV) + " " + plural(hidV, "вариант", "варианта", "вариантов") + " внутри групп"
                 : nV ? "включая " + num(nV) + " " + plural(nV, "вариант", "варианта", "вариантов") : "";
             if (vt) countEl.appendChild(document.createTextNode(" · " + vt));
-            if (hidV || (nV && state.var)) {
+            if (hidV || nV) {
                 var sv = document.createElement("button");
                 sv.type = "button"; sv.className = "db-showvar";
                 sv.textContent = hidV ? "Показать варианты" : "Свернуть варианты";
                 sv.setAttribute("aria-pressed", String(!hidV));
-                sv.addEventListener("click", function () { state.var = hidV ? "1" : ""; shown = PAGE; render(); });
+                sv.addEventListener("click", toggleVariants);
                 countEl.appendChild(sv);
             }
         }
@@ -594,7 +603,7 @@
         grid.innerHTML = "";
         grid.hidden = asTable && rows.length > 0;
         table.hidden = !asTable || !rows.length;
-        if (!rows.length) grid.appendChild(emptyBox(q));
+        if (!rows.length) grid.appendChild(emptyBox(q, hidV));
         if (asTable && rows.length) renderTable(rows);
         else {
             var frag = document.createDocumentFragment();
@@ -616,7 +625,7 @@
     }
 
     // пустая выдача: почему пусто и что сделать — снять фильтры, очистить поиск, перейти в раздел с находками (db-also)
-    function emptyBox(q) {
+    function emptyBox(q, hidV) {
         var li = document.createElement("li"), f = state.m || state.qc || state.dlc || state.sec || state.t, where = tabName(state.tab);
         li.className = "db-empty";
         var h = document.createElement("b"), p = document.createElement("p"), acts = document.createElement("div");
@@ -626,6 +635,11 @@
             : "В разделе «" + where + "» нет записей, подходящих под все выбранные условия.";
         acts.className = "db-empty-acts";
         function btn(label, fn) { var b = document.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", fn); acts.appendChild(b); }
+        if (hidV) {
+            h.textContent = "Совпадения есть только в свёрнутых вариантах";
+            p.textContent = "Найдено: " + num(hidV);
+            btn("Показать варианты", toggleVariants);
+        }
         if (f) btn("Сбросить фильтры", function () { resetFilters(true); });
         if (q) btn("Очистить поиск", clearSearch);
         li.appendChild(h); li.appendChild(p); if (acts.childNodes.length) li.appendChild(acts);
@@ -664,7 +678,10 @@
     search.addEventListener("input", function () {
         clearTimeout(t);
         if (qClear) qClear.hidden = !search.value;
-        t = setTimeout(function () { state.q = search.value.trim(); shown = PAGE; render(); }, 120);
+        t = setTimeout(function () {
+            if (state.var === "0" && state.q !== search.value.trim()) state.var = "";
+            state.q = search.value.trim(); shown = PAGE; render();
+        }, 120);
     });
     search.addEventListener("keydown", function (e) { if (e.key === "Escape" && search.value && (!sugList || sugList.hidden)) { e.preventDefault(); clearSearch(); } });
     var sugList = null;
@@ -738,7 +755,7 @@
                 var g = groups.filter(function (x) { return x.tab === state.tab; })[0] || groups.slice().sort(function (x, y) { return y.n - x.n; })[0];
                 clearTimeout(t);
                 state.q = search.value.trim(); state.tab = g.tab;
-                state.sec = state.t = state.qc = state.dlc = state.m = ""; shown = PAGE; hideTip(); render();
+                state.sec = state.t = state.qc = state.dlc = state.m = state.var = ""; shown = PAGE; hideTip(); render();
                 app.querySelector(".dbc-head").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
             });
             list.appendChild(all);

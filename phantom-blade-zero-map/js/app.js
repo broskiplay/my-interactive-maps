@@ -345,7 +345,7 @@ function toggleFound(id) {
     if (m) markerStack.refresh(m);
     renderFilters();
     renderProgress();
-    renderSearchResults();
+    renderSearchResults({ open: false });
 }
 
 // ---------- Метки на карте (../js/bp-map.js: символы WebGL) ----------
@@ -401,7 +401,7 @@ let searchIndex = null;
 function buildSearchIndex() {
     return searchIndex = state.markers.map(m => ({ m, title: String(m.title || "").toLowerCase(), hay: (String(m.title || "") + " " + String(m.titleEn || "") + " " + (CAT_BY_KEY[m.cat] ? CAT_BY_KEY[m.cat].name : "")).toLowerCase(), desc: String(m.desc || "").toLowerCase() }));
 }
-function renderSearchResults() {
+function renderSearchResults({ open = true } = {}) {
     const box = document.getElementById("search-results");
     const q = state.query;
     if (q.length < 2) { box.classList.remove("open"); box.innerHTML = ""; return; }
@@ -414,7 +414,7 @@ function renderSearchResults() {
     }
     scored.sort((a, b) => a.score - b.score || a.it.title.localeCompare(b.it.title));
     const shown = scored.slice(0, 40);
-    box.classList.add("open");
+    if (open) box.classList.add("open");
     box.innerHTML = shown.length
         ? shown.map(({ it }) => {
             const m = it.m, c = CAT_BY_KEY[m.cat];

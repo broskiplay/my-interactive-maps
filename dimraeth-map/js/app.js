@@ -328,7 +328,7 @@ function toggleFound(id) {
     if (m) markerStack.refresh(m);
     renderFilters();
     renderProgress();
-    renderSearchResults();
+    renderSearchResults({ open: false });
 }
 
 // ---------- Видимость меток ----------
@@ -453,7 +453,7 @@ function buildSearchIndex() {
     });
     searchIndex = { creatures, places, items: [...items].filter(k => DB.I[k]) };
 }
-function renderSearchResults() {
+function renderSearchResults({ open = true } = {}) {
     const box = document.getElementById("search-results");
     const q = normQ(document.getElementById("search-input").value.trim());
     if (q.length < 2) { box.classList.remove("open"); box.innerHTML = ""; return; }
@@ -484,7 +484,7 @@ function renderSearchResults() {
     // метки по описанию лавок и пр. (название не совпало) не ищем: «где взять» закрывают предметы
     rows.sort((a, b) => a.t - b.t || a.kind - b.kind || a.name.length - b.name.length || a.name.localeCompare(b.name, "ru"));
     const shown = rows.slice(0, 14);
-    box.classList.add("open");
+    if (open) box.classList.add("open");
     box.innerHTML = shown.length
         ? shown.map((r, i) => `<button type="button" class="search-item" data-row="${i}" role="option">${r.icon
             ? `<img class="si-icon" src="${esc(r.icon)}" alt="">`
