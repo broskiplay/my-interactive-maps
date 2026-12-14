@@ -17,12 +17,12 @@
 
 Интерактивные карты игровых миров на русском: открыл, отметил найденное, закрыл.
 
-Игр: **15** · карт: **105** · меток: **66 140**
+Игр: **17** · карт: **110** · меток: **74 094**
 
 | | Игра | Карт | Меток | Открыть |
 | :---: | --- | :---: | :---: | :---: |
 | 🌌 | **Stellar Blade** | 9 | 2 325 | [Открыть →](https://broskiplay.ru/stellar-blade-map/) |
-| ⚔️ | **Tainted Grail: The Fall of Avalon** | 4 | 4 657 | [Открыть →](https://broskiplay.ru/tainted-grail-map/) |
+| ⚔️ | **Tainted Grail: The Fall of Avalon** | 4 | 4 507 | [Открыть →](https://broskiplay.ru/tainted-grail-map/) |
 | 🏔️ | **Gothic 1 Remake** | 1 | 1 714 | [Открыть →](https://broskiplay.ru/gothic-remake-map/) |
 | 🗡️ | **Dimraeth** | 4 | 3 253 | [Открыть →](https://broskiplay.ru/dimraeth-map/) |
 | 🐾 | **Palworld** | 1 | 11 114 | [Открыть →](https://broskiplay.ru/palworld-map/) |
@@ -34,9 +34,9 @@
 | 🏮 | **Phantom Blade Zero** | 8 | 2 498 | [Открыть →](https://broskiplay.ru/phantom-blade-zero-map/) |
 | 🤠 | **Red Dead Redemption 2** | 1 | 5 523 | [Открыть →](https://broskiplay.ru/rdr2-map/) |
 | 🌴 | **Grand Theft Auto VI** | 1 | 2 532 | [Открыть →](https://broskiplay.ru/gta6-map/) |
-| 🗡️ | **Mortal Shell II** | 1 | 1 724 | [Открыть →](https://broskiplay.ru/mortal-shell-2-map/) |
-| 🎲 | **Baldur’s Gate 3** | 4 | 4 879 | [Открыть →](https://broskiplay.ru/baldurs-gate-3-map/) |
-| 🏛️ | **Silver Palace** | 1 | 2 089 | [Открыть →](https://broskiplay.ru/silver-palace-map/) |
+| 🗡️ | **Mortal Shell II** | 1 | 1 724 | [Открыть →](https://broskiplay.ru/mortal-shell-2-map/) |
+| 🎲 | **Baldur’s Gate 3** | 4 | 4 879 | [Открыть →](https://broskiplay.ru/baldurs-gate-3-map/) |
+| 🏛️ | **Silver Palace** | 1 | 3 590 | [Открыть →](https://broskiplay.ru/silver-palace-map/) |
 | ⚔️ | **DragonSword: Awakening** | 57 | 18 081 | [Открыть →](https://broskiplay.ru/dragonsword-awakening-map/) |
 
 ---

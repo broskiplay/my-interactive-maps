@@ -1,5 +1,5 @@
 // Интерактивная карта Silver Palace (Elementa Games): Серебряный дворец — одна карта.
-// Метки и тайлы — kaiden.gg, названия переведены нами (tools/ru_dict.py: официальной русской локализации пока нет); категории — в categories.js.
+// Метки — silverpalace.gg/map, тайлы — kaiden.gg; названия — русский клиент игры, недостающие — наш перевод (tools/ru_dict.py); категории — в categories.js.
 // Здесь: карта, метки, прогресс, облако. Движок — копия карты Cyberpunk 2077.
 
 // ---------- Карта и координаты ----------
@@ -31,8 +31,9 @@ const state = {
 };
 const mapCfg = MAPS[state.mapId];
 try { state.hideFound = !!localStorage.getItem("slv_hide_found"); } catch (e) { /* localStorage недоступен */ }
-// Первый запуск: скрыты категории с hidden (чипы и часть услуг: бары, еда, одежда, почтоматы…); дальше — выбор игрока
-state.hidden = new Set(LS.read("slv_hidden_cats", null) ? LS.read("slv_hidden_cats", []).filter(k => CAT_BY_KEY[k]) : Object.keys(CAT_BY_KEY).filter(k => CAT_BY_KEY[k].hidden));
+// Первый запуск: скрыты категории с hidden (унции, еда, материалы, сплетни…); дальше — выбор игрока.
+// Ключ с «2»: состав категорий сменился вместе с источником меток, прежний выбор к нему не подходит
+state.hidden = new Set(LS.read("slv_hidden_cats2", null) ? LS.read("slv_hidden_cats2", []).filter(k => CAT_BY_KEY[k]) : Object.keys(CAT_BY_KEY).filter(k => CAT_BY_KEY[k].hidden));
 LS.write("slv_last_map", state.mapId);
 document.title = "Интерактивная карта Silver Palace — Серебряный дворец — BroskiPlay";
 
@@ -169,7 +170,7 @@ const PIN = { w: 48, h: 64, cx: 24, cy: 26, r: 14, ax: 24, ay: 46, hover: 1.15 }
 // Меток тысячи, и стоят они густо: рисуем их мельче, а при приближении (с z14) — крупнее
 const pinScale = z => z >= mapCfg.pinFull ? 1.05 : z <= mapCfg.minZoom ? 0.62 : 0.62 + 0.43 * (z - mapCfg.minZoom) / (mapCfg.pinFull - mapCfg.minZoom);
 
-// Иконки — цветной спрайт icons.png (categories.js: ICON_IMG), рисуются как есть.
+// Иконки — цветной спрайт icons.webp (categories.js: ICON_IMG), рисуются как есть.
 // после загрузки кэш спрайтов пинов сбрасывается и слой перерисовывается.
 function drawIcon(ctx, icon, cx, cy, size) {
     if (!Array.isArray(icon) || !ICON_IMG.complete || !ICON_IMG.naturalWidth) return;
@@ -188,9 +189,10 @@ function desaturate(hex, k) {
     return `rgb(${mix(r)},${mix(g)},${mix(b)})`;
 }
 
-function buildPinSprite(cat, found) {
+// glyph — свой значок метки (вывеска магазина) вместо значка категории
+function buildPinSprite(cat, found, glyph) {
     const k = SPRITE_K;
-    const def = CAT_BY_KEY[cat];
+    const def = CAT_BY_KEY[cat], icon = glyph || def.icon;
     const g = geom(cat);
     const canvas = document.createElement("canvas");
     canvas.width = g.w * k; canvas.height = g.h * k;
@@ -199,7 +201,7 @@ function buildPinSprite(cat, found) {
 
     if (g === DOT) {
         NMPin.dot(ctx, g.cx, g.cy, g.r, found ? desaturate(def.color, 0.7) : def.color, k, def.ink ? "rgba(20,14,0,.7)" : "rgba(255,255,255,.85)");
-        drawIcon(ctx, def.icon, g.cx, g.cy, 12);
+        drawIcon(ctx, icon, g.cx, g.cy, 14);
         if (!found) return canvas;
         ctx.font = "700 10px sans-serif";
         ctx.fillStyle = "#9be29b";
@@ -218,7 +220,7 @@ function buildPinSprite(cat, found) {
     NMPin.drop(ctx, r => teardropPath(ctx, r), PIN.r, found ? desaturate(def.color, 0.7) : def.color, k, def.ink ? "rgba(20,14,0,.7)" : "rgba(255,255,255,.85)"); // объёмный пин: ../js/nm-pin.js
     ctx.restore();
 
-    drawIcon(ctx, def.icon, PIN.cx, PIN.cy, 19);
+    drawIcon(ctx, icon, PIN.cx, PIN.cy, 19);
 
     if (!found) return canvas;
     ctx.font = "700 11px sans-serif";
@@ -243,11 +245,11 @@ function popupHtml(m) {
     const tags = "";
     const en = m.region ? `<span class="cp-popup-en" title="Район">${escapeHtml(m.region)}</span>` : "<span></span>";
     return `<div class="cp-popup">
-        <div class="cp-popup-cat" style="color:${c.color}"><span class="cp-popup-icon" style="background:${c.color}">${iconSvg(c.icon, c.ink)}</span>${c.name}</div>
+        <div class="cp-popup-cat" style="color:color-mix(in srgb, ${c.color} 50%, #fff)"><span class="cp-popup-icon" style="background:${c.color}">${iconSvg(m.glyph || c.icon)}</span>${c.name}</div>
         <h3>${escapeHtml(m.title || "Без названия")}</h3>
         <div class="cp-popup-meta">${en}<button type="button" class="cp-link-btn" data-copy="${m.id}" title="Скопировать ссылку на эту метку">Ссылка</button></div>
         ${tags ? `<div class="cp-tags">${tags}</div>` : ""}
-        ${m.loot && m.loot.length ? `<ul class="slv-loot">${m.loot.map(i => `<li><img src="${ASSETS_ROOT}/icons/${escapeHtml(i.i)}" width="28" height="28" alt="" loading="lazy"><span>${escapeHtml(i.n)}</span><b>${i.q > 1 ? "×" + i.q.toLocaleString("ru") : ""}</b></li>`).join("")}</ul>` : ""}
+        ${m.loot && m.loot.length ? `<ul class="slv-loot">${m.loot.map(i => `<li>${iconSvg(i.i)}<span>${escapeHtml(i.n)}</span><b>${i.q > 1 ? "×" + i.q.toLocaleString("ru") : ""}</b></li>`).join("")}</ul>` : ""}
         ${m.desc ? `<div class="cp-desc">${renderDesc(m.desc)}</div>` : ""}
         ${c.about && !m.user ? `<div class="cp-about">${escapeHtml(c.about)}</div>` : ""}
         ${m.user ? `<button type="button" class="cp-del-btn" data-id="${m.id}">Удалить свою метку</button>` : ""}
@@ -301,7 +303,8 @@ function initPins() {
         list: shownMarkers, pos: m => m.pos,
         sprite: m => {
             const found = state.found.has(String(m.id));
-            return { key: "cp-" + m.cat + (found ? "|1" : "|0"), draw: () => pinSprite(m.cat, found) };
+            const key = "cp-" + m.cat + (m.glyph ? "@" + m.glyph : "") + (found ? "|1" : "|0");
+            return { key, draw: () => m.glyph ? buildPinSprite(m.cat, found, m.glyph) : pinSprite(m.cat, found) };
         },
         // подсвеченные категории (кнопка с лупой): над остальными и со свечением; найденные не подсвечиваются
         lit: m => locateCats.size > 0 && locateCats.has(m.cat) && !state.found.has(String(m.id)),
@@ -326,7 +329,7 @@ function refreshVisibility() { if (state.pins) state.pins.refresh(); }
 
 function applyVisibility() {
     refreshVisibility();
-    LS.write("slv_hidden_cats", [...state.hidden]);
+    LS.write("slv_hidden_cats2", [...state.hidden]);
     settings.touch();
 }
 
@@ -627,7 +630,7 @@ const marks = MapExtras.marks({
     onFilter: () => { applyVisibility(); applyFoundVisibility(); redrawPins(); }
 });
 const settings = MapExtras.settingsSync({
-    pfx: "cp", cloud: () => cloud,
+    pfx: "slv", cloud: () => cloud, // не "cp": под ним настройки Cyberpunk
     read: () => ({ hidden: [...state.hidden], hideFound: state.hideFound }),
     apply: applySettings
 });
@@ -643,7 +646,7 @@ function applySettings(s) {
     applyVisibility();
     applyFoundVisibility();
 }
-// «По районам»: район метки — из данных etalongame (поле region), рамка района — data.regions (для перелёта по клику)
+// «По районам»: район метки — из данных источника (поле region), рамка района — data.regions (для перелёта по клику)
 const regionProgress = MapExtras.progressCard({
     anchor: document.querySelector(".progress-card"), title: "По районам", storeKey: "slv_regions_open",
     onPick: r => {

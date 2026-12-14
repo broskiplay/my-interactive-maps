@@ -235,8 +235,8 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
     flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center;
     border: 1.5px solid rgba(235, 230, 215, .85); box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 1px 3px rgba(0, 0, 0, .6);
 }
-/* глиф из спрайта icons.png (2048×112, ячейка 44): маска, цвет значка — фон (белый или ink) */
-.cp-glyph { display: block; width: 19px; height: 19px; background: url("../icons.png?v=1") var(--gx) var(--gy) / 800% 200% no-repeat; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
+/* глиф из цветного спрайта icons.webp (ячейка 64); размер фона — столбцы×строки из js/categories.js */
+.cp-glyph { display: block; width: 19px; height: 19px; background: url("../icons.webp?v=2") var(--gx) var(--gy) / 1600% 1100% no-repeat; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
 .search-item .cp-glyph { width: 17px; height: 17px; }
 
 .sidebar-collapse-mobile { display: none; }
@@ -358,7 +358,7 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 /* Добыча в окне метки: иконка предмета, название, количество */
 .slv-loot { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 3px; }
 .slv-loot li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 9px; padding: 3px 8px 3px 4px; border: 1px solid rgba(190, 200, 235, .14); border-radius: 3px; background: rgba(15, 20, 36, .7); }
-.slv-loot img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
+.slv-loot .cp-glyph { width: 28px; height: 28px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
 .slv-loot span { font-size: 15px; line-height: 1.2; color: var(--ink); }
 .slv-loot b { font: 700 14px var(--font-display); color: var(--gold); letter-spacing: .02em; }
 
