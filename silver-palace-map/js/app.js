@@ -249,6 +249,7 @@ function popupHtml(m) {
         <h3>${escapeHtml(m.title || "Без названия")}</h3>
         <div class="cp-popup-meta">${en}<button type="button" class="cp-link-btn" data-copy="${m.id}" title="Скопировать ссылку на эту метку">Ссылка</button></div>
         ${tags ? `<div class="cp-tags">${tags}</div>` : ""}
+        ${m.img ? `<img class="cp-popup-img" loading="lazy" src="${escapeHtml(popupImgUrl(m.img))}" alt="" title="Открыть изображение" onerror="this.remove()">` : ""}
         ${m.loot && m.loot.length ? `<ul class="slv-loot">${m.loot.map(i => `<li>${iconSvg(i.i)}<span>${escapeHtml(i.n)}</span><b>${i.q > 1 ? "×" + i.q.toLocaleString("ru") : ""}</b></li>`).join("")}</ul>` : ""}
         ${m.desc ? `<div class="cp-desc">${renderDesc(m.desc)}</div>` : ""}
         ${c.about && !m.user ? `<div class="cp-about">${escapeHtml(c.about)}</div>` : ""}

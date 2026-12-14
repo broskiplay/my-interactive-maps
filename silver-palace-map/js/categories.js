@@ -23,7 +23,7 @@ const CATEGORIES = [
         {"key": "maze", "name": "Настенный лабиринт", "icon": [576, 0], "color": "#3c58b8"},
         {"key": "lighting", "name": "Настройка освещения", "icon": [576, 0], "color": "#b8902f"},
         {"key": "streetscape", "name": "Воссоздание уличной сцены", "icon": [576, 0], "color": "#2f8a55"},
-        {"key": "grid", "name": "Отключение сети", "icon": [576, 0], "color": "#a0483a"},
+        {"key": "grid", "name": "Отключение энергосети", "icon": [576, 0], "color": "#a0483a"},
         {"key": "lockbox", "name": "Сейф с испытанием", "icon": [576, 0], "color": "#8f43a8"},
         {"key": "spinotrode", "name": "Перезапуск спинотрода", "icon": [576, 0], "color": "#2b8a99"},
         {"key": "ruins", "name": "Восстановление руин", "icon": [576, 0], "color": "#7d6a4a"}
