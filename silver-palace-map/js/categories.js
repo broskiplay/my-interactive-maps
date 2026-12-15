@@ -8,11 +8,12 @@ const CATEGORIES = [
         {"key": "cognito", "name": "Булавка разума", "icon": [64, 0], "color": "#8f43a8", "about": "Cognito Pin: Чертоги разума закрепили это место — опорная точка всей округи."},
         {"key": "sewer", "name": "Вход в канализацию", "icon": [128, 0], "color": "#3f5f8c", "track": false, "about": "Вход и выход в канализацию — городской лабиринт труб и тоннелей."},
         {"key": "shop", "name": "Магазины и кафе", "icon": [192, 0], "color": "#3a4058", "track": false},
+        {"key": "realty", "name": "Недвижимость", "icon": [768, 640], "color": "#6b5a8c", "about": "В это заведение можно вложить деньги и получать доход."},
         {"key": "vend", "name": "Торговые автоматы", "icon": [256, 0], "color": "#54607c", "track": false, "hidden": true, "about": "Автоматы Единой добывающей компании стоят по всему Хай-Пирсу."}
     ] },
     { title: "Бои", items: [
-        {"key": "adversary", "name": "Могущественный противник", "icon": [320, 0], "color": "#8c2f3c"},
-        {"key": "contamination", "name": "Зачистка заражения", "icon": [384, 0], "color": "#a0483a"},
+        {"key": "adversary", "name": "Грозный противник", "icon": [320, 0], "color": "#8c2f3c"},
+        {"key": "contamination", "name": "Зачистка зараженной области", "icon": [384, 0], "color": "#a0483a"},
         {"key": "hostages", "name": "Спасение заложников", "icon": [384, 0], "color": "#b8702f"},
         {"key": "tide", "name": "Прилив скверны", "icon": [384, 0], "color": "#7a3f8c"},
         {"key": "patrol", "name": "Совместный патруль", "icon": [448, 0], "color": "#3c58b8"},
@@ -24,7 +25,7 @@ const CATEGORIES = [
         {"key": "lighting", "name": "Настройка освещения", "icon": [576, 0], "color": "#b8902f"},
         {"key": "streetscape", "name": "Воссоздание уличной сцены", "icon": [576, 0], "color": "#2f8a55"},
         {"key": "grid", "name": "Отключение энергосети", "icon": [576, 0], "color": "#a0483a"},
-        {"key": "lockbox", "name": "Сейф с испытанием", "icon": [576, 0], "color": "#8f43a8"},
+        {"key": "lockbox", "name": "Сейф-головоломка", "icon": [576, 0], "color": "#8f43a8"},
         {"key": "spinotrode", "name": "Перезапуск спинотрода", "icon": [576, 0], "color": "#2b8a99"},
         {"key": "ruins", "name": "Восстановление руин", "icon": [576, 0], "color": "#7d6a4a"}
     ] },
@@ -88,7 +89,7 @@ const CAT_BY_KEY = {};
 CATEGORIES.forEach(g => g.items.forEach(c => { CAT_BY_KEY[c.key] = c; }));
 
 // Цветной спрайт (не маска): значки рисуются как есть. Размер фона .cp-glyph в style.css — 1600% 1100%
-const ICON_SHEET = { url: "icons.webp?v=3", w: 1024, h: 704, cell: 64 };
+const ICON_SHEET = { url: "icons.webp?v=4", w: 1024, h: 704, cell: 64 };
 const ICON_IMG = new Image();
 ICON_IMG.src = ICON_SHEET.url;
 function iconSvg(icon) {

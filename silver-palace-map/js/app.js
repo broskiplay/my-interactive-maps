@@ -239,6 +239,8 @@ function buildPinSprite(cat, found, glyph) {
 
 
 
+const popupImgHtml = src => `<img class="cp-popup-img" loading="lazy" src="${escapeHtml(popupImgUrl(src))}" alt="" title="Открыть изображение" onerror="this.remove()">`;
+
 function popupHtml(m) {
     const c = CAT_BY_KEY[m.cat];
     const done = state.found.has(String(m.id));
@@ -249,9 +251,9 @@ function popupHtml(m) {
         <h3>${escapeHtml(m.title || "Без названия")}</h3>
         <div class="cp-popup-meta">${en}<button type="button" class="cp-link-btn" data-copy="${m.id}" title="Скопировать ссылку на эту метку">Ссылка</button></div>
         ${tags ? `<div class="cp-tags">${tags}</div>` : ""}
-        ${m.img ? `<img class="cp-popup-img" loading="lazy" src="${escapeHtml(popupImgUrl(m.img))}" alt="" title="Открыть изображение" onerror="this.remove()">` : ""}
-        ${m.loot && m.loot.length ? `<ul class="slv-loot">${m.loot.map(i => `<li>${iconSvg(i.i)}<span>${escapeHtml(i.n)}</span><b>${i.q > 1 ? "×" + i.q.toLocaleString("ru") : ""}</b></li>`).join("")}</ul>` : ""}
+        ${m.imgs ? `<div class="slv-shots">${m.imgs.map(popupImgHtml).join("")}</div>` : m.img ? popupImgHtml(m.img) : ""}
         ${m.desc ? `<div class="cp-desc">${renderDesc(m.desc)}</div>` : ""}
+        ${m.loot && m.loot.length ? `<ul class="slv-loot">${m.loot.map(i => `<li>${iconSvg(i.i)}<span>${escapeHtml(i.n)}</span><b>${i.q > 1 ? "×" + i.q.toLocaleString("ru") : ""}</b></li>`).join("")}</ul>` : ""}
         ${c.about && !m.user ? `<div class="cp-about">${escapeHtml(c.about)}</div>` : ""}
         ${m.user ? `<button type="button" class="cp-del-btn" data-id="${m.id}">Удалить свою метку</button>` : ""}
         ${marks.html(m.id)}
@@ -391,19 +393,40 @@ function goToMarker(id) {
 }
 
 function closeLightbox() { const lb = document.getElementById("cp-lightbox"); if (lb) lb.remove(); }
-function openLightbox(src) {
+// srcs — все снимки метки: если их несколько, листаются кнопками и стрелками клавиатуры
+function openLightbox(srcs, at = 0) {
     closeLightbox();
     const lb = document.createElement("div");
     lb.id = "cp-lightbox";
-    lb.innerHTML = `<img src="${escapeHtml(src)}" alt=""><button type="button" aria-label="Закрыть">×</button>`;
-    lb.addEventListener("click", closeLightbox);
+    const nav = (dir, label, path) => `<button type="button" class="slv-lb-nav" data-dir="${dir}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
+    lb.innerHTML = `<img src="${escapeHtml(srcs[at])}" alt=""><button type="button" aria-label="Закрыть">×</button>` +
+        (srcs.length > 1 ? nav(-1, "Предыдущее изображение", "M15 5l-7 7 7 7") + nav(1, "Следующее изображение", "M9 5l7 7-7 7") : "");
+    lb.step = dir => {
+        at = (at + dir + srcs.length) % srcs.length;
+        lb.querySelector("img").src = srcs[at];
+    };
+    lb.addEventListener("click", e => {
+        const btn = e.target.closest(".slv-lb-nav");
+        btn ? lb.step(+btn.dataset.dir) : closeLightbox();
+    });
     document.body.appendChild(lb);
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeLightbox(); });
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { closeLightbox(); return; }
+    const lb = document.getElementById("cp-lightbox");
+    if (!lb || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    e.stopPropagation(); // иначе стрелка заодно сдвинет карту
+    lb.step(e.key === "ArrowLeft" ? -1 : 1);
+}, true);
 
 document.addEventListener("click", async e => {
     const img = e.target.closest(".cp-popup-img");
-    if (img) { openLightbox(img.dataset.full || img.src); return; }
+    if (img) {
+        const all = [...img.parentElement.querySelectorAll(":scope > .cp-popup-img")];
+        openLightbox(all.map(i => i.src), all.indexOf(img));
+        return;
+    }
     const del = e.target.closest(".cp-del-btn");
     if (del) { deleteUserMarker(del.dataset.id); return; }
     if (e.target.closest("#cp-add-save")) { saveNewMarker(); return; }
