@@ -221,24 +221,6 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .pw-del-btn { display: block; width: 100%; margin-top: 8px; padding: 7px 10px; border: 1px solid #b83a3a; border-radius: 6px; background: transparent; color: #e06a6a; font: inherit; cursor: pointer; }
 .pw-del-btn:hover { background: rgba(184, 58, 58, .2); }
 
-/* ---------- Загрузочный экран: каркас и слои — css/map-nm.css (#map-loader.spl), здесь только эмблема и шрифты игры ---------- */
-.pwl-ring { fill: none; stroke: #e0a63a; stroke-width: 1.5; stroke-dasharray: 3 7; transform-origin: 60px 60px; animation: pwl-turn 22s linear infinite; }
-.pwl-glow { fill: none; stroke: #e0a63a; stroke-width: 2; opacity: .35; transform-origin: 60px 60px; animation: pwl-pulse 2.4s ease-in-out infinite; }
-.pwl-ball { transform-origin: 60px 60px; animation: pwl-roll 4.8s ease-in-out infinite; }
-.pwl-ball-line { fill: none; stroke: #1d2419; stroke-width: 6; }
-.pwl-ball-edge { fill: none; stroke: #1d2419; stroke-width: 3; }
-.pwl-ball-btn { fill: #f4fbfd; stroke: #1d2419; stroke-width: 4.5; }
-.pwl-ball-core { fill: #e0a63a; animation: pwl-blink 2.4s ease-in-out infinite; }
-.pwl-shine { fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: 4; stroke-linecap: round; }
-.pwl-spark { fill: #f6d58f; transform-box: fill-box; transform-origin: center; animation: pwl-twinkle 2.8s ease-in-out infinite; }
-.pwl-spark-2 { animation-delay: 1.4s; }
-@keyframes pwl-turn { to { transform: rotate(360deg); } }
-@keyframes pwl-roll { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
-@keyframes pwl-pulse { 50% { opacity: .8; transform: scale(1.04); } }
-@keyframes pwl-blink { 50% { fill: #fff2c9; } }
-@keyframes pwl-twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
-.spl .pwl-title { font-size: 28px; }
-
 /* =========================================================
    Palworld: области, прогресс, поиск, импорт/экспорт, таблицы в попапах
    ========================================================= */

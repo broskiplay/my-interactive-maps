@@ -684,9 +684,6 @@ document.getElementById("import-progress-input").addEventListener("change", e =>
     e.target.value = "";
 });
 
-// ---------- Загрузочный экран ----------
-const loaderShownAt = performance.now();
-
 // Основные метки карты: тексты уже на русском, английское название лежит в titleEn (для поиска)
 function buildBase() {
     return ((state.raw && state.raw.markers) || [])
@@ -759,36 +756,32 @@ function expandTexts(data) {
     return data;
 }
 
-// Подложка не ждёт меток: тайлы добавляем, как только пришёл manifest.json (метки и прочие данные догружаются параллельно)
-const tilesReady = BPMap.fetchRetry(`${ASSETS_ROOT}/tiles/manifest.json`).then(r => r.json()).then(manifest => addTiles(new Set(manifest)));
-Promise.all([
-    tilesReady,
-    fetch(mapCfg.markersFile).then(r => r.json()).then(expandTexts),
-    fetch(mapCfg.regionsFile).then(r => r.json()).catch(() => ({}))
-]).then(([, data, regions]) => {
-    state.raw = data;
-    state.regions = regions;
-    renderRegions();
-    buildRegionLabels();
-    state.map.on("zoom zoomend", () => updateRegionLabels());
-    state.markers = buildBase().concat(loadUserMarkers());
-    state.loaded = true;
-    cloud.base = new Set(state.found);
-    marks.snapshot();
-    buildMarkers();
-    renderFilters();
-    renderProgress();
-    cloudPull();
-    hideMapLoader();
-    applyUrlCategory(); // ?cat=<категория>
-    // Ссылка на метку: ?marker=<id>
-    const wanted = new URLSearchParams(location.search).get("marker");
-    if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
-}).catch(() => {
-    hideMapLoader();
-    const el = document.getElementById("map-empty");
-    el.textContent = "Не удалось загрузить карту (откройте страницу через веб-сервер, а не file://)";
-    el.style.display = "grid";
+// Повторы, ожидание сети и загрузочный экран — js/map-boot.js; здесь только то, что делать с готовыми данными
+MapBoot.start({
+    map: state.map, toast,
+    manifest: `${ASSETS_ROOT}/tiles/manifest.json`,
+    files: { markers: mapCfg.markersFile, regions: { url: mapCfg.regionsFile, optional: true } },
+    addTiles: list => addTiles(new Set(list)),
+    prepare({ markers: data, regions }) {
+        expandTexts(data);
+        state.raw = data;
+        state.regions = regions || {};
+        renderRegions();
+        buildRegionLabels();
+        state.map.on("zoom zoomend", () => updateRegionLabels());
+        state.markers = buildBase().concat(loadUserMarkers());
+        state.loaded = true;
+        cloud.base = new Set(state.found);
+        marks.snapshot();
+        buildMarkers();
+        renderFilters();
+        renderProgress();
+        cloudPull();
+        applyUrlCategory(); // ?cat=<категория>
+        // Ссылка на метку: ?marker=<id>
+        const wanted = new URLSearchParams(location.search).get("marker");
+        if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
+    },
 });
 
 document.getElementById("region-select").addEventListener("change", e => flyToRegion(e.target.value));

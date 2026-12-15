@@ -462,11 +462,9 @@ function closeGuide() {
 }
 
 // ---------- запуск ----------
-function hideLoader() { const l = $("map-loader"); if (l) { l.classList.add("is-done"); setTimeout(() => l.remove(), 700); } }
-
-async function start() {
+function start() {
     buildSidebar();
-    if (!state.mapId) { hideLoader(); showPicker(); return; }
+    if (!state.mapId) { MapBoot.done(); showPicker(); return; }
     LS.set("cs2_last_map", state.mapId);
     buildBar();
     const pad = 900;
@@ -481,7 +479,6 @@ async function start() {
     fit();
     state.map.fitBounds([[-SIZE, 0], [0, SIZE]], { padding: [8, 8] });
     window.addEventListener("resize", fit);
-    addTiles();
     state.map.on("click", () => { if (state.sel) selectGroup(null); });
     // размер подписей мест — по масштабу: при отдалении мельче, чтобы не слипались
     const lf = () => $("map").style.setProperty("--cs-lf", Math.max(8, Math.min(13, 13 * Math.pow(2, state.map.getZoom() + .9))).toFixed(1) + "px");
@@ -492,18 +489,19 @@ async function start() {
         fanOut(state.sel.list.filter(sideOk));
         if (state.fanKey !== old) render();
     });
-    try {
-        const r = await fetch(`data/cs2_${state.mapId}.json`);
-        const d = await r.json();
-        state.markers = d.markers; state.callouts = d.callouts || [];
-    } catch (e) {
-        state.markers = [];
-        $("map-empty").textContent = "Не удалось загрузить раскидки — обновите страницу";
-    }
-    buildGroups();
-    hideLoader();
-    if (!state.side) askSide(state.mapId, counts());
-    render();
+    // повторы, ожидание сети и загрузочный экран — js/map-boot.js
+    MapBoot.start({
+        map: state.map,
+        manifest: null, // списка тайлов нет: подложка добавляется сразу
+        files: { markers: `data/cs2_${state.mapId}.json` },
+        addTiles: () => addTiles(),
+        prepare({ markers: d }) {
+            state.markers = d.markers; state.callouts = d.callouts || [];
+            buildGroups();
+            if (!state.side) askSide(state.mapId, counts());
+            render();
+        },
+    });
 }
 
 function toggleSidebar() {

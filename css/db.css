@@ -278,8 +278,8 @@ html[data-game] .db .db-trees button { color: var(--sp-text); }
 @media (max-width: 600px) { .cp.db .db-crumbs a { min-height: 30px; padding: 4px 11px; font-size: 12px; } }
 html[data-game] .db .db-tal, html[data-game] .db .db-game { background: var(--sp-card); box-shadow: var(--sp-card-sh); }
 
-/* ---------- загрузочный экран при входе в базу игры: тот же каркас, что у карты (css/map-nm.css #map-loader.spl),
-   эмблема и её стили берутся из файлов карты (db_pages.map_loader). Скрывает js/db-catalog.js, показывается раз за сессию ---------- */
+/* ---------- загрузочный экран при входе в базу игры: эмблема игры и её стили — scripts/db_loader.html
+   (db_pages.map_loader); у карт экран другой — css/map-loader.css. Скрывает js/db-catalog.js, показывается раз за сессию ---------- */
 #db-loader.spl { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; overflow: hidden; padding: 16px;
   background: var(--sp-base); color: var(--sp-text); transition: opacity .6s ease, visibility .6s ease; }
 #db-loader.spl.is-done { opacity: 0; visibility: hidden; pointer-events: none; }

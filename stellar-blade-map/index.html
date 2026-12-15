@@ -117,9 +117,9 @@
     <link rel="preload" href="../fonts/manrope-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/manrope-latin-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="images/icons/icons.css">
-    <link rel="stylesheet" href="css/style.css?v=dark9">
+    <link rel="stylesheet" href="css/style.css?v=dark10">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -133,39 +133,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well sbl-reticle">
-            <svg viewBox="0 0 120 120">
-                <defs>
-                    <linearGradient id="sb-blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#54dcff"/><stop offset=".5" stop-color="#eefbff"/><stop offset="1" stop-color="#7fe6ff"/></linearGradient>
-                </defs>
-                <circle class="sbl-ring sbl-ring-1" cx="60" cy="60" r="56"/>
-                <circle class="sbl-ring sbl-ring-2" cx="60" cy="60" r="50"/>
-                <path class="sbl-cross" d="M60 6v8M60 106v8M6 60h8M106 60h8"/>
-                <!-- клинок Евы: однолезвийный, изогнутый, без гарды; кромка светится, в лезвии — энергетическая прорезь -->
-                <g transform="rotate(40 60 60) translate(60 60) scale(.92) translate(-57 -53)">
-                    <path class="sbl-blade" d="M58 4C52 26 51 52 53 80h9l1-7 5-3-3-9c0-19-2-38-7-57z"/>
-                    <path class="sbl-edge" d="M56.5 12c-4 20-4.5 44-3 66"/>
-                    <path class="sbl-core" d="M59.5 40l1 26"/>
-                    <path class="sbl-glint" d="M55.5 22l-.8 10"/>
-                    <path class="sbl-collar" d="M51 80h13l-1.5 4h-10z"/>
-                    <path class="sbl-grip" d="M53 84h7.5l-.8 12h-6z"/>
-                    <path class="sbl-wrap" d="M53.3 88h7M53.5 92h6.6"/>
-                    <circle class="sbl-pommel" cx="56.5" cy="99" r="3.5"/>
-                </g>
-            </svg>
-            </div>
-        </div>
-        <div class="spl-eyebrow">Stellar Blade</div>
-        <div id="map-loader-name" class="spl-title sbl-name">Загрузка карты</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div id="map-loader-status" class="spl-status">Сканирование местности…</div>
-    </div>
-</div>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -287,7 +254,7 @@
 <div class="sb-toast" id="sb-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -297,9 +264,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=37" defer></script>
+<script src="js/app.js?v=38" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

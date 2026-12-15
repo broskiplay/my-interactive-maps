@@ -651,9 +651,6 @@ document.getElementById("import-progress-input").addEventListener("change", e =>
     e.target.value = "";
 });
 
-// ---------- Загрузочный экран ----------
-const loaderShownAt = performance.now();
-
 // Основные метки карты
 function buildBase() {
     return ((state.raw && state.raw.markers) || [])
@@ -719,32 +716,28 @@ renderFilters();
 renderProgress();
 
 // ---------- Загрузка данных ----------
-// Подложка не ждёт меток: тайлы добавляем, как только пришёл manifest.json (метки и прочие данные догружаются параллельно)
-const tilesReady = BPMap.fetchRetry(`${ASSETS_ROOT}/tiles/manifest.json`).then(r => r.json()).then(manifest => addTiles(new Set(manifest)));
-Promise.all([
-    tilesReady,
-    fetch(mapCfg.markersFile).then(r => r.json())
-]).then(([, data]) => {
-    state.raw = data;
-    state.markers = buildBase().concat(loadUserMarkers());
-    state.loaded = true;
-    cloud.base = new Set(state.found);
-    marks.snapshot();
-    buildMarkers();
-    renderFilters();
-    renderProgress();
-    highlightZone();
-    cloudPull();
-    hideMapLoader();
-    applyUrlCategory(); // ?cat=<категория>
-    // Ссылка на метку: ?marker=<id>
-    const wanted = new URLSearchParams(location.search).get("marker");
-    if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
-}).catch(() => {
-    hideMapLoader();
-    const el = document.getElementById("map-empty");
-    el.textContent = "Не удалось загрузить карту (откройте страницу через веб-сервер, а не file://)";
-    el.style.display = "grid";
+// Повторы, ожидание сети и загрузочный экран — js/map-boot.js; здесь только то, что делать с готовыми данными
+MapBoot.start({
+    map: state.map, toast,
+    manifest: `${ASSETS_ROOT}/tiles/manifest.json`,
+    files: { markers: mapCfg.markersFile },
+    addTiles: list => addTiles(new Set(list)),
+    prepare({ markers: data }) {
+        state.raw = data;
+        state.markers = buildBase().concat(loadUserMarkers());
+        state.loaded = true;
+        cloud.base = new Set(state.found);
+        marks.snapshot();
+        buildMarkers();
+        renderFilters();
+        renderProgress();
+        highlightZone();
+        cloudPull();
+        applyUrlCategory(); // ?cat=<категория>
+        // Ссылка на метку: ?marker=<id>
+        const wanted = new URLSearchParams(location.search).get("marker");
+        if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
+    },
 });
 
 // ---------- Вход через Google (тот же Firebase-проект, что и у остальных карт) ----------

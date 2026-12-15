@@ -161,7 +161,7 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | `gta6-map/` | Grand Theft Auto VI | 1 | Каркас RDR2 (префикс `g6`); данные — `tools/build_data.py` (MapGenie + gta6map.io + LibertyCity), подписи районов `labels` |
 | `mortal-shell-2-map/` | Mortal Shell II | 1 | Каркас GTA 6 (префикс `ms2`); данные — `tools/build_data.py` (MapGenie 996 + русский текст `source/ru.json`), подписи регионов — центры областей MG |
 | `baldurs-gate-3-map/` | Baldur’s Gate 3 | 4 | Каркас MS2 (префикс `bg3`, шрифт Alegreya); данные — `tools/build_data.py` (MapGenie 122–125 + русский текст `source/ru.json` из `tools/tr/assemble.py`: названия вручную по wotpack, в описаниях переведены только поля — до перевода lootiq) |
-| `silver-palace-map/` | Silver Palace | 1 | `js/gate.js` и временная блокировка категорий в генераторе; экран загрузки со своим арком `loading.webp` / `loading-mobile.webp` и настоящим прогрессом — `js/loader.js` + `.slv-ld` в `css/style.css` (общий `.spl` не используется) |
+| `silver-palace-map/` | Silver Palace | 1 | `js/gate.js` и временная блокировка категорий в генераторе |
 | `dragonsword-awakening-map/` | DragonSword: Awakening | 57 | Каркас PBZ (префикс `dsa_`); данные th.gl — `tools/build_data.py` (одинаковые описания в `descs`, у метки номер `d`), тайлы `tools/make_tiles.py` → `dragonsword-awakening-assets`, MAPS — `tools/make_maps_js.py` |
 | `cs2-map/` | Counter-Strike 2 (раскидки) | 11 | Своя схема: пикер карты → сторона T/CT (`?side=`), цели гранат → точки броска → модалка-гайд (кадр прицела + видео по моментам). Нет прогресса и категорий-страниц (`NO_CATEGORIES` в `category_pages.py`). Данные cs2nades/cs2util — `tools/build_data.py` (RU-коллауты `tools/callouts_ru.json`; подписи мест на радаре — `callouts` из cs2util.com/ru/callouts), тайлы/попапы — `tools/make_media.py` → `cs2-assets` (знак CS2NADES закрашивается); видео хотлинком, знак на видео cs2nades прикрыт блюром `.cs-video.is-wm` |
 
@@ -185,8 +185,10 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | Файл | Ответственность |
 | --- | --- |
 | `vendor/maplibre/` | Локальная библиотека MapLibre GL |
-| `js/bp-map.js`, `css/bp-map.css` | WebGL-карта, тайлы, метки; совместимый с прежним Leaflet интерфейс; поворот `o.bearing` / `setBearing` (CS2: своя сторона снизу); `BPMap.fetchRetry` — загрузка тайлов и `manifest.json` с повторами при сбоях (необязательные `onProgress`/`onRetry` — для экрана загрузки Silver Palace) |
+| `js/bp-map.js`, `css/bp-map.css` | WebGL-карта, тайлы, метки; совместимый с прежним Leaflet интерфейс; поворот `o.bearing` / `setBearing` (CS2: своя сторона снизу); `BPMap.fetchRetry` — загрузка тайлов и `manifest.json` с повторами при сбоях (необязательные `onProgress`/`onRetry` — для загрузочного экрана) |
 | `js/map-core.js` | Общие операции состояния, найденных меток, облачной записи, видимости, категорий и URL |
+| `js/map-boot.js` | Запуск данных карты для всех игр: `MapBoot.start({map, manifest, files, addTiles, prepare})` — параллельная загрузка с повторами, ошибки, «открыть без подложки»; работает и без экрана |
+| `js/map-loader.js`, `css/map-loader.css` | Загрузочный экран: настоящий взвешенный прогресс, статусы, обрыв связи, закрытие. Про игру не знает; цвет игры — `--c`/`--bg` по `data-game` в CSS |
 | `js/nm-pin.js` | Общий рисунок спрайтов пинов |
 | `js/map-extras.js` | Прогресс по картам/регионам, синхронизация настроек, заметки и флажки, горячие клавиши, история посещений, сообщения об ошибках |
 | `js/map-ux.js` | Дополнительные фильтры, пресеты и переходы карта ↔ база; подключается после игрового `app.js` |
@@ -202,6 +204,13 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 
 Типичный порядок: MapLibre → BPMap → вспомогательные модули → категории/карты →
 NM-пины → Firebase lazy → MapExtras → MapCore → слои → игровой `app.js` → MapUX.
+Загрузочный экран в исходном HTML игр не пишется: разметку, предзагрузку арта,
+стили и оба скрипта вставляет `web/lib/map-loader.ts` при сборке. Стоит он вне
+`.bx-map` (там `transform`, и `position: fixed` считался бы от области карты).
+Новой игре нужны `loading.webp` (16:9), `loading-mobile.webp` (9:16) — без них
+сборка падает — и цвет в `css/map-loader.css`. Граница вертикального арта (4:5)
+задана в двух местах: `PORTRAIT` и медиазапрос CSS. Версии `?v=` — в `map-loader.ts`.
+
 Точный порядок смотреть в исходном HTML конкретной игры. Общие скрипты могут
 использовать глобальные переменные и функции игрового движка; не превращать их
 в независимые ES-модули без проверки связей.
@@ -339,6 +348,8 @@ Cloudflare (Worker `db-proxy`, R2, cdn-поддомены) снят 21.11.2026 �
 - `css/map-base.css` — общая раскладка карт; в конце адаптация `.bx-map`.
 - `css/map-nm.css` — единое оформление карты и попапов;
   `sidebar-common.css` — общие элементы боковой панели.
+- `css/map-loader.css` — загрузочный экран карт; у базы игр свой — `css/db.css`
+  (`#db-loader`), эмблемы — `scripts/db_loader.html`.
 - `css/map-ux.css`, `marker-stack.css`, `map-about.css`, `category-page.css`
   — соответствующие дополнительные части карты и категорий.
 - `<игра>-map/css/style.css` — особенности игры; общие позиции элементов
@@ -462,6 +473,7 @@ href/src во всех HTML) и `node --check` для `js/*.js` и `*-map/js/*.j
 | Положение панелей карты | `css/map-base.css` |
 | Состав/порядок боковой панели карт | `js/map-ux.js` (compactSidebar), `css/map-ux.css` §5 |
 | Пины и попапы всех игр | `js/nm-pin.js`, `css/map-nm.css`, `js/bp-map.js` |
+| Загрузочный экран карт | `web/lib/map-loader.ts`, `css/map-loader.css`, `js/map-loader.js`, `js/map-boot.js` |
 | Ошибка одной игры | Её `js/app.js`, `js/categories.js` и `data/` |
 | Прогресс/синхронизация | `js/map-core.js`, `js/map-extras.js`, игровой `app.js`, `js/script.js` |
 | URL/SEO локаций | `web/lib/maps.ts`, маршруты `(loc)`, `scripts/seo.py` |

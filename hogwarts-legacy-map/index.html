@@ -116,9 +116,9 @@
     <!-- Основной шрифт (им набран список фильтров) — заранее, чтобы список не «прыгал» при подмене шрифта -->
     <link rel="preload" href="../fonts/alegreya-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/forum-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=dark1">
+    <link rel="stylesheet" href="css/style.css?v=dark2">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -132,42 +132,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well hll-emblem">
-            <svg viewBox="0 0 120 120">
-                <defs>
-                    <linearGradient id="hl-spells" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stop-color="#3f8cff"/><stop offset=".25" stop-color="#9a5cf5"/><stop offset=".5" stop-color="#f2c230"/><stop offset=".75" stop-color="#e2472f"/><stop offset="1" stop-color="#25b45c"/>
-                    </linearGradient>
-                </defs>
-                <!-- круг из пяти «школ» заклинаний: Протего, сила, контроль, урон, непростительные -->
-                <g class="hll-orbit">
-                    <circle class="hll-ring" cx="60" cy="60" r="52" stroke="#3f8cff" stroke-dasharray="40 286"/>
-                    <circle class="hll-ring" cx="60" cy="60" r="52" stroke="#9a5cf5" stroke-dasharray="40 286" stroke-dashoffset="-65"/>
-                    <circle class="hll-ring" cx="60" cy="60" r="52" stroke="#f2c230" stroke-dasharray="40 286" stroke-dashoffset="-130"/>
-                    <circle class="hll-ring" cx="60" cy="60" r="52" stroke="#e2472f" stroke-dasharray="40 286" stroke-dashoffset="-196"/>
-                    <circle class="hll-ring" cx="60" cy="60" r="52" stroke="#25b45c" stroke-dasharray="40 286" stroke-dashoffset="-261"/>
-                </g>
-                <g class="hll-orbit hll-orbit-2">
-                    <circle class="hll-spark" cx="60" cy="16" r="1.6"/><circle class="hll-spark" cx="98" cy="74" r="1.3"/><circle class="hll-spark" cx="24" cy="80" r="1.5"/><circle class="hll-spark" cx="86" cy="28" r="1.1"/>
-                </g>
-                <!-- росчерк палочки -->
-                <path class="hll-trail" d="M40 82c-14-12-8-38 14-42 22-4 34 16 26 30-6 10-22 10-24 0-2-8 8-12 13-6"/>
-                <path class="hll-wand" d="M28 96l41-34 3 3-40 35c-2 1-5-2-4-4z"/>
-                <circle class="hll-wand-tip" cx="70.5" cy="63.5" r="3"/>
-            </svg>
-            </div>
-        </div>
-        <div class="spl-eyebrow">Хайленд · 1890-е</div>
-        <div class="spl-title hll-title">Hogwarts Legacy</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status">Разворачиваем Карту Мародёров…</div>
-    </div>
-</div>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -293,7 +257,7 @@
 <div class="hl-toast" id="hl-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -302,9 +266,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=15" defer></script>
+<script src="js/app.js?v=16" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

@@ -116,9 +116,9 @@
     <link rel="preload" href="../fonts/manrope-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/manrope-latin-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="images/icons/icons.css">
-    <link rel="stylesheet" href="css/style.css?v=dark1">
+    <link rel="stylesheet" href="css/style.css?v=dark2">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -132,38 +132,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well tgl-rune">
-            <svg viewBox="0 0 120 120">
-                <defs>
-                    <linearGradient id="tg-gold" x1="0" x2="1"><stop offset="0" stop-color="#8a5a2b"/><stop offset=".45" stop-color="#f0c98a"/><stop offset="1" stop-color="#7a4a22"/></linearGradient>
-                </defs>
-                <circle class="tgl-circle tgl-circle-1" cx="60" cy="60" r="56"/>
-                <!-- над чашей поднимается дымка Вирда -->
-                <path class="tgl-wisp" d="M52 32c-6-6 4-10-2-16"/>
-                <path class="tgl-wisp tgl-wisp-2" d="M67 31c6-6-3-10 3-17"/>
-                <!-- Грааль: чаша, ножка, основание -->
-                <path class="tgl-cup" d="M34 37h52c0 22-11 35-26 35S34 59 34 37z"/>
-                <path class="tgl-cup" d="M55 71h10l-2 13h-6z"/>
-                <ellipse class="tgl-cup" cx="60" cy="78" rx="7" ry="3"/>
-                <path class="tgl-cup" d="M42 94c0-7 8-10 18-10s18 3 18 10z"/>
-                <!-- порча: тёмная жидкость, потёки, трещина -->
-                <ellipse class="tgl-taint" cx="60" cy="37" rx="26" ry="5"/>
-                <path class="tgl-drip" d="M40 38c0 8-1 12 1 15 2-3 1-7 1-15zM75 39c0 10-1 15 1 19 2-4 1-9 1-19z"/>
-                <path class="tgl-crack" d="M63 44l-5 8 5 5-3 9"/>
-            </svg>
-            </div>
-        </div>
-        <div class="spl-title tgl-title">Tainted Grail</div>
-        <div class="spl-sub">The Fall of Avalon</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status">Туман расходится…</div>
-    </div>
-</div>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -287,7 +255,7 @@
 <div id="map-empty">Карта «<span id="map-empty-name"></span>» скоро появится</div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -295,9 +263,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=62" defer></script>
+<script src="js/app.js?v=63" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

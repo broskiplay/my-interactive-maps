@@ -116,9 +116,9 @@
     <!-- Основной шрифт (им набран список фильтров) — заранее, чтобы список не «прыгал» при подмене шрифта -->
     <link rel="preload" href="../fonts/alegreya-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/cormorant-sc-cyrillic-600.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=dark1">
+    <link rel="stylesheet" href="css/style.css?v=dark2">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -132,39 +132,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема (меч с золотыми крыльями) и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well dsl-emblem">
-            <svg viewBox="0 0 120 120">
-                <defs>
-                    <linearGradient id="ds-blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fb3d6"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#7d91b6"/></linearGradient>
-                    <linearGradient id="ds-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".55" stop-color="#e8b64c"/><stop offset="1" stop-color="#9a6c1c"/></linearGradient>
-                </defs>
-                <circle class="dsl-ring" cx="60" cy="60" r="50"/>
-                <circle class="dsl-halo" cx="60" cy="60" r="40"/>
-                <path class="dsl-wing" d="M56 50C46 38 30 34 14 38c8 3 12 7 14 11-6-1-11 0-15 3 9 1 14 4 17 8-5 0-9 2-11 5 10-1 19 1 26 6 4-6 8-13 11-21z"/>
-                <path class="dsl-wing r" d="M64 50c10-12 26-16 42-12-8 3-12 7-14 11 6-1 11 0 15 3-9 1-14 4-17 8 5 0 9 2 11 5-10-1-19 1-26 6-4-6-8-13-11-21z"/>
-                <g class="dsl-sword">
-                    <path class="dsl-blade" d="M60 10l5 9v62h-10V19z"/>
-                    <path class="dsl-fuller" d="M60 22v56"/>
-                    <path class="dsl-glint" d="M61.5 16v64"/>
-                    <path class="dsl-guard" d="M42 80c6 0 12 1 18 4 6-3 12-4 18-4l-3 6c-5 0-10 1-15 3-5-2-10-3-15-3z"/>
-                    <circle class="dsl-gem" cx="60" cy="84.5" r="2.6"/>
-                    <rect class="dsl-hilt" x="57" y="88" width="6" height="16" rx="1.5"/>
-                    <circle class="dsl-pommel" cx="60" cy="107" r="4"/>
-                </g>
-            </svg>
-            </div>
-        </div>
-        <div class="spl-eyebrow">Аниме · фэнтези · экшен</div>
-        <div class="spl-title dsl-title">DragonSword<small>Awakening</small></div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status">Пробуждаем клинок…</div>
-    </div>
-</div>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -363,7 +330,7 @@
 <div class="ds-toast" id="ds-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -372,9 +339,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=12" defer></script>
+<script src="js/app.js?v=13" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

@@ -787,9 +787,6 @@ function buildBase() {
         .filter(m => CAT_BY_KEY[m.cat]);
 }
 
-// ---------- Загрузочный экран ----------
-const loaderShownAt = performance.now();
-
 renderMapSwitch();
 // ---------- Заметки к меткам, настройки показа в облаке, прогресс по регионам (../js/map-extras.js) ----------
 const marks = MapExtras.marks({
@@ -842,49 +839,45 @@ loadFound();
 renderProgress();
 
 // ---------- Загрузка данных ----------
-const json = url => BPMap.fetchRetry(url).then(r => { if (!r.ok) throw new Error(url + ": " + r.status); return r.json(); });
-Promise.all([
-    json(`${ASSETS_ROOT}/tiles/${state.mapId}/manifest.json?v=2`),
-    json(`data/dimraeth_${state.mapId}_markers.json`),
-    json("data/dimraeth_db.json")
-]).then(([manifest, data, db]) => {
-    // Иконки и картинки кодекса лежат на CDN рядом с тайлами
-    DB = JSON.parse(JSON.stringify(db).replaceAll('"images/db/', `"${ASSETS_ROOT}/images/db/`));
-    state.raw = data;
-    state.size = { w: data.w, h: data.h };
-    state.levels = Math.max(0, ...manifest.map(k => +k.split("/")[0])) + TOP_LEVELS_CUT;
-    state.zones = (data.zones || []).map(z => ({
-        id: z.id, name: z.name,
-        bounds: [[-(z.b[3] / 100) * data.h, (z.b[0] / 100) * data.w], [-(z.b[1] / 100) * data.h, (z.b[2] / 100) * data.w]]
-    }));
-    const pad = 3000;
-    const b = mapBounds();
-    state.map.setMaxBounds([[b[0][0] - pad, b[0][1] - pad], [b[1][0] + pad, b[1][1] + pad]]);
-    state.map.setMinZoom(Math.floor((state.map.getBoundsZoom(b, false) - 0.5) * 4) / 4);
-    addTiles(new Set(manifest));
-    restoreView();
-    state.markers = buildBase().concat(loadUserMarkers());
-    state.loaded = true;
-    cloud.base = new Set(state.found);
-    marks.snapshot();
-    renderZones();
-    document.getElementById("level-filter").hidden = !state.markers.some(m => LEVEL_CATS.has(m.cat));
-    buildMarkers();
-    renderFilters();
-    renderProgress();
-    highlightZone();
-    cloudPull();
-    hideMapLoader();
-    applyUrlCategory(); // ?cat=<категория>
-    // Ссылка на метку: ?marker=<id>
-    const wanted = new URLSearchParams(location.search).get("marker");
-    if (wanted && !focusMarker(state.markers.find(m => String(m.id).replace("#", "-") === wanted)?.id ?? wanted, { fly: false })) toast("Метка по ссылке не найдена");
-}).catch(err => {
-    console.error(err);
-    hideMapLoader();
-    const el = document.getElementById("map-empty");
-    el.textContent = "Не удалось загрузить карту (откройте страницу через веб-сервер, а не file://)";
-    el.style.display = "grid";
+// Повторы, ожидание сети и загрузочный экран — js/map-boot.js; здесь только то, что делать с готовыми данными
+MapBoot.start({
+    map: state.map, toast,
+    manifest: `${ASSETS_ROOT}/tiles/${state.mapId}/manifest.json?v=2`,
+    manifestFirst: true, // границы карты и число уровней считаются по списку тайлов
+    files: { markers: `data/dimraeth_${state.mapId}_markers.json`, db: "data/dimraeth_db.json" },
+    prepare({ markers: data, db }, list) {
+        const manifest = list || []; // null — список тайлов не пришёл, открываем метки без подложки
+        // Иконки и картинки кодекса лежат на CDN рядом с тайлами
+        DB = JSON.parse(JSON.stringify(db).replaceAll('"images/db/', `"${ASSETS_ROOT}/images/db/`));
+        state.raw = data;
+        state.size = { w: data.w, h: data.h };
+        state.levels = Math.max(0, ...manifest.map(k => +k.split("/")[0])) + TOP_LEVELS_CUT;
+        state.zones = (data.zones || []).map(z => ({
+            id: z.id, name: z.name,
+            bounds: [[-(z.b[3] / 100) * data.h, (z.b[0] / 100) * data.w], [-(z.b[1] / 100) * data.h, (z.b[2] / 100) * data.w]]
+        }));
+        const pad = 3000;
+        const b = mapBounds();
+        state.map.setMaxBounds([[b[0][0] - pad, b[0][1] - pad], [b[1][0] + pad, b[1][1] + pad]]);
+        state.map.setMinZoom(Math.floor((state.map.getBoundsZoom(b, false) - 0.5) * 4) / 4);
+        if (list) addTiles(new Set(list));
+        restoreView();
+        state.markers = buildBase().concat(loadUserMarkers());
+        state.loaded = true;
+        cloud.base = new Set(state.found);
+        marks.snapshot();
+        renderZones();
+        document.getElementById("level-filter").hidden = !state.markers.some(m => LEVEL_CATS.has(m.cat));
+        buildMarkers();
+        renderFilters();
+        renderProgress();
+        highlightZone();
+        cloudPull();
+        applyUrlCategory(); // ?cat=<категория>
+        // Ссылка на метку: ?marker=<id>
+        const wanted = new URLSearchParams(location.search).get("marker");
+        if (wanted && !focusMarker(state.markers.find(m => String(m.id).replace("#", "-") === wanted)?.id ?? wanted, { fly: false })) toast("Метка по ссылке не найдена");
+    },
 });
 
 // ---------- Вход через Google (тот же Firebase-проект, что и у остальных карт) ----------

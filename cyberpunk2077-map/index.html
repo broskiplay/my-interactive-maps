@@ -116,9 +116,9 @@
     <!-- Основной шрифт (им набран список фильтров) — заранее, чтобы список не «прыгал» при подмене шрифта -->
     <link rel="preload" href="../fonts/manrope-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/tektur-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=dark1">
+    <link rel="stylesheet" href="css/style.css?v=dark2">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -132,37 +132,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well cpl-emblem">
-            <svg viewBox="0 0 120 120">
-                <defs>
-                    <clipPath id="cp-eye"><path d="M20 60c14-20 66-20 80 0-14 20-66 20-80 0z"/></clipPath>
-                </defs>
-                <circle class="cpl-ring cpl-ring-1" cx="60" cy="60" r="56"/>
-                <circle class="cpl-ring cpl-ring-2" cx="60" cy="60" r="50"/>
-                <!-- кибер-глаз: HUD-уголки, радужка-объектив, скан-полоса -->
-                <path class="cpl-hud" d="M22 34h10M22 34v8M98 34H88M98 34v8M22 86h10M22 86v-8M98 86H88M98 86v-8"/>
-                <path class="cpl-eye" d="M20 60c14-20 66-20 80 0-14 20-66 20-80 0z"/>
-                <g clip-path="url(#cp-eye)">
-                    <circle class="cpl-iris" cx="60" cy="60" r="17"/>
-                    <circle class="cpl-iris-in" cx="60" cy="60" r="11"/>
-                    <circle class="cpl-pupil" cx="60" cy="60" r="6"/>
-                    <rect class="cpl-scanline" x="20" y="38" width="80" height="3"/>
-                </g>
-                <path class="cpl-eye-edge" d="M20 60c14-20 66-20 80 0-14 20-66 20-80 0z"/>
-            </svg>
-            </div>
-        </div>
-        <div class="spl-eyebrow">Night City · 2077</div>
-        <div class="spl-title cpl-title">Cyberpunk</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status">Подключаемся к сети Найт-Сити…</div>
-    </div>
-</div>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -285,7 +254,7 @@
 <div class="cp-toast" id="cp-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -294,9 +263,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=15" defer></script>
+<script src="js/app.js?v=16" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

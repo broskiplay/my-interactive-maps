@@ -23,8 +23,6 @@ const savedHidden = LS.read("sb_hidden_cats", null);
 state.hidden = new Set(savedHidden ? savedHidden.filter(k => CAT_BY_KEY[k]) : Object.keys(CAT_BY_KEY).filter(k => CAT_BY_KEY[k].hidden));
 LS.write("sb_last_map", state.mapId);
 document.title = `${mapCfg.name} — интерактивная карта Stellar Blade — BroskiPlay`;
-const loaderName = document.getElementById("map-loader-name");
-if (loaderName) loaderName.textContent = mapCfg.name;
 
 // ---------- Описания (markdown MapGenie): **жирный**, _курсив_, списки ----------
 function renderDesc(src) {
@@ -664,9 +662,6 @@ document.getElementById("import-progress-input").addEventListener("change", e =>
     e.target.value = "";
 });
 
-// ---------- Загрузочный экран ----------
-const loaderShownAt = performance.now();
-
 // Основные метки карты: тексты уже на русском, английское название лежит в titleEn (для поиска)
 function buildBase() {
     return ((state.raw && state.raw.markers) || [])
@@ -724,31 +719,27 @@ renderFilters();
 renderProgress();
 
 // ---------- Загрузка данных ----------
-// Подложка не ждёт меток: тайлы добавляем, как только пришёл manifest.json (метки и прочие данные догружаются параллельно)
-const tilesReady = BPMap.fetchRetry(`${tilesBase()}/manifest.json`).then(r => r.json()).then(manifest => addTiles(new Set(manifest)));
-Promise.all([
-    tilesReady,
-    fetch(mapCfg.markersFile).then(r => r.json())
-]).then(([, data]) => {
-    state.raw = data;
-    state.markers = buildBase().concat(loadUserMarkers());
-    state.loaded = true;
-    cloud.base = new Set(state.found);
-    marks.snapshot();
-    buildMarkers();
-    renderFilters();
-    renderProgress();
-    cloudPull();
-    hideMapLoader();
-    applyUrlCategory(); // ?cat=<категория>
-    // Ссылка на метку: ?marker=<id>
-    const wanted = urlParams.get("marker");
-    if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
-}).catch(() => {
-    hideMapLoader();
-    const el = document.getElementById("map-empty");
-    el.textContent = "Не удалось загрузить карту (откройте страницу через веб-сервер, а не file://)";
-    el.style.display = "grid";
+// Повторы, ожидание сети и загрузочный экран — js/map-boot.js; здесь только то, что делать с готовыми данными
+MapBoot.start({
+    map: state.map, toast,
+    manifest: `${tilesBase()}/manifest.json`,
+    files: { markers: mapCfg.markersFile },
+    addTiles: list => addTiles(new Set(list)),
+    prepare({ markers: data }) {
+        state.raw = data;
+        state.markers = buildBase().concat(loadUserMarkers());
+        state.loaded = true;
+        cloud.base = new Set(state.found);
+        marks.snapshot();
+        buildMarkers();
+        renderFilters();
+        renderProgress();
+        cloudPull();
+        applyUrlCategory(); // ?cat=<категория>
+        // Ссылка на метку: ?marker=<id>
+        const wanted = urlParams.get("marker");
+        if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
+    },
 });
 
 // ---------- Вход через Google (тот же Firebase-проект, что и у остальных карт) ----------

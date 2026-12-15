@@ -527,7 +527,7 @@ details.theme-tainted { --game-accent: #e0803a; --game-glow: 224, 104, 48; }
     position: fixed; inset: 0; z-index: 20000; display: grid; place-items: center; overflow: hidden;
     padding: 20px; background: color-mix(in srgb, var(--sp-base) 94%, transparent);
 }
-/* те же слои, что у загрузочного экрана карты (css/map-nm.css .spl): мягкое пятно акцента → карточка → вдавленная дорожка */
+/* те же слои, что у экрана базы игры (css/db.css #db-loader): мягкое пятно акцента → карточка → вдавленная дорожка */
 .loading-screen::before {
     content: ""; position: absolute; left: 50%; top: 50%; width: 90vmax; height: 90vmax; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, color-mix(in srgb, var(--sp-accent) 12%, transparent), transparent 60%);

@@ -116,9 +116,9 @@
     <!-- Основной шрифт (им набран список фильтров) — заранее, чтобы список не «прыгал» при подмене шрифта -->
     <link rel="preload" href="../fonts/eb-garamond-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/eb-garamond-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=dark2">
+    <link rel="stylesheet" href="css/style.css?v=dark3">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -132,36 +132,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well obl-gate">
-            <svg viewBox="0 0 120 120">
-                <defs>
-                    <radialGradient id="obl-fire" cx="50%" cy="62%" r="60%">
-                        <stop offset="0" stop-color="#ffd27a"/><stop offset=".35" stop-color="#ff7a2e"/><stop offset="1" stop-color="#a3220f"/>
-                    </radialGradient>
-                </defs>
-                <circle class="obl-ring obl-ring-1" cx="60" cy="60" r="56"/>
-                <circle class="obl-ring obl-ring-2" cx="60" cy="60" r="50"/>
-                <!-- врата Обливиона: шипастая арка, внутри огненный портал -->
-                <g transform="translate(60 63) scale(.8) translate(-60 -60)">
-                    <path class="obl-portal" d="M42 96V60c0-14 8-24 18-28 10 4 18 14 18 28v36z"/>
-                    <path class="obl-swirl" d="M60 46c-9 6-11 18-4 26 6 7 15 4 15-4 0-6-6-9-10-6"/>
-                    <path class="obl-gate" d="M30 96V58c0-20 14-34 30-40 16 6 30 20 30 40v38H78V60c0-14-8-24-18-28-10 4-18 14-18 28v36z"/>
-                    <path class="obl-spike" d="M54 22l6-18 6 18zM36 38L22 22l20 8zM84 38l14-16-20 8zM30 62l-14-10h14zM90 62l14-10H90zM24 96h72v6H24z"/>
-                </g>
-            </svg>
-            </div>
-        </div>
-        <div class="spl-title obl-title">Oblivion</div>
-        <div class="spl-sub">Remastered</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status">Разворачиваем древний свиток…</div>
-    </div>
-</div>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -285,7 +255,7 @@
 <div class="ob-toast" id="ob-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -294,9 +264,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=28" defer></script>
+<script src="js/app.js?v=29" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

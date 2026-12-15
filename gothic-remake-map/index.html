@@ -117,9 +117,9 @@
     <link rel="preload" href="../fonts/manrope-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/manrope-latin-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="images/icons/icons.css">
-    <link rel="stylesheet" href="css/style.css?v=dark1">
+    <link rel="stylesheet" href="css/style.css?v=dark2">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -133,39 +133,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well grl-rune">
-            <svg viewBox="0 0 120 120">
-                <defs>
-                    <linearGradient id="gr-ore" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8eeff"/><stop offset=".5" stop-color="#4fa8e8"/><stop offset="1" stop-color="#1d4f8a"/></linearGradient>
-                    <radialGradient id="gr-glow"><stop offset="0" stop-color="#6cc4ff" stop-opacity=".7"/><stop offset="1" stop-color="#6cc4ff" stop-opacity="0"/></radialGradient>
-                </defs>
-                <circle class="grl-circle grl-circle-1" cx="60" cy="60" r="56"/>
-                <!-- купол Барьера над Долиной рудников -->
-                <path class="grl-barrier" d="M16 74a44 44 0 0 1 88 0"/>
-                <circle class="grl-oreglow" cx="60" cy="74" r="30" fill="url(#gr-glow)"/>
-                <!-- кирка -->
-                <path class="grl-haft" d="M32 94L79 41"/>
-                <path class="grl-pick" d="M63 28.8Q86 33 93 55.2Q79.4 40.5 63 28.8z"/>
-                <!-- кристаллы магической руды -->
-                <path class="grl-ore" d="M60 42l11 20-6 28H55l-6-28z"/>
-                <path class="grl-ore" d="M43 60l9 10-2 20H40l-5-18z"/>
-                <path class="grl-ore" d="M77 58l8 14-4 18H71l-2-20z"/>
-                <path class="grl-facet" d="M60 42v48M43 60l-1 30M77 58l-2 32"/>
-                <path class="grl-ground" d="M30 91h60"/>
-            </svg>
-            </div>
-        </div>
-        <div class="spl-title grl-title">Gothic</div>
-        <div class="spl-sub">Remake · Долина рудников</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status">Барьер мерцает…</div>
-    </div>
-</div>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -288,7 +255,7 @@
 <div class="gr-toast" id="gr-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -297,9 +264,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=34" defer></script>
+<script src="js/app.js?v=35" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

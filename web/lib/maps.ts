@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { homeGames, SITE } from "./data";
+import { mapLoader } from "./map-loader";
 
 const ROOT = path.join(process.cwd(), "..");
 const read = (...p: string[]) => readFileSync(path.join(ROOT, ...p), "utf8");
@@ -92,6 +93,8 @@ export type MapPage = {
   htmlAttrs: Record<string, string | true>;
   bodyAttrs: Record<string, string | true>;
   head: Tag[];
+  /** Загрузочный экран — вне .bx-map: там position: fixed считался бы от области карты, а не от окна. */
+  loader: string;
   body: string;
   scripts: string[];
 };
@@ -134,8 +137,13 @@ export function mapPage(folder: string, mapId: string | null): MapPage {
   for (const t of head) for (const k of ["href", "src"]) if (typeof t.attrs[k] === "string") t.attrs[k] = abs(t.attrs[k] as string);
   scripts.forEach((u, i) => (scripts[i] = abs(u)));
 
+  // загрузочный экран — один на все игры: в исходных страницах его нет
+  const loader = mapLoader(folder);
+  head.unshift(...headTags(loader.head));
+  scripts.unshift(...loader.scripts);
+
   if (mapId) localize(head, folder, mapId);
-  return { folder, mapId, htmlAttrs, bodyAttrs, head, body, scripts };
+  return { folder, mapId, htmlAttrs, bodyAttrs, head, loader: loader.html, body, scripts };
 }
 
 /** Относительный адрес страницы игры → от корня сайта: ../css/a.css → /css/a.css, css/style.css → /skyrim-map/css/style.css */

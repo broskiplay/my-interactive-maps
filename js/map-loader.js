@@ -1,10 +1,11 @@
-// Загрузочный экран Silver Palace (#map-loader): настоящий взвешенный прогресс, статусы, обрыв связи, ошибки.
-// Только эта карта. Подключается раньше app.js; app.js сообщает о подтверждённых этапах, остальное экран определяет сам.
+// Загрузочный экран карт (#map-loader) — общий для всех игр: настоящий взвешенный прогресс, статусы, обрыв связи, ошибки.
+// Разметку, картинки и предзагрузку вставляет сборка (web/lib/map-loader.ts), вид — css/map-loader.css, этапы сообщает
+// js/map-boot.js. Про игру модуль ничего не знает: на входе только подтверждённые этапы и карта MapLibre.
 //
 // Процент — сумма вкладов этапов, каждый этап засчитывается по фактам:
-//   движок 5% · список тайлов 10% · метки (файл) 20% · подготовка меток и интерфейса 15% · тайлы видимой области 45% · первая отрисовка 5%.
-// Файлы — по реально полученным байтам (если размер известен достоверно), иначе по подтверждённому завершению.
-// Тайлы — по событиям MapLibre (тайл начал/закончил загрузку), итог — по isSourceLoaded() и кадру render после него.
+//   движок 5% · список тайлов 10% · данные карты 20% · подготовка меток и интерфейса 15% · тайлы видимой области 45% · первая отрисовка 5%.
+// Этапа нет (skip) — его вес делится между остальными. Файлы — по реально полученным байтам (если размер известен достоверно),
+// иначе по подтверждённому завершению. Тайлы — по событиям MapLibre, итог — по isSourceLoaded() и кадру render после него.
 // Подтверждённое значение только растёт; на экране полоса догоняет его, но никогда не обгоняет.
 (function () {
     "use strict";
@@ -12,8 +13,8 @@
     if (!root) return;
 
     var W = { engine: 0.05, manifest: 0.10, markers: 0.20, prep: 0.15, tiles: 0.45, paint: 0.05 };
-    var STALL_SLOW = 8000, STALL_SLOWER = 20000, STALL_ACTIONS = 30000;
-    var TILE_SRC = /^bp-t\d+$/;
+    var STALL_SLOW = 8000, STALL_SLOWER = 20000, STALL_ACTIONS = 30000, OFFLINE_SHOW = 1500;
+    var TILE_SRC = /^bp-t\d+$/; // источники тайлов js/bp-map.js
     var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     var f = { engine: 0, manifest: 0, markers: 0, prep: 0, tiles: 0, paint: 0 };
@@ -23,13 +24,13 @@
     var raf = 0, rafAt = 0, tick = 0;
 
     var $ = function (s) { return root.querySelector(s); };
-    var elStatus = $(".slv-ld-status"), elPct = $(".slv-ld-pct"), elBar = $(".slv-ld-bar");
-    var elActs = $(".slv-ld-acts"), elRetry = $(".slv-ld-retry"), elOpen = $(".slv-ld-open");
-    var elErr = $(".slv-ld-err"), elErrTitle = $(".slv-ld-err-title"), elErrText = $(".slv-ld-err-text");
-    var elErrRetry = $(".slv-ld-err-retry"), elErrOpen = $(".slv-ld-err-open");
+    var elStatus = $(".bpl-status"), elPct = $(".bpl-pct"), elBar = $(".bpl-bar");
+    var elActs = $(".bpl-acts"), elRetry = $(".bpl-retry"), elOpen = $(".bpl-open");
+    var elErr = $(".bpl-err"), elErrTitle = $(".bpl-err-title"), elErrText = $(".bpl-err-text");
+    var elErrRetry = $(".bpl-err-retry"), elErrOpen = $(".bpl-err-open");
 
     var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
-    function total() { var s = 0; for (var k in W) s += W[k] * f[k]; return s; }
+    function total() { var s = 0, all = 0; for (var k in W) { s += W[k] * f[k]; all += W[k]; } return s / all; }
 
     // ---------- Подтверждённый прогресс ----------
     function set(stage, v) {
@@ -37,6 +38,15 @@
         if (!(v > f[stage]) || closed) return;
         f[stage] = v;
         lastProgress = performance.now();
+        var t = total();
+        if (t > confirmed) confirmed = t;
+        if (stage === "prep" && v === 1) { rendered = 0; if (ml) ml.triggerRepaint(); } // ссылка на метку могла сдвинуть карту: тайлы проверяем заново
+        status();
+        kick();
+    }
+    // Этапов на этой странице нет: их вес делится между оставшимися (засчитанное не уменьшается)
+    function skip(stages) {
+        stages.forEach(function (k) { delete W[k]; });
         var t = total();
         if (t > confirmed) confirmed = t;
         status();
@@ -54,30 +64,34 @@
     // ---------- Статус ----------
     function phase() {
         if (failed) return "error";
-        if (f.engine === 0 && f.manifest === 0 && f.markers === 0) return "init";
+        if (confirmed === 0) return "init";
         if (f.prep > 0 && f.prep < 1) return "prep";
-        if (f.manifest < 1 || f.markers < 1) return "data";
+        if ((W.manifest && f.manifest < 1) || f.markers < 1) return "data";
         if (f.prep < 1) return "prep";
-        if (f.tiles < 1) return "tiles";
+        if (W.tiles && f.tiles < 1) return "tiles";
         return "finish";
     }
     var TEXT = {
         init: "Подготавливаем карту…", data: "Загружаем данные…", prep: "Размещаем метки…",
-        tiles: "Загружаем карту города…", finish: "Завершаем загрузку…"
+        tiles: root.dataset.tilesText || "Загружаем карту…", finish: "Завершаем загрузку…"
     };
     var shownText = "", shownState = "";
     function status() {
-        if (closed || failed) return;
+        if (closed || closing || failed) return;
+        if (document.hidden) lastProgress = performance.now(); // вкладка в фоне: браузер не рисует кадры и карта ждёт — это не зависание
         var idle = performance.now() - lastProgress, state = "load", text = TEXT[phase()];
-        if (offline) { state = "offline"; text = "Нет подключения к интернету. Ожидаем восстановления…"; }
+        if (offline && idle >= OFFLINE_SHOW) { state = "offline"; text = "Нет подключения к интернету. Ожидаем восстановления…"; }
         else if (idle >= STALL_SLOWER) { state = "stall"; text = "Данные поступают медленно. Продолжаем загрузку…"; }
         else if (idle >= STALL_SLOW) { state = "stall"; text = "Загрузка занимает больше времени, чем обычно…"; }
         if (text !== shownText) { elStatus.textContent = text; shownText = text; }
         if (state !== shownState) { root.dataset.state = state; shownState = state; }
+        // движок карты так и не запустился (скрипт не загрузился) — не ждём вечно
+        if (!ml && !actions.retry && !offline && idle >= STALL_ACTIONS) return crash();
+        if (tilesStuck(idle)) return settleReady("partial");
         // долгая тишина или обрыв связи: даём пользователю выход, а не заставляем ждать вечно
         var acts = (idle >= STALL_ACTIONS || (offline && idle >= STALL_SLOWER)) && !finishing && (actions.retry || actions.open);
         elActs.hidden = !acts;
-        elRetry.hidden = !actions.retry;
+        elRetry.hidden = !actions.retry || offline; // без сети повтор бесполезен: продолжим сами, когда она вернётся
         elOpen.hidden = !actions.open;
     }
 
@@ -119,7 +133,7 @@
         var res;
         done = { promise: new Promise(function (r) { res = r; }), res: res };
         finishing = true;
-        ["engine", "manifest", "markers", "prep", "tiles", "paint"].forEach(function (k) { f[k] = 1; });
+        Object.keys(f).forEach(function (k) { f[k] = 1; });
         confirmed = 1;
         elActs.hidden = true;
         // вкладка в фоне: кадры не приходят, а экран закрывать надо — закрываем по таймеру
@@ -127,12 +141,17 @@
         kick();
         return done.promise;
     }
+    // Открыть карту, не дожидаясь конца: экран растворяется с тем процентом, который есть, — 100% не рисуем
+    function dismiss() {
+        finishing = true;
+        confirmed = shown;
+        elActs.hidden = elErr.hidden = true;
+        closeUp();
+    }
     var closing = false;
     function closeUp() {
         if (closing) return;
         closing = true;
-        shown = 1;
-        paint();
         root.dataset.state = "done";
         root.classList.add("is-done");
         root.setAttribute("aria-hidden", "true");
@@ -146,10 +165,11 @@
         clearInterval(tick);
         window.removeEventListener("online", onNet);
         window.removeEventListener("offline", onNet);
+        window.removeEventListener("error", onError);
         unwatch();
         root.remove();
         if (done) done.res();
-        delete window.SlvLoader;
+        delete window.MapLoader;
     }
 
     // ---------- Ошибка ----------
@@ -177,6 +197,14 @@
         shownText = shownState = "";
         status();
     }
+    function crash() {
+        fail({ title: "Не удалось загрузить карту", text: "Карта не запустилась. Проверьте подключение и обновите страницу; если не поможет — обновите браузер.", retry: function () { location.reload(); } });
+    }
+    // Исключение при запуске карты (нет WebGL, битый скрипт): карта уже не появится — говорим об этом сразу
+    function onError(e) {
+        if (!ml && !failed && /\/js\/(app|bp-map|map-core|map-boot|maplibre-gl)\.js/.test(e.filename || "")) crash();
+    }
+    window.addEventListener("error", onError);
     elRetry.addEventListener("click", function () { if (actions.retry) { lastProgress = performance.now(); status(); actions.retry(); } });
     elErrRetry.addEventListener("click", function () { var r = actions.retry; if (r) { resume(); r(); } });
     elOpen.addEventListener("click", function () { if (actions.open) actions.open(); });
@@ -193,7 +221,7 @@
     window.addEventListener("offline", onNet);
     tick = setInterval(status, 1000);
 
-    // Ждать возвращения сети (или недолго — вдруг navigator.onLine врёт): для повторов запросов в app.js
+    // Ждать возвращения сети (или недолго — вдруг navigator.onLine врёт): для повторов запросов в js/map-boot.js
     function waitOnline() {
         return new Promise(function (go) {
             var iv = setInterval(function () { if (navigator.onLine !== false) end(); }, 4000);
@@ -201,19 +229,18 @@
             window.addEventListener("online", end);
         });
     }
-    function wait(ms) { return new Promise(function (go) { setTimeout(go, ms); }); }
 
     // ---------- Карта MapLibre: движок, тайлы видимой области, первая отрисовка ----------
-    var ml = null, off = [], tileSrc = null, tilesExpected = null, srcSeen = false, rendered = 0, tilesOk = false;
+    var ml = null, off = [], tilesExpected = null, srcSeen = false, rendered = 0, tilesOk = false;
     var started = {}, settled = {}, nStarted = 0, nSettled = 0;
-    var readyRes = null, readyP = null;
+    var readyRes = null;
 
     function listen(type, fn) { ml.on(type, fn); off.push(function () { ml.off(type, fn); }); }
     function unwatch() { off.splice(0).forEach(function (u) { u(); }); }
 
     function tileId(e) {
         var id = e.tile && e.tile.tileID;
-        return id ? String(id.key) + "/" + id.overscaledZ : null;
+        return id ? e.sourceId + "/" + id.key + "/" + id.overscaledZ : null;
     }
     function isOurTile(e) { return e.tile && typeof e.sourceId === "string" && TILE_SRC.test(e.sourceId); }
 
@@ -240,68 +267,65 @@
         if (tilesOk || !nStarted) return;
         set("tiles", Math.min(0.97, nSettled / nStarted));
     }
-    function tilesExpect(on, srcId) {
+    function tilesExpect(on) {
         tilesExpected = !!on;
-        tileSrc = on ? (srcId || null) : null;
-        if (!on) set("tiles", 1);
+        if (!on) skip(["manifest", "tiles"]);
         evaluate();
     }
-    function findTileSource() {
-        if (tileSrc && ml.getSource(tileSrc)) return tileSrc;
+    function tileSources() {
         var st = ml.getStyle && ml.getStyle();
-        var s = st && st.sources && Object.keys(st.sources).filter(function (k) { return TILE_SRC.test(k); })[0];
-        return (tileSrc = s || null);
+        return Object.keys(st && st.sources || {}).filter(function (k) { return TILE_SRC.test(k); });
+    }
+    // Почти вся подложка на месте, а остаток долго не отвечает (битые тайлы, сбой CDN): держать экран незачем — движок повторяет их сам
+    function tilesStuck(idle) {
+        return tilesExpected && !tilesOk && f.prep === 1 && idle >= STALL_SLOW && nStarted > 0 && nSettled / nStarted >= 0.8 && nSettled < nStarted;
     }
     var paintWait = false;
-    // Готовность: движок загружен, тайловый слой добавлен, после его добавления был кадр (тайлы видимой области запрошены),
-    // источник закончил загрузку — и после этого отрисован ещё один кадр
+    // Готовность: движок загружен, метки подготовлены (вид карты окончательный), тайловые слои добавлены и после этого был кадр
+    // (тайлы видимой области запрошены), источники закончили загрузку — и после этого отрисован ещё один кадр
     function evaluate() {
         if (closed || finishing || !ml || tilesExpected === null) return;
         if (tilesExpected && !tilesOk) {
-            var id = findTileSource();
-            if (!id) return;
+            var ids = tileSources();
+            if (!ids.length) return;
             if (!srcSeen) { srcSeen = true; rendered = 0; ml.triggerRepaint(); return; } // первый кадр уже с источником
-            if (rendered < 1 || !ml.isSourceLoaded(id)) return;
+            if (f.prep < 1 || rendered < 1 || !ids.every(function (id) { return ml.isSourceLoaded(id); })) return;
             tilesOk = true;
             set("tiles", 1);
         }
-        if (f.tiles < 1 || f.prep < 1 || f.engine < 1 || paintWait) return;
+        if ((tilesExpected && f.tiles < 1) || f.prep < 1 || f.engine < 1 || paintWait) return;
         // тайлы и метки готовы — ждём следующий отрисованный кадр: он и есть «карта показана»
         paintWait = true;
         var base = rendered;
         var ping = function () {
             if (closed || finishing) return;
-            if (rendered > base) { set("paint", 1); if (readyRes) readyRes(); return; }
+            if (rendered > base) { set("paint", 1); settleReady("ready"); return; }
             ml.triggerRepaint();
             requestAnimationFrame(ping);
         };
         ml.triggerRepaint();
         requestAnimationFrame(ping);
     }
-    function mapReady() {
-        if (!readyP) readyP = new Promise(function (r) { readyRes = r; });
-        return f.paint >= 1 ? Promise.resolve() : readyP;
-    }
+    // "ready" — карта показана целиком; "partial" — часть тайлов так и не пришла, но карту уже можно открыть
+    var readyP = new Promise(function (r) { readyRes = r; });
+    function settleReady(how) { readyRes(how); }
+    function mapReady() { return readyP; }
     // Перезапрос тайлов видимой области (кнопка «Повторить» при зависании): источник перечитывает свои тайлы
     function reloadTiles() {
-        var id = ml && findTileSource();
-        if (!id) return;
-        var src = ml.getSource(id);
+        if (!ml) return;
         started = {}; settled = {}; nStarted = nSettled = 0; srcSeen = true; rendered = 0; tilesOk = false; paintWait = false;
-        try {
-            if (src && typeof src.setTiles === "function") src.setTiles(src.tiles);
-            else if (typeof ml.refreshTiles === "function") ml.refreshTiles(id, []);
-        } catch (e) { /* источник перезапустится сам: тайлы и так повторяются */ }
+        tileSources().forEach(function (id) {
+            var src = ml.getSource(id);
+            try { if (src && typeof src.setTiles === "function") src.setTiles(src.tiles); } catch (e) { /* тайлы и так повторяются */ }
+        });
         ml.triggerRepaint();
     }
 
-    window.SlvLoader = {
-        set: set, bytes: bytes, touch: touch, finish: finish, fail: fail, resume: resume,
+    window.MapLoader = {
+        set: set, skip: skip, bytes: bytes, touch: touch, finish: finish, dismiss: dismiss, fail: fail, resume: resume,
         watchMap: watchMap, tilesExpect: tilesExpect, mapReady: mapReady, reloadTiles: reloadTiles,
-        waitOnline: waitOnline, wait: wait,
-        isOffline: function () { return offline; },
-        actions: function (a) { actions.retry = a && a.retry || null; actions.open = a && a.open || null; status(); },
-        isOpen: function () { return !closed; }
+        waitOnline: waitOnline,
+        actions: function (a) { actions.retry = a && a.retry || null; actions.open = a && a.open || null; status(); }
     };
     status();
 })();

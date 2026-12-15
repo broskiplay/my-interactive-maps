@@ -326,24 +326,15 @@ def game_cfg(path):
 
 
 def map_loader(cfg):
-    """Загрузочный экран карты игры (#map-loader.spl в <папка карты>/index.html) — та же разметка и эмблема,
-    стили эмблемы — раздел «Загрузочный экран» из css/style.css карты. Берётся из файлов карты, чтобы не расходиться."""
-    try:
-        page = open(os.path.join(ROOT, cfg["folder"], "index.html"), encoding="utf-8").read()
-        css = open(os.path.join(ROOT, cfg["folder"], "css", "style.css"), encoding="utf-8").read()
-    except OSError:
-        return "", ""
-    m = re.search(r'<div id="map-loader" class="spl"[^>]*>(.*?)\n</div>\n', page, re.S)
-    c = re.search(r"/\* -+ Загрузочный экран.*?\*/\n(.*?)(?:\n/\*|\Z)", css, re.S)
+    """Загрузочный экран базы игры (#db-loader): (разметка, стили эмблемы) из scripts/db_loader.html; нет секции — нет экрана."""
+    src = open(os.path.join(ROOT, "scripts", "db_loader.html"), encoding="utf-8").read()
+    m = re.search(rf"<!-- game:{re.escape(cfg['slug'])} -->\n<style>\n(.*?)\n</style>(.*?)\n<!-- /game -->", src, re.S)
     if not m:
         return "", ""
-    card = m.group(1)
-    status = re.search(r'class="spl-status">([^<]*)<', card)
-    card = card.replace(status.group(0), 'class="spl-status">Открываем базу…<') if status else card
-    html_ = (f'<div id="db-loader" class="spl" role="status" aria-live="polite">{card}\n</div>\n'
+    html_ = (f'<div id="db-loader" class="spl" role="status" aria-live="polite">{m.group(2)}\n</div>\n'
              '<script>window.__dbLoaderAt=performance.now();try{if(sessionStorage.getItem("bp_db_seen"))document.getElementById("db-loader").remove()}catch(e){}</script>'
              '<noscript><style>#db-loader{display:none}</style></noscript>\n')
-    return html_, (c.group(1).strip() if c else "")
+    return html_, m.group(1)
 
 
 def shell(title, desc, path, body, crumbs, og=None, scripts="", loader=False, head="", foot=None, main_cls=""):

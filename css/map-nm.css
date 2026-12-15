@@ -736,66 +736,6 @@ html[data-game] #sidebar .bp-more-menu button:hover, html[data-game] #sidebar .b
 /* «Свернуть меню» на телефоне — в css/ui-system.css (общая геометрия, цвет — акцент палитры) */
 
 /* =========================================================
-   ЗАГРУЗОЧНЫЙ ЭКРАН КАРТЫ (#map-loader.spl) — те же слои глубины, что у интерфейса карты:
-   подложка игры с мягкими пятнами акцента → карточка (слой 1) → выпуклый диск (слой 2) с вдавленной площадкой,
-   на которой эмблема игры → название → вдавленная дорожка загрузки. Эмблема, шрифты и цвета — свои у каждой игры
-   (раздел «Загрузочный экран» в css/style.css карты), каркас — общий. Скрывает экран js/map-core.js → hideMapLoader.
-   ========================================================= */
-#map-loader.spl {
-    position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; overflow: hidden; padding: 16px;
-    background: var(--sp-base); color: var(--sp-text);
-    transition: opacity .6s ease, visibility .6s ease;
-}
-#map-loader.spl.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
-/* пятна акцента на подложке — как в боковой панели */
-.spl::before, .spl::after {
-    content: ""; position: absolute; width: 80vmax; height: 80vmax; border-radius: 50%; pointer-events: none;
-    background: radial-gradient(circle, color-mix(in srgb, var(--sp-accent) 15%, transparent), transparent 62%);
-}
-.spl::before { left: -34vmax; top: -40vmax; animation: spl-drift 16s ease-in-out infinite alternate; }
-.spl::after { right: -36vmax; bottom: -44vmax; opacity: .75; animation: spl-drift 21s ease-in-out infinite alternate-reverse; }
-@keyframes spl-drift { to { transform: translate(7vmax, 5vmax); } }
-
-.spl-card {
-    position: relative; width: min(360px, 100%); display: flex; flex-direction: column; align-items: center; gap: 8px;
-    padding: 30px 24px 26px; text-align: center;
-    background: var(--sp-card); border-radius: var(--sp-r-lg); box-shadow: var(--sp-card-sh);
-    animation: spl-in .5s cubic-bezier(.2, .8, .2, 1) both;
-}
-@keyframes spl-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
-
-/* эмблема: выпуклый диск, в нём вдавленная площадка; диск слегка «дышит» — приподнимается и опускается */
-.spl-emblem {
-    width: 172px; height: 172px; margin-bottom: 16px; display: grid; place-items: center; border-radius: 50%;
-    background: var(--sp-btn); box-shadow: var(--sp-btn-sh); animation: spl-float 3.6s ease-in-out infinite;
-}
-@keyframes spl-float { 50% { transform: translateY(-4px); box-shadow: var(--sp-hairline), var(--sp-sheen), var(--sp-raise-sm-up); } }
-.spl-well {
-    position: relative; width: 144px; height: 144px; display: grid; place-items: center; border-radius: 50%; overflow: hidden;
-    background: var(--sp-base); box-shadow: var(--sp-press);
-}
-.spl-well > svg { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); }
-
-.spl-eyebrow { font: 600 11px/1.2 var(--font-display); letter-spacing: .3em; padding-left: .3em; text-transform: uppercase; color: var(--sp-muted); }
-.spl-title { font: 700 30px/1.1 var(--font-display); letter-spacing: .12em; padding-left: .12em; text-transform: uppercase; color: var(--sp-text); }
-.spl-sub { font: 600 12px/1.3 var(--font-display); letter-spacing: .26em; padding-left: .26em; text-transform: uppercase; color: var(--sp-accent); }
-.spl-logo { display: block; width: min(280px, 80%); height: auto; }
-
-/* полоса загрузки — та же вдавленная дорожка, что «Найдено меток» в боковой панели */
-.spl-track { display: block; width: min(240px, 82%); height: 8px; margin: 14px 0 4px; border-radius: var(--sp-r-pill); overflow: hidden; background: var(--sp-base); box-shadow: var(--sp-press); }
-.spl-track > i { display: block; width: 38%; height: 100%; border-radius: inherit; background: var(--sp-accent); box-shadow: var(--sp-sheen); animation: spl-sweep 1.3s ease-in-out infinite; }
-@keyframes spl-sweep { from { transform: translateX(-100%); } to { transform: translateX(265%); } }
-.spl-status { min-height: 1.4em; font: 500 13px/1.4 var(--font-body, system-ui, sans-serif); color: var(--sp-muted); }
-
-@media (max-width: 480px) {
-    .spl-card { padding: 26px 18px 22px; }
-    .spl-title { font-size: 26px; }
-    .spl-emblem { width: 150px; height: 150px; }
-    .spl-well { width: 126px; height: 126px; }
-}
-@media (prefers-reduced-motion: reduce) { .spl::before, .spl::after, .spl-card, .spl-emblem, .spl-track > i, .spl-well * { animation: none !important; } }
-
-/* =========================================================
    СЛОИ КАРТЫ (js/map-layers.js): сетка, подписи регионов, плотность меток
    ========================================================= */
 .bp-layers-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 450; }

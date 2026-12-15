@@ -117,9 +117,9 @@
     <link rel="preload" href="../fonts/philosopher-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/philosopher-latin-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="images/icons/icons.css">
-    <link rel="stylesheet" href="css/style.css?v=dark2">
+    <link rel="stylesheet" href="css/style.css?v=dark3">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -133,33 +133,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well dml-gate">
-            <svg viewBox="0 0 120 120">
-                <defs>
-                    <radialGradient id="dm-portal" cx="50%" cy="62%" r="62%"><stop offset="0" stop-color="#eef7ff"/><stop offset=".4" stop-color="#7fb8ff"/><stop offset="1" stop-color="#1d3566"/></radialGradient>
-                </defs>
-                <circle class="dml-circle dml-circle-1" cx="60" cy="60" r="56"/>
-                <!-- путевые врата: каменная арка, в ней портал; над аркой — вершина из логотипа -->
-                <path class="dml-portal" d="M44 90V62c0-12 7-20 16-20s16 8 16 20v28z"/>
-                <circle class="dml-rune" cx="60" cy="68" r="9"/>
-                <path class="dml-stone" d="M32 90V60c0-18 12-30 28-30s28 12 28 30v30H76V62c0-12-7-20-16-20s-16 8-16 20v28z"/>
-                <path class="dml-stone" d="M28 90h20v5H28zM72 90h20v5H72z"/>
-                <path class="dml-joint" d="M32 72h12M76 72h12M37 47l8 6M83 47l-8 6"/>
-                <path class="dml-peak" d="M60 13l7 21-7-6-7 6z"/>
-            </svg>
-            </div>
-        </div>
-        <img class="spl-logo" src="logo.webp" alt="Dimraeth">
-        <div class="spl-sub">Интерактивная карта</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status">Открываем путевые врата…</div>
-    </div>
-</div>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -318,7 +291,7 @@
 <div class="dr-toast" id="dr-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -327,9 +300,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=34" defer></script>
+<script src="js/app.js?v=35" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

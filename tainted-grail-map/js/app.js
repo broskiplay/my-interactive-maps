@@ -529,9 +529,9 @@ state.map.fitBounds(mapBounds, { cover: true });
 
 // Тайлы (репозиторий tainted-grail-assets): tiles/<карта>/<zoom Leaflet>/<строка от верха региона>/<столбец>.webp
 // (уровень Leaflet 0 = z13 исходной сетки).
-// Пустые чёрные тайлы не хранятся — список существующих лежит в manifest.json карты
-BPMap.fetchRetry(`${ASSETS_ROOT}/tiles/${mapCfg.id}/manifest.json`).then(r => r.ok ? r.json() : null).catch(() => null).then(manifest => {
-    const tileSet = manifest && new Set(manifest);
+// Пустые чёрные тайлы не хранятся — список существующих лежит в manifest.json карты (нет списка — просим все подряд)
+function addTiles(list) {
+    const tileSet = list && new Set(list);
     state.map.addTiles({
         url: (z, x, y) => {
             const key = `${z}/${Math.pow(2, z + 5) + y}/${x}`;
@@ -541,7 +541,7 @@ BPMap.fetchRetry(`${ASSETS_ROOT}/tiles/${mapCfg.id}/manifest.json`).then(r => r.
         // Краевые тайлы содержат чёрные поля за пределами карты: всё вне mapBounds закрываем цветом фона
         clip: true
     });
-});
+}
 
 // ---------- Свои метки (хранятся в браузере пользователя) ----------
 const userKey = () => "tg_user_" + state.mapId;
@@ -651,9 +651,6 @@ document.getElementById("import-progress-input").addEventListener("change", e =>
     e.target.value = "";
 });
 
-// ---------- Загрузочный экран (средневековая тема Tainted Grail) ----------
-const loaderShownAt = performance.now();
-
 // Основные метки карты
 function buildBase() {
     return ((state.raw && state.raw.markers) || [])
@@ -711,10 +708,15 @@ loadFound();
 renderFilters();
 document.getElementById("map-empty").style.display = "none";
 
-fetch(`data/tainted_grail_${state.mapId}_markers.json`)
-    .then(r => r.json())
-    .then(d => {
-        state.raw = d;
+// ---------- Загрузка данных ----------
+// Повторы, ожидание сети и загрузочный экран — js/map-boot.js; здесь только то, что делать с готовыми данными
+MapBoot.start({
+    map: state.map, toast,
+    manifest: `${ASSETS_ROOT}/tiles/${mapCfg.id}/manifest.json`, manifestOptional: true,
+    files: { markers: `data/tainted_grail_${state.mapId}_markers.json` },
+    addTiles,
+    prepare({ markers: data }) {
+        state.raw = data;
         state.markers = buildBase().concat(loadUserMarkers());
         state.loaded = true;
         cloud.base = new Set(state.found);
@@ -722,18 +724,12 @@ fetch(`data/tainted_grail_${state.mapId}_markers.json`)
         buildMarkers();
         renderFilters();
         cloudPull();
-        hideMapLoader();
         applyUrlCategory(); // ?cat=<категория>
         // Ссылка на метку: ?marker=<id>
         const wanted = new URLSearchParams(location.search).get("marker");
         if (wanted && !focusMarker(wanted)) toast("Метка по ссылке не найдена");
-    })
-    .catch(() => {
-        hideMapLoader();
-        const el = document.getElementById("map-empty");
-        el.textContent = "Не удалось загрузить метки (откройте страницу через веб-сервер, а не file://)";
-        el.style.display = "grid";
-    });
+    },
+});
 
 // ---------- Вход через Google (тот же Firebase-проект, что и у Stellar Blade) ----------
 const GOOGLE_BTN_HTML = '<svg class="google-icon" width="14" height="14" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Войти с Google</span>';

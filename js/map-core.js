@@ -274,15 +274,6 @@ let pendingPos = null;
 // ---------- Экспорт и импорт прогресса ----------
 function setIoStatus(text) { document.getElementById("io-status").textContent = text; }
 
-function hideMapLoader() {
-    const el = document.getElementById("map-loader");
-    if (!el || el.classList.contains("is-done")) return;
-    setTimeout(() => {
-        el.classList.add("is-done");
-        setTimeout(() => el.remove(), 700);
-    }, Math.max(0, 800 - (performance.now() - loaderShownAt)));
-}
-
 // Метка скрыта как найденная или не проходит фильтр «только мои отметки»; категория видна с учётом этого фильтра
 function markerHidden(m) {
     const id = String(m.id), done = state.found.has(id);

@@ -261,20 +261,6 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .io-row button:hover { border-color: var(--accent); background: var(--panel-raised); }
 .io-status { margin: 6px 0 0; min-height: 14px; color: var(--text-muted); font-size: 11px; }
 
-/* ---------- Загрузочный экран: каркас и слои — css/map-nm.css (#map-loader.spl), здесь только эмблема и шрифты игры ---------- */
-.tgl-circle { fill: none; stroke: #c98a4b; stroke-width: 1.5; stroke-dasharray: 3 7; transform-origin: 60px 60px; animation: tgl-turn 22s linear infinite; }
-.tgl-cup { fill: url(#tg-gold); stroke: #3a1a10; stroke-width: 1.8; stroke-linejoin: round; }
-.tgl-taint { fill: #4a0f1c; stroke: #3a1a10; stroke-width: 1.5; }
-.tgl-drip { fill: #6b1424; animation: tgl-drip 3.2s ease-in-out infinite; }
-.tgl-crack { fill: none; stroke: #3a1a10; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.tgl-wisp { fill: none; stroke: #b48ad8; stroke-width: 2.4; stroke-linecap: round; opacity: 0; animation: tgl-rise 3.6s ease-in-out infinite; }
-.tgl-wisp-2 { animation-delay: 1.8s; }
-@keyframes tgl-turn { to { transform: rotate(360deg); } }
-@keyframes tgl-drip { 50% { transform: translateY(2px); } }
-@keyframes tgl-rise { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: .85; } 100% { opacity: 0; transform: translateY(-6px); } }
-.spl .tgl-title { font-size: 28px; }
-@media (max-width: 480px) { .spl .tgl-title { font-size: 24px; } }
-
 /* Кнопка-лупа рядом с категорией: подсвечивает метки на карте */
 .filter-row { display: flex; align-items: stretch; gap: 4px; margin-bottom: 4px; }
 .filter-row .filter-item { flex: 1 1 auto; width: auto; min-width: 0; margin-bottom: 0; }

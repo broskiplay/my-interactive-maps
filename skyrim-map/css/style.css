@@ -297,20 +297,6 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .sk-toast { position: fixed; left: 50%; bottom: 28px; z-index: 10001; max-width: 90vw; padding: 9px 18px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; border: 1px solid #4d4438; border-radius: 5px; background: #ebe5d1; color: var(--ink); font: 600 16px var(--font-body); box-shadow: 0 6px 20px rgba(0, 0, 0, .6), inset 0 0 14px rgba(78, 66, 46, .35); transition: opacity .25s, transform .25s; }
 .sk-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- Загрузочный экран: каркас и слои — css/map-nm.css (#map-loader.spl), здесь только эмблема и шрифты игры ---------- */
-.skl-ring { fill: none; stroke: var(--sp-accent); stroke-width: 2; transform-origin: 60px 60px; }
-.skl-ring-1 { stroke-dasharray: 3 8; animation: skl-turn 26s linear infinite; }
-.skl-ring-2 { stroke: var(--sp-muted); stroke-width: 1.3; stroke-dasharray: 14 5 2 5; animation: skl-turn 18s linear infinite reverse; }
-.skl-helm { fill: #3b3934; }
-.skl-band { fill: var(--sp-accent); }
-.skl-rivet { fill: #e9e2cc; }
-.skl-ridge { fill: none; stroke: #6d6a61; stroke-width: 2.4; stroke-linecap: round; }
-.skl-horn { fill: #efe5c8; stroke: #3b3934; stroke-width: 1.8; stroke-linejoin: round; }
-@keyframes skl-turn { to { transform: rotate(360deg); } }
-.spl .spl-eyebrow { font-size: 12px; }
-.spl .skl-title { font-size: 44px; line-height: 1; letter-spacing: .18em; padding-left: .18em; }
-.spl .spl-status { font: italic 500 16px/1.4 var(--font-body); }
-
 /* Кнопка-лупа рядом с категорией: подсвечивает метки на карте */
 .filter-row { display: flex; align-items: stretch; gap: 4px; }
 .filter-row .filter-item { flex: 1 1 auto; width: auto; min-width: 0; }

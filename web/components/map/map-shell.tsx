@@ -48,16 +48,19 @@ export function MapBody({ folder, mapId }: { folder: string; mapId: string | nul
   const db = dbHref(folder);
   const body = sb ? sb.before + sidebarHtml(sb, folder, db === "/db/" ? null : db) + sb.after : p.body;
   return (
-    <div className="bx-app bx-app-map">
-      {sb?.search ? <Topbar search={<MarkerSearch html={sb.search} hint={sb.hint} />} searchLabel="Найти метку" /> : <Topbar games={findGames()} />}
-      <Rail active="games" dbHref={dbHref(folder)} />
-      <div className="bx-map">
-        {/* сюда js/map-ux.js кладёт кнопки «Слои» и «Только карта»; по #mtb окно метки знает, сколько места занято сверху */}
-        <div className="bx-map-tr" id="mtb" />
-        <div className="bx-map-raw" dangerouslySetInnerHTML={{ __html: body }} />
+    <>
+      <div dangerouslySetInnerHTML={{ __html: p.loader }} />
+      <div className="bx-app bx-app-map">
+        {sb?.search ? <Topbar search={<MarkerSearch html={sb.search} hint={sb.hint} />} searchLabel="Найти метку" /> : <Topbar games={findGames()} />}
+        <Rail active="games" dbHref={dbHref(folder)} />
+        <div className="bx-map">
+          {/* сюда js/map-ux.js кладёт кнопки «Слои» и «Только карта»; по #mtb окно метки знает, сколько места занято сверху */}
+          <div className="bx-map-tr" id="mtb" />
+          <div className="bx-map-raw" dangerouslySetInnerHTML={{ __html: body }} />
+        </div>
+        {/* js/map-topbar.js выкинут (DROP_SCRIPTS в lib/maps.ts) — вместе с ним грузился js/pwa.js: офлайн-кэш (кнопка «Установить» — только в кабинете) */}
+        <LegacyScripts srcs={[PWA, ...p.scripts, ADS, ...TOPBAR_SCRIPTS]} />
       </div>
-      {/* js/map-topbar.js выкинут (DROP_SCRIPTS в lib/maps.ts) — вместе с ним грузился js/pwa.js: офлайн-кэш (кнопка «Установить» — только в кабинете) */}
-      <LegacyScripts srcs={[PWA, ...p.scripts, ADS, ...TOPBAR_SCRIPTS]} />
-    </div>
+    </>
   );
 }

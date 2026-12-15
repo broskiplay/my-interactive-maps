@@ -114,7 +114,7 @@
     </script>
     <!-- early-data:end -->
     <link rel="stylesheet" href="../css/spatial.css?v=dark3">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/support-toast.css?v=6">
     <script src="../js/support-toast.js?v=8" defer></script>
@@ -123,42 +123,9 @@
     <link rel="stylesheet" href="../css/sidebar-common.css?v=6">
     <link rel="stylesheet" href="../css/map-base.css?v=11s">
     <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
-    <link rel="stylesheet" href="css/style.css?v=22">
+    <link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body>
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl) + свой фон и радар с полётом гранаты (css/style.css «загрузка») -->
-<div id="map-loader" class="spl cs-spl" role="status" aria-live="polite">
-    <div class="cs-spl-bg" aria-hidden="true"></div>
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well cs-radar">
-            <svg viewBox="0 0 120 120">
-                <defs>
-                    <radialGradient id="csSmoke"><stop offset="0" stop-color="#e9edf3" stop-opacity=".95"/><stop offset=".6" stop-color="#c9d0db" stop-opacity=".55"/><stop offset="1" stop-color="#c9d0db" stop-opacity="0"/></radialGradient>
-                    <linearGradient id="csSweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8a33d" stop-opacity="0"/><stop offset="1" stop-color="#e8a33d" stop-opacity=".45"/></linearGradient>
-                </defs>
-                <g class="grid"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="36"/><circle cx="60" cy="60" r="20"/><path d="M60 6v108M6 60h108"/></g>
-                <path class="walls" d="M22 74h22v18M44 40v-16h30M86 30v26h14M70 96V80h22"/>
-                <g class="sweep"><path d="M60 60L60 8A52 52 0 0 1 105 34Z" fill="url(#csSweep)"/><animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="3s" repeatCount="indefinite"/></g>
-                <path class="arc" d="M30 92Q46 18 84 42" pathLength="100"><animate attributeName="stroke-dashoffset" values="100;0;0;100" keyTimes="0;.4;.85;1" dur="3s" repeatCount="indefinite"/></path>
-                <circle class="ct" cx="30" cy="92" r="4"/>
-                <circle class="nade" r="3"><animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.4;1" calcMode="linear" path="M30 92Q46 18 84 42"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.4;.42;1" dur="3s" repeatCount="indefinite"/></circle>
-                <g transform="translate(84 42)">
-                    <circle r="20" fill="url(#csSmoke)"><animate attributeName="r" values="0;0;20;24;24" keyTimes="0;.4;.55;.85;1" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0;1;.9;0" keyTimes="0;.4;.5;.85;1" dur="3s" repeatCount="indefinite"/></circle>
-                    <circle cx="-7" cy="5" r="12" fill="url(#csSmoke)"><animate attributeName="r" values="0;0;0;12;14;14" keyTimes="0;.4;.45;.6;.85;1" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0;0;1;.9;0" keyTimes="0;.4;.45;.55;.85;1" dur="3s" repeatCount="indefinite"/></circle>
-                </g>
-                <circle class="t" cx="96" cy="72" r="3.5"><animate attributeName="opacity" values=".2;1;.2" dur="1.5s" repeatCount="indefinite"/></circle>
-                <circle class="t" cx="74" cy="24" r="3.5"><animate attributeName="opacity" values="1;.2;1" dur="1.5s" repeatCount="indefinite"/></circle>
-            </svg>
-            </div>
-        </div>
-        <div class="spl-eyebrow">Тактический шутер</div>
-        <div class="spl-title cs-spl-title"><span>Counter-Strike <b>2</b></span><small>Раскидки гранат</small></div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status" id="cs-spl-status">Готовим смоки…</div>
-    </div>
-    <script>(function(){var t=["Готовим смоки…","Раскладываем молотовы…","Проверяем лайнапы…","Заряжаем флешки…","Загружаем радар…"],e=document.getElementById("cs-spl-status"),i=0,h=setInterval(function(){if(!e.isConnected)return clearInterval(h);e.textContent=t[++i%t.length]},1400);if(matchMedia("(prefers-reduced-motion: reduce)").matches){var s=e.closest(".spl").querySelector("svg");s&&s.pauseAnimations&&s.pauseAnimations()}})();</script>
-</div>
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
     <a class="mtb-pill mtb-home" href="/" aria-label="BroskiPlay — на главную"><img src="/icons/logo-badge-96.png" width="30" height="30" alt=""><span>Главная</span></a>
@@ -223,9 +190,9 @@
 <main id="map" aria-label="Карта"></main>
 <div id="map-empty"></div>
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="js/app.js?v=24" defer></script>
+<script src="js/app.js?v=25" defer></script>
 </body>
 </html>

@@ -116,9 +116,9 @@
     <!-- Основной шрифт (им набран список фильтров) — заранее, чтобы список не «прыгал» при подмене шрифта -->
     <link rel="preload" href="../fonts/eb-garamond-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/eb-garamond-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=dark2">
+    <link rel="stylesheet" href="css/style.css?v=dark3">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -132,32 +132,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well skl-emblem">
-            <svg viewBox="0 0 120 120">
-                <circle class="skl-ring skl-ring-1" cx="60" cy="60" r="56"/>
-                <circle class="skl-ring skl-ring-2" cx="60" cy="60" r="50"/>
-                <!-- нордский рогатый шлем -->
-                <path class="skl-horn" d="M41 55C29 53 22 44 25 31c4 9 11 14 20 15z"/>
-                <path class="skl-horn" d="M79 55c12-2 19-11 16-24-4 9-11 14-20 15z"/>
-                <path class="skl-helm" d="M35 70c0-20 11-33 25-33s25 13 25 33zM35 77h12v13c-7-1-12-6-12-13zM85 77H73v13c7-1 12-6 12-13zM56 74h8v19l-4 5-4-5z"/>
-                <path class="skl-band" d="M33 66h54v8H33z"/>
-                <circle class="skl-rivet" cx="40" cy="70" r="1.6"/><circle class="skl-rivet" cx="50" cy="70" r="1.6"/>
-                <circle class="skl-rivet" cx="70" cy="70" r="1.6"/><circle class="skl-rivet" cx="80" cy="70" r="1.6"/>
-                <path class="skl-ridge" d="M60 39v27"/>
-            </svg>
-            </div>
-        </div>
-        <div class="spl-eyebrow">The Elder Scrolls V</div>
-        <div class="spl-title skl-title">Skyrim</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status">Разворачиваем древний свиток…</div>
-    </div>
-</div>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -290,7 +264,7 @@
 <div class="sk-toast" id="sk-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -299,9 +273,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=28" defer></script>
+<script src="js/app.js?v=29" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

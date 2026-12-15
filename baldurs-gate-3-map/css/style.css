@@ -300,34 +300,6 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .bg3-toast { position: fixed; left: 50%; bottom: 28px; z-index: 10001; max-width: 90vw; padding: 9px 18px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; border: 1px solid var(--steel); border-radius: 2px; background: #120e0b; color: var(--ink); font: 600 16px var(--font-body); box-shadow: 0 6px 20px rgba(0, 0, 0, .75), inset 0 0 0 3px #120e0b; transition: opacity .25s, transform .25s; }
 .bg3-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- Загрузочный экран: каркас и слои — css/map-nm.css (#map-loader.spl). Здесь — своё у BG3:
-   арт игры в полумраке, золотой d20 в двух рунных кольцах (кольца вращаются навстречу), бросок кубика — скрипт в index.html ---------- */
-.bg3-spl-art { position: absolute; inset: -4%; background: url("../hero-art-960.webp") center / cover no-repeat; filter: blur(3px) saturate(.9) brightness(.34); animation: bg3-pan 18s ease-in-out infinite alternate; pointer-events: none; }
-.bg3-spl-art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 20%, rgba(13, 10, 8, .55) 60%, #0d0a08 100%); }
-@keyframes bg3-pan { from { transform: scale(1.04) translate(-1%, 0); } to { transform: scale(1.12) translate(1.5%, -1%); } }
-.bg3-spl .spl-card { background: color-mix(in srgb, var(--bg-0) 82%, transparent); border: 1px solid var(--line); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); gap: 10px; }
-.bg3-sigil { position: relative; width: 172px; height: 172px; margin: 2px 0 4px; display: grid; place-items: center; }
-.bg3-ring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
-.bg3-ring-out { stroke: var(--gold); stroke-width: 1.2; opacity: .75; animation: bg3-spin 40s linear infinite; }
-.bg3-ring-out .tick { stroke-width: 5; stroke-dasharray: 1.2 8; opacity: .8; }
-.bg3-ring-in { inset: 9%; width: 82%; height: 82%; stroke: var(--cyan); stroke-width: 1; opacity: .55; animation: bg3-spin 28s linear infinite reverse; }
-@keyframes bg3-spin { to { transform: rotate(360deg); } }
-.bg3-d20 { position: relative; width: 88px; height: 88px; overflow: visible; animation: bg3-tumble 1.3s cubic-bezier(.3, .7, .3, 1) both; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .8)); }
-.bg3-d20 .face { fill: #1a140f; stroke: var(--gold); stroke-width: 2.2; stroke-linejoin: round; }
-.bg3-d20 .edge { fill: none; stroke: var(--steel); stroke-width: 1.2; stroke-linejoin: round; }
-.bg3-d20 text { fill: var(--steel-light); font: 700 17px var(--font-display); text-anchor: middle; font-variant-numeric: lining-nums tabular-nums; }
-@keyframes bg3-tumble { 0% { transform: rotate(-200deg) scale(.6); opacity: 0; } 70% { transform: rotate(12deg) scale(1.04); opacity: 1; } 100% { transform: none; } }
-.is-crit .bg3-d20 { animation: bg3-crit 2.4s ease-in-out infinite; }
-.is-crit .bg3-d20 text { fill: var(--gold); }
-.is-crit .bg3-ring-out { opacity: 1; }
-@keyframes bg3-crit { 0%, 100% { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .8)) drop-shadow(0 0 4px rgba(226, 194, 126, .35)); } 50% { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .8)) drop-shadow(0 0 14px rgba(226, 194, 126, .75)); } }
-.bg3-spl .spl-logo { width: 210px; max-width: 80%; height: auto; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .8)); }
-.spl .spl-eyebrow { font-family: var(--font-latin); color: var(--gold); letter-spacing: .3em; padding-left: .3em; }
-.spl .spl-status { font: 600 13px/1.4 var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
-.is-crit .spl-status { color: var(--steel-light); }
-@media (max-width: 480px) { .bg3-sigil { width: 148px; height: 148px; } .bg3-d20 { width: 76px; height: 76px; } .bg3-spl .spl-logo { width: 180px; } }
-@media (prefers-reduced-motion: reduce) { .bg3-spl-art, .bg3-ring, .bg3-d20, .is-crit .bg3-d20 { animation: none !important; } }
-
 /* Кнопка-лупа рядом с категорией: подсвечивает метки на карте */
 .filter-row { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding-right: 6px; }
 .filter-row .filter-item { flex: 1 1 auto; width: auto; min-width: 0; }

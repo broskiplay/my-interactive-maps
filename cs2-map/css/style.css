@@ -4,27 +4,6 @@
 html[data-game="cs2"] .header-top-row h1 .logo-main { font-size: 14cqi; }
 #map { background: #0b0d12; }
 
-/* ---------- загрузка ---------- */
-/* фон — арт игры под затемнением, карточка — стекло, эмблема — радар: прострел гранаты и раскрытие смока (SMIL в index.html) */
-.cs-spl { --font-display: Unbounded, Manrope, sans-serif; background: #07090d; }
-.cs-spl-bg { position: absolute; inset: -20px; background: url(../hero-art-960.webp) 62% 40% / cover no-repeat; filter: blur(6px) saturate(.9) brightness(.55); transform: scale(1.04); animation: cs-spl-zoom 14s ease-in-out infinite alternate; }
-.cs-spl-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 70% at 50% 50%, rgba(7, 9, 13, .35), rgba(7, 9, 13, .92)), linear-gradient(180deg, transparent 60%, rgba(232, 163, 61, .08)); }
-@keyframes cs-spl-zoom { to { transform: scale(1.1); } }
-@media (max-width: 640px) { .cs-spl-bg { background-image: url(../hero-art-640.webp); } }
-.cs-spl::before, .cs-spl::after { z-index: 0; }
-.cs-spl .spl-card { background: color-mix(in srgb, var(--sp-card, #151a24) 72%, transparent); backdrop-filter: blur(14px); border: 1px solid rgba(232, 163, 61, .18); }
-.cs-spl-title { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 24px; letter-spacing: .06em; padding-left: .06em; }
-.cs-spl-title b { color: var(--sp-accent); text-shadow: 0 0 18px color-mix(in srgb, var(--sp-accent) 60%, transparent); }
-.cs-spl-title small { font: 600 12px/1.3 var(--font-display); letter-spacing: .26em; color: var(--sp-accent); }
-.cs-radar { background: radial-gradient(circle, #141b24 0, #0b0f15 75%); }
-.cs-radar svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.cs-radar .grid { stroke: rgba(232, 163, 61, .16); stroke-width: .8; }
-.cs-radar .walls { stroke: rgba(238, 241, 246, .32); stroke-width: 2.2; }
-.cs-radar .arc { stroke: var(--sp-accent); stroke-width: 1.6; stroke-dasharray: 100; filter: drop-shadow(0 0 3px rgba(232, 163, 61, .7)); }
-.cs-radar .nade { fill: #fff; filter: drop-shadow(0 0 4px #fff); }
-.cs-radar .ct { fill: var(--cs-ct); stroke: #0b0f15; stroke-width: 1.5; }
-.cs-radar .t { fill: var(--cs-t); stroke: #0b0f15; stroke-width: 1.2; }
-
 /* ---------- выбор карты и стороны ---------- */
 .cs-pick { position: fixed; inset: 0; z-index: 600; overflow-y: auto; overscroll-behavior: contain; background: radial-gradient(120% 80% at 50% 0, #1a2230 0, #0b0d12 60%); padding: 28px 24px 40px; }
 .cs-pick[hidden] { display: none; }

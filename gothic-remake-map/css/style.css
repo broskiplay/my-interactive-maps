@@ -222,20 +222,6 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .gr-del-btn { display: block; width: 100%; margin-top: 8px; padding: 7px 10px; border: 1px solid #b83a3a; border-radius: 6px; background: transparent; color: #e06a6a; font: inherit; cursor: pointer; }
 .gr-del-btn:hover { background: rgba(184, 58, 58, .2); }
 
-/* ---------- Загрузочный экран: каркас и слои — css/map-nm.css (#map-loader.spl), здесь только эмблема и шрифты игры ---------- */
-.grl-circle { fill: none; stroke: #d98f3d; stroke-width: 1.5; stroke-dasharray: 3 7; transform-origin: 60px 60px; animation: grl-turn 22s linear infinite; }
-.grl-barrier { fill: none; stroke: #8fd0ff; stroke-width: 1.6; stroke-dasharray: 2 5; opacity: .7; animation: grl-shimmer 3s ease-in-out infinite; }
-.grl-oreglow { animation: grl-glow 2.6s ease-in-out infinite; }
-.grl-haft { fill: none; stroke: #8a5a2e; stroke-width: 5; stroke-linecap: round; }
-.grl-pick { fill: #c3c7cd; stroke: #4a4f57; stroke-width: 1.4; stroke-linejoin: round; }
-.grl-ore { fill: url(#gr-ore); stroke: #0f2c4f; stroke-width: 1.5; stroke-linejoin: round; }
-.grl-facet { fill: none; stroke: rgba(255, 255, 255, .4); stroke-width: 1.2; }
-.grl-ground { fill: none; stroke: #4a4f57; stroke-width: 4; stroke-linecap: round; }
-@keyframes grl-turn { to { transform: rotate(360deg); } }
-@keyframes grl-shimmer { 50% { opacity: .25; stroke-dashoffset: 7; } }
-@keyframes grl-glow { 50% { opacity: .45; } }
-.spl .grl-title { letter-spacing: .16em; padding-left: .16em; }
-
 /* =========================================================
    Gothic Remake: зоны, прогресс, поиск, импорт/экспорт, таблицы в попапах
    ========================================================= */

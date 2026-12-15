@@ -1,0 +1,139 @@
+/* =========================================================
+   ЗАГРУЗОЧНЫЙ ЭКРАН КАРТ (#map-loader.bpl) — общий для всех игр: арт игры на весь экран + живая полоса.
+   Логика — js/map-loader.js, разметка и адреса картинок — web/lib/map-loader.ts (оттуда же --art и --art-m).
+   У игры здесь только цвет полосы --c и цвет низа арта --bg (палитра карты от них не зависит).
+   Положение полосы — по эталонам reference.png: края 7,6 % по бокам, центр линии на 6,9 % от низа.
+   ========================================================= */
+#map-loader.bpl {
+    --p: 0; --c: #c7ff3f; --bg: #07080c;
+    --c-start: var(--c); --c-tip: color-mix(in srgb, var(--c) 55%, #fff); --c-text: color-mix(in srgb, var(--c) 8%, #fff);
+    --shade: color-mix(in srgb, var(--bg) 88%, #000);
+    --edge: 7.6vw; --bar-b: max(6.9%, calc(14px + env(safe-area-inset-bottom, 0px))); --fs: clamp(15px, 1.5vw, 40px);
+    --fill-h: clamp(4px, .36vw, 9px); --line-h: clamp(2px, .18vw, 4px); --star: clamp(22px, 1.72vw, 46px);
+    --serif: "Noto Serif", "EB Garamond", Georgia, "Times New Roman", serif;
+    position: fixed; inset: 0; z-index: 10000; overflow: hidden; background: var(--bg); color: var(--c-text);
+    touch-action: none; transition: opacity .5s ease, visibility 0s linear .5s;
+}
+[data-game="bg3"] #map-loader { --c: #ffc573; --bg: #07070e; }
+[data-game="cs2"] #map-loader { --c: #ffae38; --bg: #030a16; }
+[data-game="cyberpunk"] #map-loader { --c: #fcee0a; --bg: #01050a; }
+[data-game="dimraeth"] #map-loader { --c: #78efc3; --bg: #060b13; }
+[data-game="dragonsword"] #map-loader { --c: #88dbff; --bg: #05021a; }
+[data-game="gothic"] #map-loader { --c: #ffb455; --bg: #090607; }
+[data-game="gta6"] #map-loader { --c: #ff83c4; --bg: #0a0311; }
+[data-game="hogwarts"] #map-loader { --c: #f8d78e; --bg: #050a14; }
+[data-game="ms2"] #map-loader { --c: #ff9850; --bg: #060608; }
+[data-game="oblivion"] #map-loader { --c: #ffbb73; --bg: #07070a; }
+[data-game="palworld"] #map-loader { --c: #67e9ff; --bg: #02121f; }
+[data-game="phantomblade"] #map-loader { --c: #f36454; --bg: #070709; }
+[data-game="rdr2"] #map-loader { --c: #ff5545; --bg: #090203; }
+[data-game="silverpalace"] #map-loader { --c: #a56aff; --c-start: #a47bf8; --c-tip: #efdcff; --c-text: #f3edff; --bg: #13163c; }
+[data-game="skyrim"] #map-loader { --c: #b8e4ff; --bg: #010b14; }
+[data-game="stellar"] #map-loader { --c: #9dfce3; --bg: #010c0f; }
+[data-game="tainted"] #map-loader { --c: #ed634e; --bg: #070707; }
+[data-game="witcher3"] #map-loader { --c: #ff644e; --bg: #090b0c; }
+
+#map-loader.bpl.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+/* широкие окна: арт заполняет экран; логотип слева и лицо справа остаются в кадре */
+.bpl-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 20% 40%; user-select: none; -webkit-user-drag: none; }
+/* затемнение низа под подписью — на окнах не 16:9, где своё затемнение арта уходит за край */
+.bpl::after { content: ""; position: absolute; inset: auto 0 0; height: 26%; pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--shade) 62%, transparent), transparent); }
+
+.bpl-hud { position: absolute; left: var(--edge); right: var(--edge); bottom: var(--bar-b); z-index: 1; transform: translateY(50%); }
+.bpl-row { position: relative; z-index: 1; /* луч звезды — под текстом */ display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: calc(var(--fs) * .62); }
+.bpl-status, .bpl-pct {
+    margin: 0; font: italic 400 var(--fs)/1.2 var(--serif);
+    letter-spacing: .01em; color: var(--c-text); text-shadow: 0 1px 14px color-mix(in srgb, var(--shade) 75%, transparent), 0 0 2px color-mix(in srgb, var(--shade) 60%, transparent);
+}
+.bpl-status { padding-left: .1em; min-width: 0; }
+.bpl-pct { flex: none; font-variant-numeric: tabular-nums; padding-right: .1em; }
+
+.bpl-bar { position: relative; height: var(--fill-h); container-type: inline-size; }
+.bpl-bar > i, .bpl-bar > i > i { display: block; position: absolute; }
+/* незаполненная часть: тонкая серебристая линия */
+.bpl-line { left: 0; right: 0; top: 50%; height: var(--line-h); margin-top: calc(var(--line-h) / -2); border-radius: 99px; background: rgba(232, 232, 240, .62); box-shadow: 0 0 6px rgba(210, 210, 230, .22); } /* sp-ok: цвета экрана загрузки — от --c игры, он поверх арта */
+/* заполненная часть: сдвигается transform'ом, поэтому полоса не вызывает перерасчёта раскладки */
+.bpl-fillclip { inset: 0; overflow: hidden; border-radius: 99px; }
+.bpl-fill { inset: 0; border-radius: 99px; background: linear-gradient(90deg, var(--c-start) 0%, var(--c-start) 55%, var(--c-tip) 100%); transform: translate3d(calc((var(--p) - 1) * 100%), 0, 0); will-change: transform; }
+/* неоновое свечение за заполненной частью */
+/* слева свечение плавно гаснет за краем полосы, а не обрывается по линии */
+.bpl-glowclip { left: calc(var(--fill-h) * -4); right: 0; -webkit-mask-image: linear-gradient(to right, transparent, #000 calc(var(--fill-h) * 5)); mask-image: linear-gradient(to right, transparent, #000 calc(var(--fill-h) * 5)); top: calc(var(--fill-h) * -6); bottom: calc(var(--fill-h) * -6); overflow: hidden; pointer-events: none; }
+.bpl-glow { left: calc(var(--fill-h) * 4); right: 0; top: calc(var(--fill-h) * 6); height: var(--fill-h); border-radius: 99px; background: var(--c); opacity: .85; filter: blur(calc(var(--fill-h) * 1.4)); transform: translate3d(calc((var(--p) - 1) * 100%), 0, 0); will-change: transform; }
+/* четырёхлучевая звезда: центр — на конце заполненной части; пульсирует, пока приложение живо */
+.bpl-star { position: absolute; left: 0; top: 50%; width: var(--star); height: var(--star); margin: calc(var(--star) / -2) 0 0 calc(var(--star) / -2); transform: translate3d(calc(var(--p) * 100cqw), 0, 0); will-change: transform; pointer-events: none; }
+.bpl-star::before { content: ""; position: absolute; inset: -70%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, transparent), transparent 62%); animation: bpl-halo 2.4s ease-in-out infinite; }
+.bpl-star::after { content: ""; position: absolute; left: 50%; bottom: 50%; width: 1px; height: 220%; margin-left: -.5px; background: linear-gradient(to top, color-mix(in srgb, var(--c-tip) 60%, transparent), transparent); }
+.bpl-star svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; animation: bpl-twinkle 2.4s ease-in-out infinite; filter: drop-shadow(0 0 5px var(--c)); }
+.bpl-star path { fill: color-mix(in srgb, var(--c) 80%, #fff); stroke: #fff; stroke-width: 6.5; stroke-linejoin: round; }
+@keyframes bpl-halo { 50% { transform: scale(1.18); opacity: .7; } }
+@keyframes bpl-twinkle { 50% { transform: scale(1.1); } }
+
+/* кнопки при долгой тишине и в ошибке */
+.bpl-acts, .bpl-acts-err { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.bpl-acts[hidden], .bpl-err[hidden], .bpl-btn[hidden] { display: none; }
+.bpl-acts { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--fs) * 3.2); }
+.bpl-btn {
+    min-height: 44px; padding: 0 clamp(20px, 2vw, 34px); border-radius: 99px; cursor: pointer;
+    font: italic 400 calc(var(--fs) * .95)/1 var(--serif); color: color-mix(in srgb, var(--c) 14%, #08080c); /* sp-ok: цвета экрана загрузки — от --c игры, он поверх арта */
+    border: 1px solid rgba(255, 255, 255, .85); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 35%, #fff), color-mix(in srgb, var(--c) 78%, #fff)); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); /* sp-ok: цвета экрана загрузки — от --c игры, он поверх арта */
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+.bpl-btn:hover { transform: translateY(-1px); box-shadow: 0 0 26px color-mix(in srgb, var(--c) 65%, transparent); }
+.bpl-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.bpl-btn-ghost { color: var(--c-text); background: color-mix(in srgb, var(--shade) 60%, transparent); border-color: rgba(228, 228, 240, .6); box-shadow: none; backdrop-filter: blur(6px); }
+.bpl-err {
+    position: absolute; left: var(--edge); right: var(--edge); bottom: var(--bar-b); z-index: 2; display: grid; gap: calc(var(--fs) * .5); justify-items: center; text-align: center;
+    font-family: var(--serif); font-style: italic; text-shadow: 0 1px 14px color-mix(in srgb, var(--shade) 80%, transparent);
+}
+.bpl[data-state="error"] .bpl-hud { visibility: hidden; }
+/* мягкое затемнение под текстом ошибки: без рамки и карточки, просто чтобы строки читались поверх арта */
+.bpl-err::before { content: ""; position: absolute; z-index: -1; inset: -90% -12% -60%; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--shade) 92%, transparent), color-mix(in srgb, var(--shade) 68%, transparent) 48%, transparent 74%); }
+.bpl-err-title { margin: 0; font-size: calc(var(--fs) * 1.45); line-height: 1.2; }
+.bpl-err-text { margin: 0 0 calc(var(--fs) * .4); font-size: var(--fs); line-height: 1.35; opacity: .86; max-width: 46ch; }
+.bpl-err-text:empty { display: none; }
+
+/* окна уже 3:2 — арт не режем: целиком по ширине, выше и ниже — размытая копия того же арта */
+@media (max-aspect-ratio: 3/2) {
+    #map-loader.bpl { --fs: clamp(15px, 2vw, 24px); --fill-h: 5px; --line-h: 3px; --star: 26px; }
+    #map-loader.bpl::before { content: ""; position: absolute; inset: -8%; background: var(--bg) var(--art) 50% 40% / cover no-repeat; filter: blur(28px) brightness(.5) saturate(1.15); }
+    .bpl-art {
+        inset: auto; left: -2vw; top: 44%; width: 104vw; height: auto; aspect-ratio: 16 / 9; transform: translateY(-50%);
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 86%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 86%, transparent);
+    }
+    .bpl::after { height: 34%; background: linear-gradient(to top, color-mix(in srgb, var(--shade) 85%, transparent), transparent); }
+    .bpl-row { margin-bottom: 14px; }
+}
+/* Вертикальный арт loading-mobile.webp — окна не шире 4:5. Условие то же, что у <picture> и предзагрузки (web/lib/map-loader.ts).
+   Логотип занимает почти всю ширину арта 9:16, поэтому по бокам его резать нельзя. */
+@media (max-aspect-ratio: 4/5) {
+    #map-loader.bpl { --edge: max(7.6vw, 22px); --fs: clamp(15px, 4.1vw, 24px); --bar-b: max(7%, calc(28px + env(safe-area-inset-bottom, 0px))); }
+    /* планшеты стоя: арт по высоте, по бокам растворяется в размытой копии */
+    #map-loader.bpl::before { background-image: var(--art-m); }
+    .bpl-art {
+        left: 50%; top: 50%; height: 114%; width: auto; aspect-ratio: 9 / 16; transform: translate(-50%, -50%);
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+    }
+    .bpl::after { height: 22%; background: linear-gradient(to top, color-mix(in srgb, var(--shade) 55%, transparent), transparent); }
+}
+/* обычные телефоны с панелями браузера: арт на весь экран, режется только верх и пустой низ */
+@media (max-aspect-ratio: 7/10) {
+    #map-loader.bpl::before { content: none; }
+    .bpl-art { inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-position: 50% 50%; transform: none; -webkit-mask-image: none; mask-image: none; }
+}
+/* вытянутые экраны (19,5:9, 20:9): арт по ширине от верхнего края, ниже — продолжение его тёмного низа */
+@media (max-aspect-ratio: 9/16) {
+    .bpl-art {
+        inset: 0 auto auto -2vw; width: 104vw; height: auto; aspect-ratio: 9 / 16;
+        -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent); mask-image: linear-gradient(to bottom, #000 84%, transparent);
+    }
+}
+/* низкие окна (телефон в альбомной ориентации): подпись и полоса компактнее */
+@media (max-height: 460px) and (min-aspect-ratio: 3/2) {
+    #map-loader.bpl { --fs: clamp(12px, 3.6vh, 16px); --bar-b: max(9%, calc(14px + env(safe-area-inset-bottom, 0px))); --fill-h: 4px; --line-h: 2px; --star: 20px; }
+    .bpl-btn { min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #map-loader.bpl { transition-duration: .15s, 0s; transition-delay: 0s, .15s; }
+    .bpl-star::before, .bpl-star svg { animation: none; }
+    .bpl-btn { transition: none; }
+}

@@ -115,9 +115,9 @@
     <!-- early-data:end -->
     <!-- Основной шрифт (им набран список фильтров) — заранее, чтобы список не «прыгал» при подмене шрифта -->
     <link rel="preload" href="../fonts/alegreya-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="css/style.css?v=4">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/map-nm.css?v=35s">
+    <link rel="stylesheet" href="../css/map-nm.css?v=36s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
     <link rel="stylesheet" href="../css/marker-stack.css?v=2">
     <script src="../js/report-marker.js?v=4" defer></script>
@@ -131,43 +131,6 @@
 <link rel="stylesheet" href="../css/ui-system.css?v=dark4">
 </head>
 <body>
-
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl bg3-spl" role="status" aria-live="polite">
-    <div class="bg3-spl-art" aria-hidden="true"></div>
-    <div class="spl-card">
-        <div class="bg3-sigil" aria-hidden="true">
-            <svg class="bg3-ring bg3-ring-out" viewBox="0 0 200 200"><circle cx="100" cy="100" r="94"/><circle class="tick" cx="100" cy="100" r="88"/></svg>
-            <svg class="bg3-ring bg3-ring-in" viewBox="0 0 200 200"><circle cx="100" cy="100" r="76"/><path d="M100 18 171 141H29Z M100 182 29 59h142Z"/></svg>
-            <svg class="bg3-d20" viewBox="0 0 100 100"><path class="face" d="M50 6 88.1 28v44L50 94 11.9 72V28Z"/><path class="edge" d="M50 24 73 64H27Z M50 6V24M11.9 28 50 24 88.1 28M88.1 28 73 64 88.1 72M73 64 50 94 27 64M11.9 28 27 64 11.9 72"/><text id="bg3-roll" x="50" y="56.5">20</text></svg>
-        </div>
-        <img class="spl-logo" src="logo-game.webp" width="640" height="304" alt="">
-        <div class="spl-eyebrow">Фаэрун</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status" id="bg3-spl-status">Бросаем кубик d20…</div>
-    </div>
-</div>
-<script>
-/* Загрузочный экран BG3: бросок d20 (число мелькает и выпадает 20), затем фразы сменяют друг друга; без анимации — сразу 20 */
-(function () {
-    var n = document.getElementById("bg3-roll"), st = document.getElementById("bg3-spl-status"), box = document.getElementById("map-loader");
-    if (!n || !box) return;
-    var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now();
-    var lines = ["Личинка шевелится…", "Сверяемся с картами Фаэруна…", "Отряд разбивает лагерь…", "Расставляем метки…"];
-    function crit() {
-        n.textContent = "20"; box.classList.add("is-crit"); st.textContent = "Критический успех!";
-        if (still) return;
-        var i = 0, iv = setInterval(function () { if (!box.isConnected) return clearInterval(iv); st.textContent = lines[i++ % lines.length]; }, 1800);
-    }
-    if (still) return crit();
-    (function tick() {
-        var dt = performance.now() - t0;
-        if (dt > 1300) return crit();
-        var v; do { v = 1 + Math.floor(Math.random() * 20); } while (v === 20 || String(v) === n.textContent);
-        n.textContent = v; setTimeout(tick, 60 + dt / 12);
-    })();
-})();
-</script>
 
 <!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
 <header class="mtb" id="mtb">
@@ -286,7 +249,7 @@
 <div class="bg3-toast" id="bg3-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
@@ -295,9 +258,9 @@
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
-<script src="../js/map-core.js?v=17" defer></script>
+<script src="../js/map-core.js?v=18" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=3" defer></script>
+<script src="js/app.js?v=4" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>

@@ -264,17 +264,6 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .dr-del-btn { display: block; width: 100%; margin: 0 0 8px; padding: 7px 10px; border: 1px solid #b83a3a; border-radius: 4px; background: transparent; color: #e68a8a; font: 700 13px var(--font-body); cursor: pointer; }
 .dr-del-btn:hover { background: rgba(184, 58, 58, .2); }
 
-/* ---------- Загрузочный экран: каркас и слои — css/map-nm.css (#map-loader.spl), здесь только эмблема и шрифты игры ---------- */
-.dml-circle { fill: none; stroke: #e8c773; stroke-width: 1.5; stroke-dasharray: 3 7; transform-origin: 60px 60px; animation: dml-turn 22s linear infinite; }
-.dml-portal { fill: url(#dm-portal); animation: dml-glow 2.8s ease-in-out infinite; }
-.dml-rune { fill: none; stroke: #eef7ff; stroke-width: 1.6; stroke-dasharray: 4 4; transform-origin: 60px 68px; animation: dml-turn 6s linear infinite reverse; }
-.dml-stone { fill: #3b3330; stroke: #e8c773; stroke-width: 1.6; stroke-linejoin: round; }
-.dml-joint { fill: none; stroke: rgba(232, 199, 115, .55); stroke-width: 1.2; }
-.dml-peak { fill: #e8c773; }
-@keyframes dml-turn { to { transform: rotate(360deg); } }
-@keyframes dml-glow { 50% { opacity: .72; } }
-.spl .spl-status { font-family: var(--font-display); }
-
 /* =========================================================
    Dimraeth: области, прогресс, поиск, источники предметов, уровень, импорт/экспорт
    ========================================================= */
