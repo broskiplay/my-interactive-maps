@@ -161,7 +161,7 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | `gta6-map/` | Grand Theft Auto VI | 1 | Каркас RDR2 (префикс `g6`); данные — `tools/build_data.py` (MapGenie + gta6map.io + LibertyCity), подписи районов `labels` |
 | `mortal-shell-2-map/` | Mortal Shell II | 1 | Каркас GTA 6 (префикс `ms2`); данные — `tools/build_data.py` (MapGenie 996 + русский текст `source/ru.json`), подписи регионов — центры областей MG |
 | `baldurs-gate-3-map/` | Baldur’s Gate 3 | 4 | Каркас MS2 (префикс `bg3`, шрифт Alegreya); данные — `tools/build_data.py` (MapGenie 122–125 + русский текст `source/ru.json` из `tools/tr/assemble.py`: названия вручную по wotpack, в описаниях переведены только поля — до перевода lootiq) |
-| `silver-palace-map/` | Silver Palace | 1 | `js/gate.js` и временная блокировка категорий в генераторе |
+| `silver-palace-map/` | Silver Palace | 1 | `js/gate.js` и временная блокировка категорий в генераторе; экран загрузки со своим арком `loading.webp` / `loading-mobile.webp` и настоящим прогрессом — `js/loader.js` + `.slv-ld` в `css/style.css` (общий `.spl` не используется) |
 | `dragonsword-awakening-map/` | DragonSword: Awakening | 57 | Каркас PBZ (префикс `dsa_`); данные th.gl — `tools/build_data.py` (одинаковые описания в `descs`, у метки номер `d`), тайлы `tools/make_tiles.py` → `dragonsword-awakening-assets`, MAPS — `tools/make_maps_js.py` |
 | `cs2-map/` | Counter-Strike 2 (раскидки) | 11 | Своя схема: пикер карты → сторона T/CT (`?side=`), цели гранат → точки броска → модалка-гайд (кадр прицела + видео по моментам). Нет прогресса и категорий-страниц (`NO_CATEGORIES` в `category_pages.py`). Данные cs2nades/cs2util — `tools/build_data.py` (RU-коллауты `tools/callouts_ru.json`; подписи мест на радаре — `callouts` из cs2util.com/ru/callouts), тайлы/попапы — `tools/make_media.py` → `cs2-assets` (знак CS2NADES закрашивается); видео хотлинком, знак на видео cs2nades прикрыт блюром `.cs-video.is-wm` |
 
@@ -185,7 +185,7 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | Файл | Ответственность |
 | --- | --- |
 | `vendor/maplibre/` | Локальная библиотека MapLibre GL |
-| `js/bp-map.js`, `css/bp-map.css` | WebGL-карта, тайлы, метки; совместимый с прежним Leaflet интерфейс; поворот `o.bearing` / `setBearing` (CS2: своя сторона снизу); `BPMap.fetchRetry` — загрузка тайлов и `manifest.json` с повторами при сбоях |
+| `js/bp-map.js`, `css/bp-map.css` | WebGL-карта, тайлы, метки; совместимый с прежним Leaflet интерфейс; поворот `o.bearing` / `setBearing` (CS2: своя сторона снизу); `BPMap.fetchRetry` — загрузка тайлов и `manifest.json` с повторами при сбоях (необязательные `onProgress`/`onRetry` — для экрана загрузки Silver Palace) |
 | `js/map-core.js` | Общие операции состояния, найденных меток, облачной записи, видимости, категорий и URL |
 | `js/nm-pin.js` | Общий рисунок спрайтов пинов |
 | `js/map-extras.js` | Прогресс по картам/регионам, синхронизация настроек, заметки и флажки, горячие клавиши, история посещений, сообщения об ошибках |

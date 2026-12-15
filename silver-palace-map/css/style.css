@@ -303,6 +303,11 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .cp-region-label.is-major span, .cp-region-label.is-both span { font-size: 15px; color: var(--cyan); letter-spacing: .2em; }
 .cp-labels-major .cp-region-label.is-major span, .cp-labels-major .cp-region-label.is-both span,
 .cp-labels-minor .cp-region-label.is-minor span, .cp-labels-minor .cp-region-label.is-both span { display: block; }
+/* названия мест (СТАТС, рынок, киоск…) — под значком метки, как в игре */
+.cp-region-label.is-poi span { transform: translate(-50%, 18px); font: 700 18px/1.1 var(--font-body); letter-spacing: .01em; text-transform: none; color: #fff; text-shadow: 0 0 2px #000, 0 0 6px #000, 0 0 10px #000, 0 1px 3px #000; }
+.cp-labels-poi .cp-region-label.is-poi span { display: block; }
+.cp-region-label.is-major span { font-size: 24px; color: #fff; text-shadow: 0 0 3px #000, 0 0 10px #000, 0 2px 5px #000; }
+.cp-region-label.is-minor span { font-size: 17px; color: #f1ecff; text-shadow: 0 0 3px #000, 0 0 9px #000, 0 1px 3px #000; }
 .cp-desc .cp-qtag { display: inline-block; margin-left: 2px; padding: 0 6px; border-radius: 9px; font-size: 12px; line-height: 17px; font-weight: 700; white-space: nowrap; vertical-align: 1px; }
 .cp-desc .cp-qtag-main { background: #f3e600; color: #1b1a05; }
 .cp-desc .cp-qtag-side { background: rgba(243, 230, 0, .16); color: #f3e600; box-shadow: inset 0 0 0 1px rgba(243, 230, 0, .55); }
@@ -326,18 +331,104 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .cp-toast { position: fixed; left: 50%; bottom: 28px; z-index: 10001; max-width: 90vw; padding: 9px 18px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; border: 1px solid var(--steel); border-radius: 2px; background: #0e1224; color: var(--ink); font: 600 16px var(--font-body); box-shadow: 0 6px 20px rgba(0, 0, 0, .75), inset 0 0 0 3px #04060c; transition: opacity .25s, transform .25s; }
 .cp-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- Загрузочный экран: каркас и слои — css/map-nm.css (#map-loader.spl), здесь только эмблема и шрифты игры ---------- */
-.cpl-ring { fill: none; stroke-width: 1.6; transform-origin: 60px 60px; }
-.cpl-ring-1 { stroke: var(--steel-light); stroke-opacity: .8; stroke-dasharray: 22 6 4 6; animation: cpl-turn 18s linear infinite; }
-.cpl-ring-2 { stroke: var(--blood-light); stroke-opacity: .7; stroke-width: 1.2; stroke-dasharray: 2 6; animation: cpl-turn 11s linear infinite reverse; }
-.cpl-star { fill: #0d1122; stroke: var(--steel-light); stroke-width: 2; stroke-linejoin: round; }
-.cpl-star-in { fill: none; stroke: var(--blood-light); stroke-width: 1.4; stroke-linejoin: round; }
-.cpl-gem { fill: var(--gold); animation: cpl-flicker 2.8s ease-in-out infinite; }
-@keyframes cpl-turn { to { transform: rotate(360deg); } }
-@keyframes cpl-flicker { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
-.spl .spl-eyebrow { font-family: var(--font-latin); color: var(--blood-light); letter-spacing: .4em; padding-left: .4em; }
-.spl .cpl-title { font-weight: 700; font-size: 38px; line-height: 1; letter-spacing: .08em; padding-left: 0; color: var(--steel-light); text-transform: uppercase; }
-.spl .spl-status { font: 400 14px/1.4 var(--font-display); letter-spacing: .12em; }
+/* ---------- Загрузочный экран (#map-loader.slv-ld): арт loading.webp на весь экран + живая полоса; логика — js/loader.js ----------
+   Общий каркас .spl (css/map-nm.css) не используется. Положение полосы — по эталону reference.png (1672×941):
+   края 7,6 % по бокам, центр линии на 6,9 % от низа, подпись и процент над ней. Размеры — от ширины окна (vw) с пределами. */
+#map-loader.slv-ld {
+    --p: 0; --edge: 7.6vw; --bar-b: 6.9%; --fs: clamp(15px, 1.5vw, 40px);
+    --fill-h: clamp(4px, .36vw, 9px); --line-h: clamp(2px, .18vw, 4px); --star: clamp(22px, 1.72vw, 46px);
+    position: fixed; inset: 0; z-index: 10000; overflow: hidden; background: #05070f; color: #f3edff;
+    transition: opacity .5s ease, visibility 0s linear .5s;
+}
+#map-loader.slv-ld.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+/* арт: на широких окнах заполняет экран (cover), лицо и логотип остаются в кадре */
+.slv-ld-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 15% 40%; user-select: none; -webkit-user-drag: none; }
+/* затемнение низа под подписью — на окнах не 16:9, где арт обрезается и своё затемнение уходит за край */
+.slv-ld::after { content: ""; position: absolute; inset: auto 0 0; height: 26%; pointer-events: none; background: linear-gradient(to top, rgba(8, 9, 28, .62), rgba(8, 9, 28, 0)); }
+
+.slv-ld-hud { position: absolute; left: var(--edge); right: var(--edge); bottom: var(--bar-b); z-index: 1; transform: translateY(50%); }
+.slv-ld-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: calc(var(--fs) * .62); }
+.slv-ld-status, .slv-ld-pct {
+    margin: 0; font: italic 400 var(--fs)/1.2 "Noto Serif", "EB Garamond", Georgia, "Times New Roman", serif;
+    letter-spacing: .01em; color: #f3edff; text-shadow: 0 1px 14px rgba(8, 6, 30, .75), 0 0 2px rgba(8, 6, 30, .6);
+}
+.slv-ld-status { padding-left: .1em; min-width: 0; }
+.slv-ld-pct { flex: none; font-variant-numeric: tabular-nums; padding-right: .1em; }
+
+.slv-ld-bar { position: relative; height: var(--fill-h); container-type: inline-size; }
+.slv-ld-bar > i, .slv-ld-bar > i > i { display: block; position: absolute; }
+/* незаполненная часть: тонкая серебристая линия */
+.slv-ld-line { left: 0; right: 0; top: 50%; height: var(--line-h); margin-top: calc(var(--line-h) / -2); border-radius: 99px; background: rgba(228, 226, 244, .78); box-shadow: 0 0 6px rgba(200, 196, 240, .22); }
+/* заполненная часть: сиреневый градиент; сдвигается transform'ом, поэтому полоса не вызывает перерасчёта раскладки */
+.slv-ld-fillclip { inset: 0; overflow: hidden; border-radius: 99px; }
+.slv-ld-fill { inset: 0; border-radius: 99px; background: linear-gradient(90deg, #a47bf8 0%, #b293f7 55%, #efdcff 100%); transform: translate3d(calc((var(--p) - 1) * 100%), 0, 0); will-change: transform; }
+/* неоновое свечение за заполненной частью */
+.slv-ld-glowclip { left: 0; right: 0; top: calc(var(--fill-h) * -6); bottom: calc(var(--fill-h) * -6); overflow: hidden; pointer-events: none; }
+.slv-ld-glow { left: 0; right: 0; top: calc(var(--fill-h) * 6); height: var(--fill-h); border-radius: 99px; background: #a56aff; opacity: .85; filter: blur(calc(var(--fill-h) * 1.4)); transform: translate3d(calc((var(--p) - 1) * 100%), 0, 0); will-change: transform; }
+/* четырёхлучевая звезда: центр — на конце заполненной части; пульсирует, пока приложение живо */
+.slv-ld-star { position: absolute; left: 0; top: 50%; width: var(--star); height: var(--star); margin: calc(var(--star) / -2) 0 0 calc(var(--star) / -2); transform: translate3d(calc(var(--p) * 100cqw), 0, 0); will-change: transform; pointer-events: none; }
+.slv-ld-star::before { content: ""; position: absolute; inset: -70%; background: radial-gradient(circle, rgba(196, 160, 255, .55), rgba(165, 106, 255, 0) 62%); animation: slv-halo 2.4s ease-in-out infinite; }
+.slv-ld-star::after { content: ""; position: absolute; left: 50%; bottom: 50%; width: 1px; height: 220%; margin-left: -.5px; background: linear-gradient(to top, rgba(226, 208, 255, .6), rgba(226, 208, 255, 0)); }
+.slv-ld-star svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; animation: slv-twinkle 2.4s ease-in-out infinite; filter: drop-shadow(0 0 5px rgba(190, 150, 255, .95)); }
+.slv-ld-star path { fill: #c9a7ff; stroke: #fff; stroke-width: 6.5; stroke-linejoin: round; }
+@keyframes slv-halo { 50% { transform: scale(1.18); opacity: .7; } }
+@keyframes slv-twinkle { 50% { transform: scale(1.1); } }
+
+/* кнопки при долгой тишине и в ошибке */
+.slv-ld-acts, .slv-ld-acts-err { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.slv-ld-acts[hidden], .slv-ld-err[hidden], .slv-ld-btn[hidden] { display: none; }
+.slv-ld-acts { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--fs) * 3.2); }
+.slv-ld-btn {
+    min-height: 40px; padding: 0 clamp(20px, 2vw, 34px); border-radius: 99px; cursor: pointer;
+    font: italic 400 calc(var(--fs) * .95)/1 "Noto Serif", "EB Garamond", Georgia, serif; color: #1a1033;
+    border: 1px solid rgba(255, 255, 255, .85); background: linear-gradient(180deg, #e4d4ff, #b896fb); box-shadow: 0 0 18px rgba(165, 106, 255, .45);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+.slv-ld-btn:hover { transform: translateY(-1px); box-shadow: 0 0 26px rgba(165, 106, 255, .65); }
+.slv-ld-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.slv-ld-btn-ghost { color: #f3edff; background: rgba(20, 16, 48, .55); border-color: rgba(228, 226, 244, .6); box-shadow: none; backdrop-filter: blur(6px); }
+.slv-ld-err {
+    position: absolute; left: var(--edge); right: var(--edge); bottom: var(--bar-b); z-index: 2; display: grid; gap: calc(var(--fs) * .5); justify-items: center; text-align: center;
+    font-family: "Noto Serif", "EB Garamond", Georgia, serif; font-style: italic; text-shadow: 0 1px 14px rgba(8, 6, 30, .8);
+}
+/* мягкое затемнение под текстом ошибки: без рамки и карточки, просто чтобы строки читались поверх арта */
+.slv-ld-err::before { content: ""; position: absolute; z-index: -1; inset: -90% -12% -60%; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(6, 5, 22, .9), rgba(6, 5, 22, .66) 48%, rgba(6, 5, 22, 0) 74%); }
+.slv-ld-err-title { margin: 0; font-size: calc(var(--fs) * 1.45); line-height: 1.2; }
+.slv-ld-err-text { margin: 0 0 calc(var(--fs) * .4); font-size: var(--fs); line-height: 1.35; color: rgba(243, 237, 255, .82); max-width: 46ch; }
+.slv-ld-err-text:empty { display: none; }
+
+/* квадратные и портретные окна: арт целиком по ширине (с запасом по краям), лицо и логотип в кадре; фон — размытая копия того же арта */
+@media (max-aspect-ratio: 13/10) {
+    #map-loader.slv-ld { --edge: max(7.6vw, 22px); --fs: clamp(15px, 4.1vw, 24px); --fill-h: 5px; --line-h: 3px; --star: 26px; --bar-b: max(7%, calc(28px + env(safe-area-inset-bottom, 0px))); }
+    .slv-ld-art {
+        inset: auto; left: -5.4vw; top: 40%; width: 132vw; height: auto; aspect-ratio: 1672 / 941; object-fit: fill; transform: translateY(-50%);
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+    }
+    .slv-ld::after { height: 34%; background: linear-gradient(to top, rgba(5, 7, 15, .85), rgba(5, 7, 15, 0)); }
+    .slv-ld-row { margin-bottom: 14px; }
+    .slv-ld-acts { bottom: calc(100% + 54px); }
+}
+/* размытая копия арта под ним — только там, где арт вписан по ширине (на смартфонах свой арт, и этот файл не грузится) */
+@media (max-aspect-ratio: 13/10) and (min-width: 601px) {
+    #map-loader.slv-ld::before { content: ""; position: absolute; inset: -8%; background: #05070f url("../loading.webp") 35% 40% / cover no-repeat; filter: blur(28px) brightness(.5) saturate(1.15); }
+}
+/* смартфоны стоя (ширина до 600px): отдельный вертикальный арт loading-mobile.webp (его выбирает <picture> с тем же условием); низ арта — ровный тёмно-синий, на нём полоса */
+@media (max-width: 600px) and (orientation: portrait) {
+    #map-loader.slv-ld { background: #151943; }
+    .slv-ld-art { inset: 0; left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; object-position: 50% 40%; transform: none; -webkit-mask-image: none; mask-image: none; }
+    .slv-ld::after { height: 22%; background: linear-gradient(to top, rgba(10, 12, 40, .55), rgba(10, 12, 40, 0)); }
+}
+/* низкие окна (телефон в альбомной ориентации): подпись и полоса компактнее */
+@media (max-height: 460px) and (min-aspect-ratio: 13/10) {
+    #map-loader.slv-ld { --fs: clamp(12px, 2.6vh, 16px); --bar-b: max(9%, calc(14px + env(safe-area-inset-bottom, 0px))); --fill-h: 4px; --line-h: 2px; --star: 20px; }
+    .slv-ld-btn { min-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #map-loader.slv-ld { transition-duration: .15s, 0s; transition-delay: 0s, .15s; }
+    .slv-ld-star::before, .slv-ld-star svg { animation: none; }
+    .slv-ld-btn { transition: none; }
+}
+
 /* Кнопка-лупа рядом с категорией: подсвечивает метки на карте */
 .filter-row { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding-right: 6px; }
 .filter-row .filter-item { flex: 1 1 auto; width: auto; min-width: 0; }

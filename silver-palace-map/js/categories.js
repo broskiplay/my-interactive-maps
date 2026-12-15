@@ -33,6 +33,9 @@ const CATEGORIES = [
         {"key": "feline", "name": "Кошачий побег", "icon": [640, 0], "color": "#c07a3a"},
         {"key": "equestrian", "name": "Королевский конный турнир", "icon": [576, 0], "color": "#6d4fc7"}
     ] },
+    { title: "Дополнительные задания", items: [
+        {"key": "extra", "name": "Дополнительное задание", "icon": [704, 640], "color": "#3a8f9a"}
+    ] },
     { title: "Тайники", items: [
         {"key": "tier1", "name": "Простой сундук", "icon": [704, 0], "color": "#3c58b8"},
         {"key": "tier2", "name": "Хороший сундук", "icon": [704, 0], "color": "#6d4fc7"},
@@ -85,7 +88,7 @@ const CAT_BY_KEY = {};
 CATEGORIES.forEach(g => g.items.forEach(c => { CAT_BY_KEY[c.key] = c; }));
 
 // Цветной спрайт (не маска): значки рисуются как есть. Размер фона .cp-glyph в style.css — 1600% 1100%
-const ICON_SHEET = { url: "icons.webp?v=2", w: 1024, h: 704, cell: 64 };
+const ICON_SHEET = { url: "icons.webp?v=3", w: 1024, h: 704, cell: 64 };
 const ICON_IMG = new Image();
 ICON_IMG.src = ICON_SHEET.url;
 function iconSvg(icon) {

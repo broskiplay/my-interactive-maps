@@ -613,9 +613,6 @@ document.getElementById("import-progress-input").addEventListener("change", e =>
     e.target.value = "";
 });
 
-// ---------- Загрузочный экран ----------
-const loaderShownAt = performance.now();
-
 // Основные метки карты: тексты уже на русском, английское название лежит в titleEn (для поиска)
 function buildBase() {
     return ((state.raw && state.raw.markers) || [])
@@ -684,6 +681,7 @@ function updateRegionLabels() {
     const z = state.map.getZoom(), el = state.map.getContainer();
     el.classList.toggle("cp-labels-major", z < -0.75);
     el.classList.toggle("cp-labels-minor", z >= -0.75 && z < 1.5);
+    el.classList.toggle("cp-labels-poi", z >= -1.5);
 }
 state.map.on("zoomend", updateRegionLabels);
 // Фильтр «Мои отметки», режим «только карта», горячие клавиши, правка места метки, последняя карта для главной
@@ -700,40 +698,113 @@ renderFilters();
 renderProgress();
 
 // ---------- Загрузка данных ----------
-// Подложка не ждёт меток: тайлы добавляем, как только пришёл manifest.json (метки и прочие данные догружаются параллельно)
-const tilesReady = BPMap.fetchRetry(`${mapCfg.tiles}/manifest.json`).then(r => r.ok ? r.json() : null).catch(() => null).then(manifest => {
-    if (manifest) addTiles(new Set(manifest));
-    else {
-        const el = document.getElementById("map-empty");
-        el.textContent = "Тайлы карты ещё не загружены: метки показаны без подложки";
-        el.classList.add("is-note");
-    }
-});
-Promise.all([
-    tilesReady,
-    fetch(mapCfg.markersFile).then(r => r.json())
-]).then(([, data]) => {
+// Экран загрузки (js/loader.js) показывает настоящий прогресс: сюда приходят только подтверждённые факты — получены байты файла,
+// файл разобран, метки подготовлены; тайлы и первую отрисовку loader.js отслеживает сам по событиям MapLibre.
+// Нет loader.js — просто убираем заставку, карта от неё не зависит.
+const L = window.SlvLoader || new Proxy({}, { get: (_, k) => k === "mapReady" ? () => Promise.resolve() : () => {} });
+if (!window.SlvLoader) { const el = document.getElementById("map-loader"); if (el) el.remove(); }
+L.watchMap(state.map.ml);
+
+const loaded = {}; // уже полученные и разобранные файлы: «Повторить» не качает заново то, что есть
+const httpError = status => Object.assign(new Error("HTTP " + status), { status });
+// Файл с повторами: BPMap.fetchRetry делает до 4 попыток с растущими паузами; если не вышло, ещё два круга с паузой 1,5 и 3 с.
+// Нет сети — ждём её возвращения, это не считается попыткой. Окончательная неудача — ошибка на экране загрузки.
+function getJSON(key, url, stage) {
+    if (loaded[key]) return loaded[key];
+    const p = loaded[key] = (async () => {
+        for (let round = 0; ; round++) {
+            try {
+                const r = await BPMap.fetchRetry(url, { onProgress: (got, all, enc) => L.bytes(stage, got, all, enc) });
+                if (!r.ok) throw httpError(r.status);
+                const data = await r.json();
+                L.set(stage, 1);
+                return data;
+            } catch (e) {
+                if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) throw e; // файла нет — повторять нечего
+                if (L.isOffline()) { await L.waitOnline(); round--; continue; }
+                if (round >= 2) throw e;
+                await L.wait(1500 * 2 ** round);
+            }
+        }
+    })();
+    p.catch(() => { delete loaded[key]; });
+    return p;
+}
+
+let tilesAdded = false, prepared = false;
+function addTilesOnce(list) {
+    if (tilesAdded) return;
+    tilesAdded = true;
+    addTiles(new Set(list));
+    L.tilesExpect(true);
+}
+// Метки: разбор данных, постройка меток и интерфейса, параметры из адреса (?cat=, ?marker=) — до проверки тайлов,
+// потому что ссылка на метку сдвигает карту и нужны тайлы именно того места
+function prepare(data) {
+    if (prepared) return;
+    prepared = true;
     state.raw = data;
     state.xlinks = data.xlinks || {};
+    L.set("prep", 0.15);
     buildRegionLabels(data.labels);
     state.markers = buildBase().concat(loadUserMarkers());
     state.loaded = true;
     cloud.base = new Set(state.found);
     marks.snapshot();
+    L.set("prep", 0.4);
     buildMarkers();
     renderFilters();
     renderProgress();
+    L.set("prep", 0.8);
     cloudPull();
-    hideMapLoader();
     applyUrlCategory(); // ?cat=<категория>
     // Ссылка на метку: /<игра>/<карта>/?marker=<id>
     const wanted = new URLSearchParams(location.search).get("marker");
     if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
-}).catch(() => {
-    hideMapLoader();
+    L.set("prep", 1);
+}
+
+function openAnyway() {
+    L.finish();
+    toast("Часть карты ещё загружается — подложка появится сама, когда придут тайлы");
+}
+function showNoTiles() {
     const el = document.getElementById("map-empty");
-    el.textContent = "Не удалось загрузить карту (откройте страницу через веб-сервер, а не file://)";
-    el.style.display = "grid";
+    el.textContent = "Тайлы карты ещё не загружены: метки показаны без подложки";
+    el.classList.add("is-note");
+}
+const failText = e => e && e.status ? `Сервер ответил ошибкой ${e.status}. Попробуйте ещё раз чуть позже.` : "Проверьте подключение к интернету и повторите попытку.";
+
+async function boot() {
+    const tiles = getJSON("manifest", `${mapCfg.tiles}/manifest.json`, "manifest").then(addTilesOnce);
+    const data = getJSON("markers", mapCfg.markersFile, "markers");
+    L.actions(null);
+    try {
+        prepare(await data);
+    } catch (e) {
+        // метки обязательны: без них карта бесполезна
+        tiles.catch(() => {});
+        console.warn("Silver Palace: метки не загружены", e);
+        return L.fail({ title: "Не удалось загрузить карту", text: location.protocol === "file:" ? "Откройте страницу через веб-сервер, а не file://." : failText(e), retry: boot });
+    }
+    try {
+        await tiles;
+    } catch (e) {
+        // подложка необязательна для работы с метками: можно открыть без неё
+        console.warn("Silver Palace: список тайлов не загружен", e);
+        return L.fail({
+            title: "Не удалось загрузить подложку карты", text: failText(e), retry: boot,
+            open: () => { L.tilesExpect(false); showNoTiles(); L.finish(); }, openLabel: "Открыть без подложки"
+        });
+    }
+    // тайлы видимой области: при долгой тишине даём перезапросить их или открыть карту, пока они догружаются
+    L.actions({ retry: () => L.reloadTiles(), open: openAnyway });
+    await L.mapReady();
+    L.finish();
+}
+boot().catch(e => {
+    console.error(e);
+    L.fail({ title: "Не удалось загрузить карту", text: "Произошла ошибка при подготовке карты.", retry: () => location.reload() });
 });
 
 // ---------- Вход через Google (тот же Firebase-проект, что и у остальных карт) ----------

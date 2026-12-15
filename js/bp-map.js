@@ -94,25 +94,52 @@
         window.addEventListener("online", end); // сеть вернулась — не ждём
         if (signal) signal.addEventListener("abort", end);
     });
-    async function fetchRetry(url, { signal, tries = 4 } = {}) {
+    // Тело читаем кусками, когда нужен ход загрузки: onProgress(получено, всего, сжато). «Всего» берётся из Content-Length;
+    // при сжатии (Content-Encoding) он относится к сжатому телу, а считаем мы распакованные байты — тогда сравнивать их нельзя.
+    async function readBody(r, onProgress, onChunk) {
+        if (!onProgress || !r.ok || !r.body || !r.body.getReader) return r.arrayBuffer();
+        const enc = (r.headers.get("Content-Encoding") || "").toLowerCase(), total = +r.headers.get("Content-Length") || 0;
+        const rd = r.body.getReader(), parts = [];
+        let got = 0;
+        for (;;) {
+            const { done, value } = await rd.read();
+            if (done) break;
+            parts.push(value);
+            got += value.length;
+            onChunk();
+            onProgress(got, total, !!enc && enc !== "identity");
+        }
+        const out = new Uint8Array(got);
+        let at = 0;
+        parts.forEach(p => { out.set(p, at); at += p.length; });
+        return out.buffer;
+    }
+    // onProgress(получено, всего, сжато) — ход загрузки тела; onRetry({ attempt, status, error }) — перед повтором.
+    // Оба необязательны. С onProgress «зависшим» считается запрос, у которого перестали приходить данные, а не долгий запрос целиком.
+    async function fetchRetry(url, { signal, tries = 4, onProgress, onRetry } = {}) {
         for (let i = 0; ; i++) {
             if (signal) signal.throwIfAborted();
             const last = i + 1 >= tries;
             const ctl = new AbortController(), stop = () => ctl.abort(signal.reason);
             if (signal) signal.addEventListener("abort", stop);
             // на медленной связи каждой следующей попытке даём больше времени
-            const stall = last ? 0 : setTimeout(() => ctl.abort(), STALL_MS * (i + 1));
+            let stall = 0, fail = null;
+            const arm = () => { clearTimeout(stall); if (!last) stall = setTimeout(() => ctl.abort(), STALL_MS * (i + 1)); };
+            arm();
             try {
                 const r = await fetch(url, { signal: ctl.signal });
                 if (last || !(r.status >= 500 || r.status === 408 || r.status === 429)) {
-                    return new Response(await r.arrayBuffer(), { status: r.status, headers: r.headers });
+                    return new Response(await readBody(r, onProgress, onProgress ? arm : () => {}), { status: r.status, headers: r.headers });
                 }
+                fail = { attempt: i + 1, status: r.status };
             } catch (e) {
                 if (last || (signal && signal.aborted)) throw e;
+                fail = { attempt: i + 1, error: e };
             } finally {
                 clearTimeout(stall);
                 if (signal) signal.removeEventListener("abort", stop);
             }
+            if (onRetry) onRetry(fail);
             await pause(RETRY_WAIT[Math.min(i, RETRY_WAIT.length - 1)] * (0.75 + Math.random() / 2), signal);
         }
     }

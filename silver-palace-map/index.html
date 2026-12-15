@@ -88,6 +88,11 @@
     <!-- Тайлы и данные карты лежат на broskiplay.ru/assets/silver-palace-assets: соединение открываем заранее -->
     <link rel="preconnect" href="/assets/silver-palace-assets">
     <link rel="preconnect" href="/assets/silver-palace-assets" crossorigin>
+    <!-- Загрузочный экран: арт и курсивный шрифт заранее; тёмный фон до первой отрисовки — без белой вспышки -->
+    <style>html{background:#05070f}</style>
+    <link rel="preload" href="/silver-palace-map/loading.webp" as="image" type="image/webp" fetchpriority="high" media="not all and (max-width: 600px) and (orientation: portrait)">
+    <link rel="preload" href="/silver-palace-map/loading-mobile.webp" as="image" type="image/webp" fetchpriority="high" media="(max-width: 600px) and (orientation: portrait)">
+    <link rel="preload" href="../fonts/noto-serif-cyrillic-italic-400.woff2" as="font" type="font/woff2" crossorigin>
     <!-- early-data:start — список тайлов (manifest.json) и данные меток запрашиваем сразу, не дожидаясь скриптов карты.
          Карту выбираем так же, как js/app.js; адреса совпадают с его fetch(), поэтому браузер берёт уже скачанное.
          Сгенерировано scripts/early_data.py по настройкам карты: после изменения списка карт или путей запустите его снова. -->
@@ -117,7 +122,7 @@
     <!-- Основной шрифт (им набран список фильтров) — заранее, чтобы список не «прыгал» при подмене шрифта -->
     <link rel="preload" href="../fonts/manrope-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/tektur-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=10">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
     <link rel="stylesheet" href="../css/map-nm.css?v=35s">
     <link rel="stylesheet" href="../css/map-ux.css?v=29">
@@ -134,25 +139,35 @@
 </head>
 <body>
 
-<!-- Загрузочный экран: общий spatial-каркас (css/map-nm.css, .spl), эмблема и шрифты игры — css/style.css -->
-<div id="map-loader" class="spl" role="status" aria-live="polite">
-    <div class="spl-card">
-        <div class="spl-emblem" aria-hidden="true">
-            <div class="spl-well cpl-emblem">
-            <svg viewBox="0 0 120 120">
-                <circle class="cpl-ring cpl-ring-1" cx="60" cy="60" r="56"/>
-                <circle class="cpl-ring cpl-ring-2" cx="60" cy="60" r="50"/>
-                <!-- серебряная звезда дворца: четыре луча и малый ромб -->
-                <path class="cpl-star" d="M60 18 67 53 102 60 67 67 60 102 53 67 18 60 53 53Z"/>
-                <path class="cpl-star-in" d="M60 40 64 56 80 60 64 64 60 80 56 64 40 60 56 56Z"/>
-                <circle class="cpl-gem" cx="60" cy="60" r="4"/>
-            </svg>
-            </div>
+<!-- Загрузочный экран: готовый арт loading.webp + живая полоса (css/style.css «Загрузочный экран», js/loader.js) -->
+<div id="map-loader" class="slv-ld" data-state="load">
+    <picture>
+        <source media="(max-width: 600px) and (orientation: portrait)" srcset="/silver-palace-map/loading-mobile.webp" width="936" height="1664">
+        <img class="slv-ld-art" src="/silver-palace-map/loading.webp" width="1672" height="941" alt="" decoding="async" fetchpriority="high">
+    </picture>
+    <div class="slv-ld-hud">
+        <div class="slv-ld-row">
+            <p class="slv-ld-status" role="status" aria-live="polite">Подготавливаем карту…</p>
+            <span class="slv-ld-pct" aria-hidden="true">0%</span>
         </div>
-        <div class="spl-eyebrow">Elementa Games · 2026</div>
-        <div class="spl-title cpl-title">Silver Palace</div>
-        <div class="spl-track" aria-hidden="true"><i></i></div>
-        <div class="spl-status">Открываем ворота дворца…</div>
+        <div class="slv-ld-bar" role="progressbar" aria-label="Загрузка карты" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0%">
+            <i class="slv-ld-line"></i>
+            <i class="slv-ld-glowclip"><i class="slv-ld-glow"></i></i>
+            <i class="slv-ld-fillclip"><i class="slv-ld-fill"></i></i>
+            <span class="slv-ld-star" aria-hidden="true"><svg viewBox="-50 -50 100 100"><path d="M0-50C2.6-20 14-3.4 44 0 14 3.4 2.6 20 0 50-2.6 20-14 3.4-44 0-14-3.4-2.6-20 0-50Z"/></svg></span>
+        </div>
+        <div class="slv-ld-acts" hidden>
+            <button type="button" class="slv-ld-btn slv-ld-retry">Повторить</button>
+            <button type="button" class="slv-ld-btn slv-ld-btn-ghost slv-ld-open">Открыть карту</button>
+        </div>
+    </div>
+    <div class="slv-ld-err" role="alert" hidden>
+        <p class="slv-ld-err-title">Не удалось загрузить карту</p>
+        <p class="slv-ld-err-text"></p>
+        <div class="slv-ld-acts-err">
+            <button type="button" class="slv-ld-btn slv-ld-err-retry">Повторить</button>
+            <button type="button" class="slv-ld-btn slv-ld-btn-ghost slv-ld-err-open" hidden>Открыть так</button>
+        </div>
     </div>
 </div>
 
@@ -283,18 +298,19 @@
 <div class="cp-toast" id="cp-toast" role="status" aria-live="polite"></div>
 
 <script src="../vendor/maplibre/maplibre-gl.js" defer></script>
-<script src="../js/bp-map.js?v=20" defer></script>
+<script src="js/loader.js?v=4" defer></script>
+<script src="../js/bp-map.js?v=21" defer></script>
 <script src="../js/lightbox-zoom.js?v=3" defer></script>
 
 <script src="../js/marker-stack.js?v=2" defer></script>
-<script src="js/categories.js?v=3" defer></script>
+<script src="js/categories.js?v=4" defer></script>
 <script src="../js/nm-pin.js?v=3" defer></script>
 <script src="../js/firebase-lazy.js?v=1" defer></script>
 <script src="../js/map-extras.js?v=14" defer></script>
 <script src="../js/map-topbar.js?v=5" defer></script>
 <script src="../js/map-core.js?v=17" defer></script>
 <script src="../js/map-layers.js?v=2" defer></script>
-<script src="js/app.js?v=16" defer></script>
+<script src="js/app.js?v=20" defer></script>
 <script src="../js/map-ux.js?v=20" defer></script>
 </body>
 </html>
