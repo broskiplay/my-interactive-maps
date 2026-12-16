@@ -247,11 +247,13 @@ function buildPinSprite(cat, found) {
 const TAG_NAMES = { ft: "Быстрое перемещение", rm: "Ремастер" };
 function popupHtml(m) {
     const c = CAT_BY_KEY[m.cat];
+    const own = [].concat(m.img || []).map(popupImgUrl), shots = own.length ? own : userShots.of(m.id);
     return PopupCard.html({ pfx: "ob", id: m.id, title: m.title || "Без названия",
         cat: { name: c.name, color: c.color, icon: iconSvg(c.icon) },
-        shots: [].concat(m.img || []).map(popupImgUrl), text: m.desc ? renderDesc(m.desc) : "",
+        shots, text: m.desc ? renderDesc(m.desc) : "",
         sub: m.titleEn && m.titleEn !== m.title ? `В оригинале: ${m.titleEn}` : "",
         tags: (m.tags || []).map(t => `<span class="ob-tag">${escapeHtml(TAG_NAMES[t] || t)}</span>`).join(""),
+        extra: userShots.slot(m, shots.length > 0),
         marks: marks.html(m.id), done: state.found.has(String(m.id)), own: m.user });
 }
 
@@ -272,6 +274,11 @@ const markerStack = MarkerStack.init({
         const p = state.map.project(m.pos);
         return { x: Math.round(p.x), y: Math.round(p.y) };
     }
+});
+
+// Скриншоты игроков: принятые снимки и кнопка «Добавить скриншот» у меток без изображения (../js/user-shots.js)
+const userShots = UserShots.init({
+    game: "oblivion-remake", marker: id => state.markers.find(m => String(m.id) === id), refresh: m => markerStack.refresh(m), toast
 });
 
 function toggleFound(id) {

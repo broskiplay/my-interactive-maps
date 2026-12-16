@@ -1,7 +1,7 @@
 // Скриншоты игроков: кнопка «Добавить скриншот» в окне метки без изображения, форма отправки и уже принятые снимки.
 // Сервер — api/shots.php (очередь на Яндекс Диске, проверка автором на /reports/). Вид — css/user-shots.css.
 //
-// Подключение в app.js карты (игра должна быть и в списке $GAMES в api/shots.php):
+// Подключение в app.js карты (game — папка игры без «-map»; список карт сервер берёт из data/progress-maps.json):
 //   const userShots = UserShots.init({ game: "silver-palace", marker: id => метка, refresh: m => markerStack.refresh(m), toast });
 //   shots: свои снимки метки, а если их нет — userShots.of(m.id);  extra: … + userShots.slot(m, естьСнимки)
 // Если сервер не отвечает (GitHub Pages, нет сети), кнопки просто нет.
@@ -27,7 +27,7 @@
             dlg.innerHTML = `<div class="us-form"><button type="button" class="us-close" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` +
                 `<span class="us-badge">${CAMERA}</span><h2 id="us-intro-title">Теперь к меткам можно добавлять скриншоты!</h2>` +
                 `<p>Эта функция появилась благодаря донатеру. Спасибо!</p>` +
-                `<p>Меток на карте тысячи, и я один не успеваю снять их все. Помогите, пожалуйста: откройте метку без картинки и нажмите «Добавить скриншот». После проверки его увидят все игроки.</p>` +
+                `<p>Меток на картах тысячи, и я один не успеваю снять их все. Помогите, пожалуйста: откройте метку без картинки и нажмите «Добавить скриншот». После проверки его увидят все игроки.</p>` +
                 `<div class="us-actions"><button type="button" class="us-btn is-main" autofocus>Круто!</button></div></div>`;
             dlg.addEventListener("keydown", e => e.stopPropagation());
             dlg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => dlg.close()));

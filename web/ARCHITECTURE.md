@@ -258,15 +258,15 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   учтённое — `bp_hits:<ключ карты>`, точка отсчёта ставит `loadFound`). PHP на Beget пишет счётчик
   `(игра, ключ карты, id) → n` в `~/broskiplay.ru/stats.sqlite` (вне public_html); чтение — `/api/top.php?g=<игра>[&k=][&n=]`.
   Описано в `privacy.html` («Популярные метки»). На GitHub Pages PHP нет — там счётчик молча не работает.
-- **Скриншоты игроков** — пока Silver Palace. `js/user-shots.js` + `css/user-shots.css`: кнопка «Добавить скриншот»
+- **Скриншоты игроков** — все игры, кроме CS2. `js/user-shots.js` + `css/user-shots.css`: кнопка «Добавить скриншот»
   в окне метки (`extra` карточки) — только если у метки нет изображения и она не личная; форма, статус «на проверке».
   Сервер — `api/shots.php` (+ `api/lib/`, PHP 5.6 на Beget): вход Firebase проверяется по подписи Google, файл — по
   содержимому (PNG/JPEG/WebP, не анимация, до 20 МБ), непроверенное — на Яндекс Диске `app:/queue/<игра>/`, лимит
   500 в сутки на карту от всех игроков. Автор проверяет на `/reports/` (`js/shots-review.js`); «Принять» → WebP q95
   ≤1920 px в `/assets/user-assets/popups/<игра>/` (эту папку rsync при публикации не трогает), прочие заявки метки
   удаляются. Очередь, принятые и блокировки — `~/broskiplay.ru/shots.sqlite`, токен Диска — `~/broskiplay.ru/yadisk.token`
-  (оба вне public_html). Новая карта: строка в `$GAMES`, папка на Диске, `UserShots.init` в её `app.js`, название в
-  `GAMES` `shots-review.js`. Окошко о новой функции (`intro` в `user-shots.js`) — один раз: `bp_shots_intro` в браузере и таблица
+  (оба вне public_html). Игры, карты и их адреса сервер берёт из `data/progress-maps.json` (исключения — `$CLOSED`).
+  Новая игра: подключить `user-shots.css/js` и `UserShots.init` в её `app.js`; папка на Диске создаётся сама. Окошко о новой функции (`intro` в `user-shots.js`) — один раз: `bp_shots_intro` в браузере и таблица
   `intro` на сервере для вошедших. Нет PHP (GitHub Pages) — кнопки и окошка нет. Описано в `privacy.html#screenshots`.
 - **Эфир Twitch** — `js/twitch-live.js` на всех страницах (`TWITCH_LIVE_SCRIPT` из
   `web/components/shell/topbar.tsx`: главная, карты, служебные страницы, каркас базы и категорий).

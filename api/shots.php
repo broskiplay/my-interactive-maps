@@ -20,8 +20,8 @@ const OWNER_SHA256 = '86d410ddae79a275fd5e9a7b1ef2803640f0af29747a13803f8e192c20
 const DAY_LIMIT = 500;            // скриншотов в сутки (по Москве) на одну карту от всех игроков
 const MAX_BYTES = 20971520;       // 20 МБ
 const SHOTS_URL = '/assets/user-assets/popups/'; // «…-assets/popups» — чтобы sw.js хранил снимки как картинки меток
-// Игры, где включён приём: ключ карты → файл меток (от корня сайта). Новая карта — строка здесь и UserShots.init в её app.js
-$GAMES = array('silver-palace' => 'silver-palace-map/data/silver-palace_markers.json');
+// Игра ($g) — папка без «-map». Список игр и карт — data/progress-maps.json, его пишет сборка (web/scripts/assemble.mjs).
+$CLOSED = array('cs2'); // игры, где скриншоты не принимаются
 
 $public = dirname(__DIR__);
 $private = dirname($public);
@@ -44,7 +44,9 @@ function db($private) {
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $db->exec('PRAGMA busy_timeout = 5000');
     // ready = 0 — файл ещё загружается на Диск; trash — файлы, которые осталось удалить с Диска
-    $db->exec('CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, g TEXT, marker TEXT, title TEXT, uid TEXT, type TEXT, bytes INTEGER, at INTEGER, ready INTEGER NOT NULL DEFAULT 0, UNIQUE (g, marker, uid))');
+    $db->exec('CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, g TEXT, marker TEXT, title TEXT, uid TEXT, type TEXT, bytes INTEGER, at INTEGER, ready INTEGER NOT NULL DEFAULT 0, map TEXT NOT NULL DEFAULT \'silver-palace\', UNIQUE (g, marker, uid))');
+    // базе первой версии (одна игра) добавляем карту метки
+    if (!in_array('map', $db->query('PRAGMA table_info(queue)')->fetchAll(PDO::FETCH_COLUMN, 1), true)) $db->exec('ALTER TABLE queue ADD COLUMN map TEXT NOT NULL DEFAULT \'silver-palace\'');
     $db->exec('CREATE TABLE IF NOT EXISTS shots (g TEXT, marker TEXT, file TEXT, uid TEXT, at INTEGER, PRIMARY KEY (g, marker))');
     $db->exec('CREATE TABLE IF NOT EXISTS days (g TEXT, day TEXT, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (g, day))');
     $db->exec('CREATE TABLE IF NOT EXISTS blocked (uid TEXT PRIMARY KEY, at INTEGER)');
@@ -75,22 +77,39 @@ function sweep($db, $disk) {
     }
 }
 
-/** Метка из данных карты: существует и без изображения из игры. Возвращает название или null. */
-function free_marker_title($file, $id) {
-    $data = json_decode((string) @file_get_contents($file), true);
-    foreach (isset($data['markers']) ? $data['markers'] : array() as $m) {
-        if ((string) $m['id'] !== $id) continue;
-        return empty($m['img']) && empty($m['imgs']) ? (isset($m['title']) ? (string) $m['title'] : '') : null;
+/** Карты игр: g → array(title, maps: id карты → array(file, name, href)). */
+function games($public, $closed) {
+    $out = array();
+    $data = json_decode((string) @file_get_contents($public . '/data/progress-maps.json'), true);
+    foreach ($data ? $data['games'] : array() as $game) foreach ($game['maps'] as $m) {
+        if (!preg_match('~^/([a-z0-9-]+)-map/~', $m['href'], $p) || in_array($p[1], $closed, true)) continue;
+        $out[$p[1]]['title'] = $game['title'];
+        $out[$p[1]]['maps'][$m['id']] = array('file' => $public . '/' . $p[1] . '-map/data/' . basename($m['markersFile']), 'name' => $m['name'], 'href' => $m['href']);
+    }
+    return $out;
+}
+/** Метка из данных игры: array(карта, название), если существует и без изображения из игры, иначе null. */
+function free_marker($maps, $id) {
+    foreach ($maps as $map => $info) {
+        $raw = (string) @file_get_contents($info['file']);
+        if ($id === '' || strpos($raw, $id) === false) continue; // у игры бывает полсотни карт — разбираем только подходящие
+        $data = json_decode($raw, true);
+        foreach (isset($data['markers']) ? $data['markers'] : array() as $m) {
+            if ((string) $m['id'] !== $id) continue;
+            if (!empty($m['img']) || !empty($m['imgs'])) return null;
+            return array((string) $map, isset($m['title']) ? (string) $m['title'] : (isset($m['t']) ? (string) $m['t'] : '')); // t — Dimraeth
+        }
     }
     return null;
 }
 
 try {
     $db = db($private);
+    $games = games($public, $CLOSED);
     $g = $_SERVER['REQUEST_METHOD'] === 'GET' ? (isset($_GET['g']) && is_string($_GET['g']) ? $_GET['g'] : '') : post('g');
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        if (!isset($GAMES[$g])) fail(404, 'game', 'Для этой карты скриншоты не принимаются');
+        if (!isset($games[$g])) fail(404, 'game', 'Для этой карты скриншоты не принимаются');
         $out = array();
         foreach (q($db, 'SELECT marker, file FROM shots WHERE g = ?', array($g)) as $r) $out[$r['marker']] = SHOTS_URL . $g . '/' . $r['file'];
         reply(array('shots' => (object) $out));
@@ -112,7 +131,7 @@ try {
     if ($a === 'intro') { q($db, 'INSERT OR IGNORE INTO intro VALUES (?)', array($uid)); reply(array('ok' => true)); }
 
     if ($a === 'send') {
-        if (!isset($GAMES[$g])) fail(404, 'game', 'Для этой карты скриншоты не принимаются');
+        if (!isset($games[$g])) fail(404, 'game', 'Для этой карты скриншоты не принимаются');
         if ($isBlocked()) fail(403, 'blocked', 'Отправка скриншотов для вашего аккаунта закрыта');
         if (post('ok') !== '1') fail(400, 'consent', 'Нужно разрешение на публикацию');
         $f = isset($_FILES['file']) ? $_FILES['file'] : null;
@@ -120,31 +139,33 @@ try {
         if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['size'] > MAX_BYTES) fail(413, 'size', 'Файл слишком большой — до 20 МБ');
         if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) fail(400, 'file', 'Файл не загрузился, попробуйте ещё раз');
         $marker = post('marker');
-        $title = free_marker_title($public . '/' . $GAMES[$g], $marker);
-        if ($title === null) fail(409, 'marker', 'У этой метки уже есть изображение');
+        $found = free_marker($games[$g]['maps'], $marker);
+        if (!$found) fail(409, 'marker', 'У этой метки уже есть изображение');
+        list($map, $title) = $found;
+        $perDay = $g . '/' . $map; // суточный лимит — у каждой карты свой
         $type = shot_type($f['tmp_name']);
         if (!$type) fail(415, 'type', 'Подходят только PNG, JPG и WebP, размером от 320×180');
 
         $row = array('id' => bin2hex(openssl_random_pseudo_bytes(12)), 'g' => $g, 'type' => $type);
         $day = (new DateTime('now', new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
         // место в суточном лимите и в очереди занимаем до загрузки, при неудаче — возвращаем
-        $no = locked($db, function () use ($db, $row, $g, $marker, $title, $uid, $type, $f, $day) {
+        $no = locked($db, function () use ($db, $row, $g, $map, $perDay, $marker, $title, $uid, $type, $f, $day) {
             drop($db, q($db, 'SELECT * FROM queue WHERE ready = 0 AND at < ?', array(time() - 900))->fetchAll()); // оборванные загрузки
             if (q($db, 'SELECT 1 FROM shots WHERE g = ? AND marker = ?', array($g, $marker))->fetchColumn()) return array(409, 'marker', 'У этой метки уже есть изображение');
             if (q($db, 'SELECT 1 FROM queue WHERE g = ? AND marker = ? AND uid = ?', array($g, $marker, $uid))->fetchColumn()) return array(409, 'pending', 'Ваш скриншот этой метки уже на проверке');
-            if ((int) q($db, 'SELECT n FROM days WHERE g = ? AND day = ?', array($g, $day))->fetchColumn() >= DAY_LIMIT) return array(429, 'limit', 'На сегодня приём скриншотов для этой карты закончен, попробуйте завтра');
-            q($db, 'INSERT OR IGNORE INTO days (g, day) VALUES (?, ?)', array($g, $day));
-            q($db, 'UPDATE days SET n = n + 1 WHERE g = ? AND day = ?', array($g, $day));
-            q($db, 'INSERT INTO queue (id, g, marker, title, uid, type, bytes, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', array($row['id'], $g, $marker, $title, $uid, $type, $f['size'], time()));
+            if ((int) q($db, 'SELECT n FROM days WHERE g = ? AND day = ?', array($perDay, $day))->fetchColumn() >= DAY_LIMIT) return array(429, 'limit', 'На сегодня приём скриншотов для этой карты закончен, попробуйте завтра');
+            q($db, 'INSERT OR IGNORE INTO days (g, day) VALUES (?, ?)', array($perDay, $day));
+            q($db, 'UPDATE days SET n = n + 1 WHERE g = ? AND day = ?', array($perDay, $day));
+            q($db, 'INSERT INTO queue (id, g, map, marker, title, uid, type, bytes, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', array($row['id'], $g, $map, $marker, $title, $uid, $type, $f['size'], time()));
             return null;
         });
         if ($no) fail($no[0], $no[1], $no[2]);
 
         ignore_user_abort(true);
         if (!$disk->put(disk_path($row), $f['tmp_name'])) {
-            locked($db, function () use ($db, $row, $g, $day) {
+            locked($db, function () use ($db, $row, $perDay, $day) {
                 drop($db, array($row));
-                q($db, 'UPDATE days SET n = n - 1 WHERE g = ? AND day = ? AND n > 0', array($g, $day));
+                q($db, 'UPDATE days SET n = n - 1 WHERE g = ? AND day = ? AND n > 0', array($perDay, $day));
             });
             fail(502, 'disk', 'Не удалось сохранить скриншот, попробуйте позже');
         }
@@ -163,7 +184,15 @@ try {
     if ($a === 'count') reply(array('count' => (int) q($db, 'SELECT COUNT(*) FROM queue WHERE ready = 1')->fetchColumn()));
     if ($a === 'queue') {
         sweep($db, $disk);
-        reply(array('items' => q($db, 'SELECT id, g, marker, title, uid, bytes, at FROM queue WHERE ready = 1 ORDER BY g, marker, at')->fetchAll(), 'disk' => $disk->ok()));
+        $items = q($db, 'SELECT id, g, map, marker, title, uid, bytes, at FROM queue WHERE ready = 1 ORDER BY g, map, marker, at')->fetchAll();
+        foreach ($items as &$it) {
+            $game = isset($games[$it['g']]) ? $games[$it['g']] : null;
+            $map = $game && isset($game['maps'][$it['map']]) ? $game['maps'][$it['map']] : null;
+            $it['place'] = $game ? $game['title'] . ($map && count($game['maps']) > 1 ? ' · ' . $map['name'] : '') : $it['g'];
+            $it['href'] = $map ? $map['href'] : '/' . $it['g'] . '-map/';
+        }
+        unset($it);
+        reply(array('items' => $items, 'disk' => $disk->ok()));
     }
 
     $row = q($db, 'SELECT * FROM queue WHERE id = ? AND ready = 1', array(post('id')))->fetch();

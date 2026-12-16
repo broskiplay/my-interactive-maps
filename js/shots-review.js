@@ -3,7 +3,6 @@
 (function () {
     "use strict";
     const API = "/api/shots.php";
-    const GAMES = { "silver-palace": "Silver Palace" };   // ключ карты → название; сама карта лежит в /<ключ>-map/
     const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const size = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " МБ" : Math.max(1, Math.round(n / 1024)) + " КБ";
     const when = t => new Date(t * 1000).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -35,8 +34,8 @@
             count.textContent = items.length ? `(${items.length})` : "";
             list.innerHTML = [...groups.values()].map(g => {
                 const s = g[0];
-                return `<article class="rq-item"><div class="rq-head"><span class="rq-title">${esc(s.title || "Без названия")}</span><span class="rq-meta">${esc(GAMES[s.g] || s.g)} · id ${esc(s.marker)}${g.length > 1 ? " · скриншотов: " + g.length + " — примите лучший, остальные удалятся" : ""}</span>` +
-                    `<a class="rq-link" href="/${encodeURIComponent(s.g)}-map/?marker=${encodeURIComponent(s.marker)}" target="_blank" rel="noopener">Показать на карте</a></div><div class="rq-shots">${g.map(card).join("")}</div></article>`;
+                return `<article class="rq-item"><div class="rq-head"><span class="rq-title">${esc(s.title || "Без названия")}</span><span class="rq-meta">${esc(s.place)} · id ${esc(s.marker)}${g.length > 1 ? " · скриншотов: " + g.length + " — примите лучший, остальные удалятся" : ""}</span>` +
+                    `<a class="rq-link" href="${esc(s.href)}?marker=${encodeURIComponent(s.marker.replace("#", "-"))}" target="_blank" rel="noopener">Показать на карте</a></div><div class="rq-shots">${g.map(card).join("")}</div></article>`;
             }).join("") || '<div class="rq-empty">Новых скриншотов нет</div>';
             // картинки грузим, когда до них долистали: исходники бывают до 20 МБ
             if (seen) seen.disconnect();

@@ -295,11 +295,13 @@ function loadDbLinks() {
 
 function popupHtml(m) {
     const c = CAT_BY_KEY[m.cat];
+    const own = [].concat(m.img || []).map(popupImgUrl), shots = own.length ? own : userShots.of(m.id);
     return PopupCard.html({ pfx: "tg", id: m.id, title: m.title || "Без названия",
         cat: { name: c.name, color: c.color, icon: catIconHtml(m.cat) },
-        shots: [].concat(m.img || []).map(popupImgUrl), text: m.desc ? `<p>${formatDesc(m.desc)}</p>` : "",
+        shots, text: m.desc ? `<p>${formatDesc(m.desc)}</p>` : "",
         links: m.user ? "" : dbLinkHtml(m.id),
         doneText: "Выполнено",
+        extra: userShots.slot(m, shots.length > 0),
         marks: marks.html(m.id), done: state.found.has(String(m.id)), own: m.user });
 }
 
@@ -349,6 +351,11 @@ const markerStack = MarkerStack.init({
         const p = state.map.project(m.pos);
         return { x: Math.round(p.x), y: Math.round(p.y) };
     }
+});
+
+// Скриншоты игроков: принятые снимки и кнопка «Добавить скриншот» у меток без изображения (../js/user-shots.js)
+const userShots = UserShots.init({
+    game: "tainted-grail", marker: id => state.markers.find(m => String(m.id) === id), refresh: m => markerStack.refresh(m), toast
 });
 
 function toggleFound(id) {

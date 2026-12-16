@@ -130,10 +130,11 @@ function popupHtml(m) {
     }
     if (m.desc) body += `<p class="dr-user-desc">${esc(m.desc)}</p>`;
 
+    const shots = userShots.of(m.id); // своих снимков у карты нет — только принятые скриншоты игроков
     return PopupCard.html({ pfx: "dr", id: m.id, title: m.title || "Без названия", titleHtml: title,
         cat: { name: c.name, color: c.color, icon: `<i class="gr-filter-icon icon-${c.icon}" style="--c:${c.color}"></i>` },
         pic: icon ? `<img class="dr-card-icon" src="${esc(icon)}" alt="">` : "", sub: sub.filter(Boolean).join(" · "),
-        extra: body ? `<div class="dr-body">${body}</div>` : "", links: foot.join(""),
+        shots, extra: (body ? `<div class="dr-body">${body}</div>` : "") + userShots.slot(m, shots.length > 0), links: foot.join(""),
         marks: marks.html(m.id), done, own: m.user });
 }
 
@@ -310,6 +311,11 @@ const markerStack = MarkerStack.init({
         const p = state.map.project(m.pos);
         return { x: Math.round(p.x), y: Math.round(p.y) };
     }
+});
+
+// Скриншоты игроков: принятые снимки и кнопка «Добавить скриншот» у меток без изображения (../js/user-shots.js)
+const userShots = UserShots.init({
+    game: "dimraeth", marker: id => state.markers.find(m => String(m.id) === id), refresh: m => markerStack.refresh(m), toast
 });
 
 function toggleFound(id) {
@@ -531,7 +537,20 @@ function focusMarker(id, { fly = true } = {}) {
 }
 
 // ---------- События интерфейса ----------
+function closeLightbox() { const lb = document.getElementById("dr-lightbox"); if (lb) lb.remove(); }
+function openLightbox(src) {
+    closeLightbox();
+    const lb = document.createElement("div");
+    lb.id = "dr-lightbox";
+    lb.innerHTML = `<img src="${esc(src)}" alt=""><button type="button" aria-label="Закрыть">×</button>`;
+    lb.addEventListener("click", closeLightbox);
+    document.body.appendChild(lb);
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeLightbox(); });
+
 document.addEventListener("click", async e => {
+    const img = e.target.closest(".dr-popup-img");
+    if (img) { openLightbox(img.dataset.full || img.src); return; }
     const del = e.target.closest(".dr-del-btn");
     if (del) { deleteUserMarker(del.dataset.id); return; }
     if (e.target.closest("#dr-add-save")) { saveNewMarker(); return; }

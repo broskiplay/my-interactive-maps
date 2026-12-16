@@ -19,6 +19,10 @@ class YaDisk {
 
     function put($path, $file) {
         $r = $this->api('GET', '/upload', array('path' => 'app:/' . $path, 'overwrite' => 'true'));
+        if ($r['code'] === 409) { // папки этой игры ещё нет
+            $this->api('PUT', '', array('path' => 'app:/' . dirname($path)));
+            $r = $this->api('GET', '/upload', array('path' => 'app:/' . $path, 'overwrite' => 'true'));
+        }
         if ($r['code'] !== 200 || empty($r['json']['href'])) return false;
         $up = $this->retry(function () use ($r, $file) {
             $f = fopen($file, 'rb');
