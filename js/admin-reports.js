@@ -1,7 +1,8 @@
 // Кнопка «Очередь правок» (#admin-reports в шапке) — на всех страницах, только аккаунту автора.
 // Firebase здесь не грузится: страницы подключают его сами (главная — script.js, карты — app.js, прочие — auth-lite.js),
 // модуль ждёт готовое приложение и слушает вход. Автор узнаётся по SHA-256 e-mail (как режим создателя в кабинете),
-// число новых сообщений — запросом к reports, который правила Firestore разрешают только ему.
+// число новых сообщений — запросом к reports, который правила Firestore разрешают только ему,
+// плюс скриншоты игроков на проверке (api/shots.php).
 (function () {
     "use strict";
     var link = document.getElementById("admin-reports");
@@ -18,13 +19,27 @@
         return crypto.subtle.digest("SHA-256", new TextEncoder().encode(user.email.trim().toLowerCase()))
             .then(function (b) { return hex(b) === OWNER; }, function () { return false; });
     }
-    function count(fb) {
-        if (typeof fb.firestore !== "function") return;
-        fb.firestore().collection("reports").where("status", "==", "new").limit(99).get().then(function (snap) {
-            var n = snap.size;
+    function newReports(fb) {
+        if (typeof fb.firestore !== "function") return Promise.resolve(0);
+        return fb.firestore().collection("reports").where("status", "==", "new").limit(99).get().then(function (snap) { return snap.size; });
+    }
+    function newShots(user) {
+        return user.getIdToken().then(function (token) {
+            var body = new FormData();
+            body.append("a", "count");
+            body.append("token", token);
+            return fetch("/api/shots.php", { method: "POST", body: body });
+        }).then(function (r) { return r.ok ? r.json() : { count: 0 }; }).then(function (r) { return r.count; });
+    }
+    function count(fb, user) {
+        // нет доступа или сети — считаем, что новых нет: кнопка остаётся без счётчика
+        var none = function () { return 0; };
+        Promise.all([newReports(fb).catch(none), newShots(user).catch(none)]).then(function (r) {
+            if (uid !== user.uid) return;
+            var n = r[0] + r[1];
             if (badge) { badge.textContent = n >= 99 ? "99+" : String(n); badge.hidden = !n; }
-            link.title = n ? "Новых сообщений: " + n : "Новых сообщений нет";
-        }, function () { /* нет доступа или сети — кнопка остаётся без счётчика */ });
+            link.title = n ? "Новых сообщений: " + r[0] + ", скриншотов: " + r[1] : "Новых сообщений нет";
+        });
     }
     function check(fb, user) {
         uid = user ? user.uid : null;
@@ -32,7 +47,7 @@
         isOwner(user).then(function (ok) {
             if (uid !== user.uid) return;   // за время проверки вошёл другой
             link.hidden = !ok;
-            if (ok) count(fb);
+            if (ok) count(fb, user);
         });
     }
     // Firebase появляется, когда страница его загрузила (сразу при сохранённом входе или по кнопке «Войти»)

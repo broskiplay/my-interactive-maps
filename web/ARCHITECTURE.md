@@ -249,7 +249,7 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   `mapProgress` и свои метки в `customMarkers` (у Stellar Blade префикс `GAMES.m = "sb2_"`), если документ уже есть.
   Режим создателя (реклама `bp_dev_ads`) — в «Настройках», только аккаунту владельца (SHA-256 e-mail).
   Блок «Поддержать проект» (`#cab-donate`, `renderDonate`) читает `/data/goal.json`: сумма, `thanks` (имена донатеров), `monthly` (ссылка на ежемесячную поддержку, кнопка скрыта без неё).
-  Кнопка «Очередь правок» `#admin-reports` в шапке — `js/admin-reports.js` (`TOPBAR_SCRIPTS` в `topbar.tsx`, все страницы; там же колокольчик `#tb-new` — `js/updates-bell.js`): ждёт Firebase страницы, автор — по SHA-256 e-mail, счётчик — запрос к `reports`.
+  Кнопка «Очередь правок» `#admin-reports` в шапке — `js/admin-reports.js` (`TOPBAR_SCRIPTS` в `topbar.tsx`, все страницы; там же колокольчик `#tb-new` — `js/updates-bell.js`): ждёт Firebase страницы, автор — по SHA-256 e-mail, счётчик — запрос к `reports` плюс скриншоты (`api/shots.php`, `a=count`).
   Сбор: `scripts/donate_goal.py` (Actions раз в час) — сумма с виджета (`DA_GOAL_URL`), имена — API DonationAlerts (`DA_TOKEN`); строка благодарности — в подвале (`footer.tsx`).
   При `"period": "month"` в goal.json виджет не нужен: «собрано» — сумма донатов из API с 1-го числа по Москве, `deadline` — 1-е следующего месяца, `note` — пояснение (кабинет, подсказка в подвале).
   Supabase снят 21.11.2026 (письмо со ссылкой открывалось в браузере, а не в PWA).
@@ -258,6 +258,16 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   учтённое — `bp_hits:<ключ карты>`, точка отсчёта ставит `loadFound`). PHP на Beget пишет счётчик
   `(игра, ключ карты, id) → n` в `~/broskiplay.ru/stats.sqlite` (вне public_html); чтение — `/api/top.php?g=<игра>[&k=][&n=]`.
   Описано в `privacy.html` («Популярные метки»). На GitHub Pages PHP нет — там счётчик молча не работает.
+- **Скриншоты игроков** — пока Silver Palace. `js/user-shots.js` + `css/user-shots.css`: кнопка «Добавить скриншот»
+  в окне метки (`extra` карточки) — только если у метки нет изображения и она не личная; форма, статус «на проверке».
+  Сервер — `api/shots.php` (+ `api/lib/`, PHP 5.6 на Beget): вход Firebase проверяется по подписи Google, файл — по
+  содержимому (PNG/JPEG/WebP, не анимация, до 20 МБ), непроверенное — на Яндекс Диске `app:/queue/<игра>/`, лимит
+  500 в сутки на карту от всех игроков. Автор проверяет на `/reports/` (`js/shots-review.js`); «Принять» → WebP q95
+  ≤1920 px в `/assets/user-assets/popups/<игра>/` (эту папку rsync при публикации не трогает), прочие заявки метки
+  удаляются. Очередь, принятые и блокировки — `~/broskiplay.ru/shots.sqlite`, токен Диска — `~/broskiplay.ru/yadisk.token`
+  (оба вне public_html). Новая карта: строка в `$GAMES`, папка на Диске, `UserShots.init` в её `app.js`, название в
+  `GAMES` `shots-review.js`. Окошко о новой функции (`intro` в `user-shots.js`) — один раз: `bp_shots_intro` в браузере и таблица
+  `intro` на сервере для вошедших. Нет PHP (GitHub Pages) — кнопки и окошка нет. Описано в `privacy.html#screenshots`.
 - **Эфир Twitch** — `js/twitch-live.js` на всех страницах (`TWITCH_LIVE_SCRIPT` из
   `web/components/shell/topbar.tsx`: главная, карты, служебные страницы, каркас базы и категорий).
   DecAPI `uptime` при открытии и раз в минуту, один запрос за раз, в скрытой вкладке пауза.
@@ -482,6 +492,7 @@ href/src во всех HTML) и `node --check` для `js/*.js` и `*-map/js/*.j
 | Данные/разметка базы | `data/db/`, `scripts/db_pages.py` |
 | Поведение/вид базы | `js/db-*.js`, `css/db.css` |
 | Страница в неверном каркасе | `web/lib/pages.ts`, map/page shell, `web/scripts/assemble.mjs` |
+| Скриншоты игроков к меткам | `api/shots.php`, `js/user-shots.js`, `js/shots-review.js` (§7) |
 | Кабинет | `cabinet/index.html`, `js/cabinet.js`, `css/cabinet.css`, `js/progress-core.js` |
 | Что попадает в `_site` | `PUBLISH` и проверка состава в `web/scripts/assemble.mjs` |
 | Кэш/обновление тайлов | `sw.js`, `js/pwa.js`, `ASSETS_ROOT` и manifest игры |

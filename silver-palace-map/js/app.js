@@ -242,12 +242,13 @@ function buildPinSprite(cat, found, glyph) {
 // Окно метки — общая карточка «фото-шапка» (../js/popup-card.js)
 function popupHtml(m) {
     const c = CAT_BY_KEY[m.cat];
+    const own = (m.imgs || (m.img ? [m.img] : [])).map(popupImgUrl), shots = own.length ? own : userShots.of(m.id);
     const loot = m.loot && m.loot.length ? `<ul class="slv-loot">${m.loot.map(i => `<li>${iconSvg(i.i)}<span>${escapeHtml(i.n)}</span><b>${i.q > 1 ? "×" + i.q.toLocaleString("ru") : ""}</b></li>`).join("")}</ul>` : "";
     return PopupCard.html({
         pfx: "cp", id: m.id, title: m.title || "Без названия", sub: m.region ? `Район: ${m.region}` : "",
         cat: { name: c.name, color: c.color, icon: iconSvg(m.glyph || c.icon) },
-        shots: (m.imgs || (m.img ? [m.img] : [])).map(popupImgUrl),
-        text: m.desc ? renderDesc(m.desc) : "", extra: loot + (c.about && !m.user ? `<div class="bp-card-note">${escapeHtml(c.about)}</div>` : ""),
+        shots,
+        text: m.desc ? renderDesc(m.desc) : "", extra: loot + (c.about && !m.user ? `<div class="bp-card-note">${escapeHtml(c.about)}</div>` : "") + userShots.slot(m, shots.length > 0),
         marks: marks.html(m.id), done: state.found.has(String(m.id)), own: m.user
     });
 }
@@ -269,6 +270,11 @@ const markerStack = MarkerStack.init({
         const p = state.map.project(m.pos);
         return { x: Math.round(p.x), y: Math.round(p.y) };
     }
+});
+
+// Скриншоты игроков: принятые снимки и кнопка «Добавить скриншот» у меток без изображения (../js/user-shots.js)
+const userShots = UserShots.init({
+    game: "silver-palace", marker: id => state.markers.find(m => String(m.id) === id), refresh: m => markerStack.refresh(m), toast
 });
 
 function toggleFound(id) {

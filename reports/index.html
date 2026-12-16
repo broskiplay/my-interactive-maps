@@ -56,6 +56,24 @@
         .rq-fix.declined { color: var(--muted); }
         .rq-note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
         .rq-actions .sep { width: 1px; align-self: stretch; margin: 4px 2px; background: var(--muted); opacity: .3; }
+        .rq-h2 { margin: 0 0 10px; font-size: 19px; }
+        .rq-h2 span { color: var(--muted); }
+        #rq-shots { margin-bottom: 30px; }
+        #rq-shots .rq-status:empty { display: none; }
+        .rq-warn { margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; color: var(--red); font-size: 14px; box-shadow: var(--sp-press); }
+        .rq-link { margin-left: auto; color: var(--cyan); font-size: 13px; font-weight: 600; }
+        .rq-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; margin-top: 10px; }
+        .rq-shot { min-width: 0; margin: 0; }
+        .rq-shot.is-open { grid-column: 1 / -1; }
+        .rq button.rq-pic { position: relative; display: block; width: 100%; min-height: 0; aspect-ratio: 16 / 9; margin: 0 0 8px; padding: 0; overflow: hidden; border-radius: 14px; }
+        .rq-pic img { display: block; width: 100%; height: 100%; object-fit: cover; filter: blur(22px); transform: scale(1.15); }
+        .rq-pic img[hidden] { display: none; }
+        .rq-pic span { position: absolute; left: 50%; top: 50%; max-width: 90%; padding: 8px 16px; border-radius: 999px; background: var(--page); color: var(--text); transform: translate(-50%, -50%); }
+        .rq .rq-shot.is-open button.rq-pic { aspect-ratio: auto; }
+        .rq-shot.is-open .rq-pic img { height: auto; max-height: 80vh; object-fit: contain; filter: none; transform: none; }
+        .rq-shot.is-open .rq-pic span { top: auto; bottom: 12px; transform: translateX(-50%); }
+        .rq .rq-shot .rq-actions .ok { color: var(--acid); }
+        .rq .rq-shot .rq-actions .del { color: var(--red); }
         .rq-empty { padding: 28px; text-align: center; color: var(--muted); border-radius: 18px; box-shadow: var(--sp-press); }
         .rq-rules { margin-top: 14px; padding: 14px 16px; border-radius: 14px; box-shadow: var(--sp-press); font-size: 13px; color: var(--muted); }
         .rq-rules code { color: var(--text); overflow-wrap: anywhere; }
@@ -73,7 +91,9 @@
         <button type="button" class="sp-btn sp-primary sp-pill" id="rq-auth">Войти через Google</button>
     </div>
 
+    <section id="rq-shots" hidden></section>
     <div id="rq-app" hidden>
+        <h2 class="rq-h2">Сообщения с карт</h2>
         <div class="rq-bar">
             <div class="rq-tabs" role="group" aria-label="Статус">
                 <button type="button" data-status="all" aria-pressed="true">Все</button>
@@ -95,6 +115,7 @@
 </main>
 
 <script src="../js/firebase-lazy.js?v=1"></script>
+<script src="../js/shots-review.js?v=1"></script>
 <script>
 (function () {
     "use strict";
@@ -264,7 +285,8 @@
         if (b) { filter = b.dataset.status; render(); }
     });
     $("rq-game").addEventListener("change", function (e) { game = e.target.value; render(); });
-    $("rq-reload").addEventListener("click", load);
+    var shots = window.ShotsReview.init($("rq-shots"));
+    $("rq-reload").addEventListener("click", function () { load(); shots.show(fb.auth().currentUser); });
     $("rq-copy").addEventListener("click", function () {
         var acc = items.filter(function (r) { return fixOf(r) === "work" && (!game || r.game === game); });
         if (!acc.length) { setStatus("Правок в работе нет"); return; }
@@ -280,6 +302,7 @@
         $("rq-user").textContent = u ? (u.displayName || u.email || "Google") : "Не выполнен вход";
         $("rq-auth").textContent = u ? "Выйти" : "Войти через Google";
         $("rq-auth").classList.toggle("sp-primary", !u);
+        shots.show(u);
         if (u) load();
         else { $("rq-app").hidden = true; $("rq-denied").hidden = true; items = []; }
     }
