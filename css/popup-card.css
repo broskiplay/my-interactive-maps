@@ -46,15 +46,18 @@ html[data-game] .bp-card-wrap .leaflet-popup-scrolled .bp-pop-body { margin-righ
 /* значок-спрайт или шрифтовой значок (у него свой круг) занимает всё место */
 html[data-game] .bp-card-icon > [class*="-filter-icon"] { width: 24px; height: 24px; font-size: 14px; }
 html[data-game] .bp-card-pic > [class*="-filter-icon"] { width: 44px; height: 44px; font-size: 24px; }
-.bp-card-head { display: flex; align-items: center; gap: 12px; }
-.bp-card-head > div { min-width: 0; }
+.bp-card-head { min-width: 0; }
 .bp-card-pic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
 .bp-card-pic > * { width: 44px; height: 44px; }
 /* значок категории — на её цвете, как на метке: тёмный рисунок на фоне окна не виден */
 .bp-card-pic.is-cat { border-radius: 50%; background: var(--c); }
 .bp-card-pic.is-cat > * { width: 32px; height: 32px; }
-html[data-game] .bp-card-wrap h3 { margin: 0; padding: 0; font: 400 23px/1.15 var(--pc-title, var(--font-ui)); letter-spacing: 0; color: var(--sp-text); text-wrap: balance; overflow-wrap: anywhere; }
-.bp-card-sub { margin-top: 6px; font-size: 13px; line-height: 1.3; color: var(--sp-muted); }
+html[data-game] .bp-card-wrap .bp-card h3 { margin: 0; padding: 0; font: 400 23px/1.15 var(--pc-title, var(--font-ui)); letter-spacing: 0; color: var(--sp-text); text-wrap: balance; overflow-wrap: anywhere; }
+/* категория повторяла бы название — название стоит на её месте, рядом со значком */
+html[data-game] .bp-card-wrap .bp-card-cat h3 { font-size: 21px; }
+/* слово не влезло и самым мелким размером (js/popup-card.js, fitTitle) */
+html[data-game] .bp-card-wrap .bp-card-cat h3.is-hyphen { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+.bp-card-sub { margin-top: 6px; font-size: 13px; font-weight: 400; line-height: 1.3; color: var(--sp-muted); }
 .bp-card-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 html[data-game] .bp-card-wrap .bp-card-text { max-height: none; overflow: visible; margin: 0; padding: 0; font: 400 17px/1.42 var(--pc-text, var(--font-ui)); color: var(--sp-text); overflow-wrap: anywhere; }
 html[data-game] .bp-card-wrap .bp-card-text.is-clamped { max-height: calc(3 * 1.42em); overflow: hidden; -webkit-mask: linear-gradient(#000 55%, transparent); mask: linear-gradient(#000 55%, transparent); }
@@ -76,7 +79,8 @@ html[data-game] .bp-card-wrap .bp-card-links > :is(a, button):not([hidden]) {
 }
 .bp-card-note { font-size: 14px; line-height: 1.4; color: var(--sp-muted); }
 /* без снимка справа вверху стоят кнопки — строка категории их обходит */
-html[data-game] .bp-card-wrap .bp-card:not(:has(.bp-card-img)) .bp-card-cat { min-height: 34px; padding-right: calc(2 * var(--control-height) + 8px); }
+html[data-game] .bp-card-wrap .bp-card:not(:has(.bp-card-img)) .bp-pop-body { padding-top: 10px; }
+html[data-game] .bp-card-wrap .bp-card:not(:has(.bp-card-img)) .bp-card-cat { gap: 12px; min-height: 44px; padding-right: calc(2 * var(--control-height) + 8px); }
 html[data-game] .bp-card-wrap .ms-nav + .bp-card:not(:has(.bp-card-img)) .bp-card-cat { padding-right: calc(var(--control-height) + 4px); }
 
 /* ---------- Кнопки: «Найдено» и значки в одну строку; заметка и её редактор — строкой выше ---------- */

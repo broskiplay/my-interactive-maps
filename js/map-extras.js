@@ -706,6 +706,10 @@
         projectId: "broskiplaymaps",
         appId: "1:418362476965:web:59ce4e677b1a0a84d7404c"
     };
+    // ?embed=1 — карта внутри страницы /reports/: без шапки, панели и рекламы (css/map-base.css, js/bp-slot.js), посещение не записывается
+    const EMBED = new URLSearchParams(location.search).get("embed") === "1";
+    if (EMBED) document.documentElement.classList.add("bp-embed");
+    if (EMBED && new URLSearchParams(location.search).has("suggest")) document.documentElement.classList.add("bp-embed-move");
     let visit = { game: "", map: "" };
     function getFirebase() {
         const ready = fb => { if (!fb.apps.length) fb.initializeApp(FB_CONFIG); return fb; };
@@ -894,6 +898,6 @@
         fitPopup: () => context && fitPopup(context.map()), progressCard, mapsProgress, settingsSync, marks, badges, focusMode, hotkeys,
         // для карт на MapLibre: значки рисуются отдельным слоем WebGL
         badgeSprite, markOf: id => activeMarks && id != null ? { flag: activeMarks.flag(id), note: activeMarks.note(id) } : null,
-        recordVisit(game, map) { visit = { game, map }; recordVisit(game, map); }, setContext, suggestMove, reportError, canSuggest: () => !!context
+        recordVisit(game, map) { visit = { game, map }; if (!EMBED) recordVisit(game, map); }, setContext, suggestMove, reportError, canSuggest: () => !!context
     };
 })();

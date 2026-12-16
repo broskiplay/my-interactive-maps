@@ -12,7 +12,7 @@ import "../../app/globals.css";
 /** Офлайн-кэш карт: раньше грузился вместе с js/map-topbar.js, теперь — первым из скриптов движка. */
 const PWA = "/js/pwa.js?v=6";
 /** РСЯ: на картах — Top Ad (js/bp-slot.js, BLOCKS.map_top). */
-const ADS = "/js/bp-slot.js?v=14";
+const ADS = "/js/bp-slot.js?v=15";
 
 export const MAP_VIEWPORT = { width: "device-width", initialScale: 1, maximumScale: 1 };
 

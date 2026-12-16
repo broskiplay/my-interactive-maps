@@ -1,113 +1,55 @@
-// Проверка скриншотов игроков на странице «Очередь правок» (/reports/). Сервер — api/shots.php, виден только автору.
-//   const review = ShotsReview.init(section);  review.show(user | null) — при входе, выходе и по кнопке «Обновить»
+// Скриншоты игроков на проверке — данные для страницы «Очередь правок» (/reports/). Сервер — api/shots.php, отвечает только автору.
+// Про экран модуль ничего не знает; вид элементов — как у сообщений (js/reports-source.js), состояние всегда new.
+//   const shots = ShotsReview.create(user, catalog);
+//   shots.load()      → { items, disk } — disk: есть ли доступ к Яндекс Диску
+//   shots.image(item) → адрес картинки (blob:), качается один раз
+//   shots.send("accept" | "reject" | "block", item) → ответ сервера; файлы из очереди удаляются сразу, вернуть их нельзя
+//   shots.free()      — забыть загруженные картинки
 (function () {
     "use strict";
     const API = "/api/shots.php";
-    const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-    const size = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " МБ" : Math.max(1, Math.round(n / 1024)) + " КБ";
-    const when = t => new Date(t * 1000).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    const COVER = { blur: "Показать", clear: "Скрыть" };
 
-    function init(root) {
-        let user = null, items = [], run = 0, seen = null;
-        const urls = new Map();   // id скриншота → адрес загруженной картинки (blob:)
-        root.innerHTML = '<h2 class="rq-h2">Скриншоты игроков <span></span></h2><p class="rq-warn" role="alert" hidden></p><p class="rq-status" role="status" aria-live="polite"></p><div class="rq-list"></div>';
-        const [count, warn, status, list] = ["h2 span", ".rq-warn", ".rq-status", ".rq-list"].map(s => root.querySelector(s));
-        const say = t => { status.textContent = t; };
+    function create(user, catalog) {
+        const urls = new Map();   // id скриншота → обещание адреса загруженной картинки
 
         async function call(data, as = "json") {
             const body = new FormData();
             Object.entries(Object.assign({ token: await user.getIdToken() }, data)).forEach(([k, v]) => body.append(k, v));
-            const r = await fetch(API, { method: "POST", body });
+            // keepalive: решение доходит до сервера, даже если страницу сразу закрыли
+            const r = await fetch(API, { method: "POST", body, keepalive: data.a !== "image" });
             if (r.ok && (as === "blob" || /json/.test(r.headers.get("content-type") || ""))) return r[as]();
             const err = await r.json().catch(() => ({}));
             throw Object.assign(new Error(err.text || "сервер не ответил (" + r.status + ")"), { code: err.error });
         }
 
-        const card = s => `<figure class="rq-shot" data-id="${esc(s.id)}"><button type="button" class="rq-pic" data-do="show" aria-pressed="false"><img alt="Скриншот игрока" hidden><span>Загрузка…</span></button>` +
-            `<figcaption class="rq-meta">${esc(when(s.at))} · ${esc(size(s.bytes))} · игрок ${esc(s.uid.slice(0, 6))}</figcaption>` +
-            `<div class="rq-actions"><button type="button" class="ok" data-do="accept">Принять</button><button type="button" class="no" data-do="reject">Отклонить</button><button type="button" class="del" data-do="block">Заблокировать игрока</button></div></figure>`;
+        const toItem = s => {
+            const game = catalog.byHref(s.href);
+            return {
+                key: "shot:" + s.id, id: s.id, kind: "shot", title: s.title || "Без названия",
+                game, gameTitle: game ? catalog.title(game) : s.place, place: game ? catalog.place(game, s.map) : "", map: s.map,
+                marker: s.marker, at: new Date(s.at * 1000), uid: s.uid, bytes: s.bytes, text: "", was: "", now: "",
+                href: s.href + "?marker=" + encodeURIComponent(s.marker.replace("#", "-")), state: { tab: "new", note: "", date: "" }
+            };
+        };
 
-        function render() {
-            const groups = new Map();
-            items.forEach(s => { const k = s.g + "/" + s.marker; groups.set(k, (groups.get(k) || []).concat(s)); });
-            count.textContent = items.length ? `(${items.length})` : "";
-            list.innerHTML = [...groups.values()].map(g => {
-                const s = g[0];
-                return `<article class="rq-item"><div class="rq-head"><span class="rq-title">${esc(s.title || "Без названия")}</span><span class="rq-meta">${esc(s.place)} · id ${esc(s.marker)}${g.length > 1 ? " · скриншотов: " + g.length + " — примите лучший, остальные удалятся" : ""}</span>` +
-                    `<a class="rq-link" href="${esc(s.href)}?marker=${encodeURIComponent(s.marker.replace("#", "-"))}" target="_blank" rel="noopener">Показать на карте</a></div><div class="rq-shots">${g.map(card).join("")}</div></article>`;
-            }).join("") || '<div class="rq-empty">Новых скриншотов нет</div>';
-            // картинки грузим, когда до них долистали: исходники бывают до 20 МБ
-            if (seen) seen.disconnect();
-            seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); picture(e.target); } }), { rootMargin: "300px" });
-            list.querySelectorAll(".rq-shot").forEach(el => seen.observe(el));
+        async function load() {
+            const r = await call({ a: "queue" });
+            return { items: r.items.map(toItem), disk: r.disk };
         }
-
-        async function picture(el) {
-            const id = el.dataset.id, img = el.querySelector("img"), note = el.querySelector(".rq-pic span");
-            try {
-                if (!urls.has(id)) urls.set(id, URL.createObjectURL(await call({ a: "image", id }, "blob")));
-                img.src = urls.get(id);
-                img.hidden = false;
-                note.textContent = COVER.blur;
-            } catch (e) { note.textContent = "Не загрузилось: " + e.message; }
-        }
-
-        function keep(fn) {
-            items.filter(s => !fn(s)).forEach(s => { URL.revokeObjectURL(urls.get(s.id)); urls.delete(s.id); });
-            items = items.filter(fn);
-            render();
-        }
-
-        list.addEventListener("click", async e => {
-            const btn = e.target.closest("button[data-do]"), el = btn && btn.closest(".rq-shot"), s = el && items.find(x => x.id === el.dataset.id);
-            if (!s) return;
-            const act = btn.dataset.do;
-            if (act === "show") {
-                if (el.querySelector("img").hidden) return;
-                const open = el.classList.toggle("is-open");
-                btn.setAttribute("aria-pressed", String(open));
-                btn.querySelector("span").textContent = open ? COVER.clear : COVER.blur;
-                return;
+        function image(it) {
+            if (!urls.has(it.id)) {
+                const p = call({ a: "image", id: it.id }, "blob").then(b => URL.createObjectURL(b));
+                p.catch(() => urls.delete(it.id));   // не загрузилось — в следующий раз попробуем снова
+                urls.set(it.id, p);
             }
-            if (act === "block" && !confirm("Заблокировать игрока? Он больше не сможет присылать скриншоты, все его файлы в очереди удалятся.")) return;
-            const buttons = btn.closest(".rq-item").querySelectorAll(".rq-actions button");
-            buttons.forEach(b => { b.disabled = true; });
-            say(act === "accept" ? "Сжимаем и сохраняем…" : "Удаляем…");
-            try {
-                const r = await call({ a: act, id: s.id });
-                if (act === "accept") keep(x => x.g !== s.g || x.marker !== s.marker);
-                else if (act === "block") keep(x => x.uid !== s.uid);
-                else keep(x => x.id !== s.id);
-                say(act === "accept" ? `Скриншот уже на карте: «${s.title || "Без названия"}», ${size(r.bytes)}` : act === "block" ? "Игрок заблокирован, его скриншоты удалены" : "Скриншот отклонён и удалён");
-            } catch (err) {
-                say("Не получилось: " + err.message);
-                if (err.code === "gone" || err.code === "marker") show(user); else buttons.forEach(b => { b.disabled = false; });
-            }
-        });
-
-        async function show(u) {
-            const my = ++run;
-            user = u;
-            if (!u) { root.hidden = true; keep(() => false); return; }
-            try {
-                const r = await call({ a: "queue" });
-                if (my !== run) return;
-                warn.hidden = r.disk;
-                warn.textContent = r.disk ? "" : "Нет доступа к Яндекс Диску: новые скриншоты не сохраняются. Скорее всего, истёк ключ доступа — его нужно выпустить заново.";
-                const ids = new Set(r.items.map(s => s.id));
-                items = items.concat(r.items.filter(s => !items.some(x => x.id === s.id)));
-                keep(s => ids.has(s.id));
-                root.hidden = false;
-            } catch (err) {
-                if (my !== run) return;
-                // чужому аккаунту раздел не показываем; остальное — сбой, о нём автору нужно знать
-                root.hidden = err.code === "owner" || err.code === "auth";
-                say("Скриншоты не загрузились: " + err.message);
-            }
+            return urls.get(it.id);
         }
-        return { show };
+        function free() {
+            urls.forEach(p => p.then(URL.revokeObjectURL, () => {}));
+            urls.clear();
+        }
+        return { load, image, send: (a, it) => call({ a, id: it.id }), free };
     }
 
-    window.ShotsReview = { init };
+    window.ShotsReview = { create };
 })();

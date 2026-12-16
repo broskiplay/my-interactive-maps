@@ -195,7 +195,7 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | `js/map-layers.js` | Сетка координат, подписи регионов, тепловая карта; событие `bp:map` |
 | `js/marker-stack.js`, `css/marker-stack.css` | Выбор среди наложенных меток |
 | `js/lightbox-zoom.js` | Просмотр и увеличение изображений |
-| `js/popup-card.js`, `css/popup-card.css` | Попап «фото-шапка»: `PopupCard.html({…})`; все карты, кроме CS2 (там своя панель). Включается классом `bp-card-wrap` в `openPopup` — `js/bp-map.js` на телефоне прижимает окно к низу (боком — вправо), кольцо вокруг метки — `focus` |
+| `js/popup-card.js`, `css/popup-card.css` | Попап «фото-шапка»: `PopupCard.html({…})`, сам убирает повтор значка и названия (категория, район, описание); все карты, кроме CS2 (там своя панель). Включается классом `bp-card-wrap` в `openPopup` — `js/bp-map.js` на телефоне прижимает окно к низу (боком — вправо), кольцо вокруг метки — `focus` |
 | `js/report-marker.js` | Кнопки исправлений в попапах, интеграция с очередью сообщений |
 | `js/map-topbar.js`, `js/topbar.js` | Меню исходных HTML; новый каркас заменяет их в соответствующих маршрутах |
 
@@ -262,7 +262,7 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   в окне метки (`extra` карточки) — только если у метки нет изображения и она не личная; форма, статус «на проверке».
   Сервер — `api/shots.php` (+ `api/lib/`, PHP 5.6 на Beget): вход Firebase проверяется по подписи Google, файл — по
   содержимому (PNG/JPEG/WebP, не анимация, до 20 МБ), непроверенное — на Яндекс Диске `app:/queue/<игра>/`, лимит
-  500 в сутки на карту от всех игроков. Автор проверяет на `/reports/` (`js/shots-review.js`); «Принять» → WebP q95
+  500 в сутки на карту от всех игроков. Автор проверяет на `/reports/` (экран — `js/reports-page.js`); «Принять» → WebP q95
   ≤1920 px в `/assets/user-assets/popups/<игра>/` (эту папку rsync при публикации не трогает), прочие заявки метки
   удаляются. Очередь, принятые и блокировки — `~/broskiplay.ru/shots.sqlite`, токен Диска — `~/broskiplay.ru/yadisk.token`
   (оба вне public_html). Игры, карты и их адреса сервер берёт из `data/progress-maps.json` (исключения — `$CLOSED`).
@@ -380,7 +380,9 @@ Cloudflare (Worker `db-proxy`, R2, cdn-поддомены) снят 21.11.2026 �
 - `data/changelog.json` → главная и история `/updates/`.
 - `data/goal.json` → цель поддержки проекта.
 - `data/fixes.json` → журнал исправлений `/fixes/`.
-- `/reports/` → очередь сообщений и правок владельца.
+- `/reports/` → очередь сообщений и правок владельца: экран `js/reports-page.js` + `css/reports.css`; данные — `js/reports-source.js` (Firestore `reports`, журнал `fixes`)
+  и `js/shots-review.js` (скриншоты), оба отдают заявки в одном виде. Место метки показывает сама карта в `<iframe>` с `?embed=1`: без шапки, панели, рекламы
+  и записи посещения (класс `bp-embed` ставит `js/map-extras.js`, стили — `css/map-base.css`).
 - `/cabinet/` → кабинет; `/design/` → справочник оформления.
 - `data/lastmod.json` → даты/хеши для SEO; `data/games.json` — дополнительный
   реестр данных, не подмена текущего `web/data/home-games.json`.

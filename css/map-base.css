@@ -223,6 +223,12 @@ html[data-game] body > :is(.bp-suggest, #bp-notify, .support-toast) { margin-bot
 /* режим «только карта» — без шапки и навигации */
 html[data-game] body.bp-focus :is(.bx-top, .bx-rail) { display: none; }
 html[data-game] body.bp-focus .bx-map { top: 0; left: 0; bottom: 0; }
+/* карта внутри страницы /reports/ (?embed=1, класс ставит js/map-extras.js) — только подложка, метки и предложенное место */
+html.bp-embed[data-game] :is(.bx-top, .bx-rail, #sidebar, #sidebar-toggle-btn, .bx-map-tr, .bp-focus-btn, .bp-suggest, .support-toast) { display: none !important; }
+html.bp-embed[data-game] .bx-map { top: 0; left: 0; bottom: 0; }
+html.bp-embed[data-game] body :is(#map, #map-empty) { left: 0 !important; }
+/* предложен перенос — окно метки закрыло бы обе точки */
+html.bp-embed-move[data-game] .leaflet-popup { display: none; }
 
 /* В низком окне зум оказывается на высоте язычка меню шириной до 26px. */
 @media (min-width: 701px) and (max-height: 560px) {

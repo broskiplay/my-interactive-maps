@@ -26,6 +26,7 @@
     var devOff = false;  // режим создателя из кабинета: реклама у себя выключена (только этот браузер)
     try { devOff = localStorage.getItem("bp_dev_ads") === "off"; } catch (e) {}
     if (devOff && !abTest) live = false;
+    if (/[?&]embed=1/.test(location.search)) live = false;  // карта внутри страницы /reports/
 
     // Карты: Top Ad — один показ за загрузку страницы. Закрыли — до обновления страницы не возвращается
     // (флаг на window переживает переходы между картами без перезагрузки).

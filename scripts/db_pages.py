@@ -406,7 +406,7 @@ def shell(title, desc, path, body, crumbs, og=None, scripts="", loader=False, he
     <script src="/js/metrika.js?v=1" defer></script>
     <script src="/js/db-protect.js?v=3" defer></script>
     <script src="/js/db-top.js?v=2" defer></script>
-    <script src="/js/bp-slot.js?v=14" defer></script>{bg_js}{scripts}{SHOTS_JS if "db-shots" in body else ""}
+    <script src="/js/bp-slot.js?v=15" defer></script>{bg_js}{scripts}{SHOTS_JS if "db-shots" in body else ""}
 </head>
 <body>
 {bg_html}{loader_html}<!-- topbar:start --><!-- topbar:end -->

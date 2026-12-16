@@ -274,7 +274,7 @@ def page_html(game, slug, folder, maps, cat, group, rows_by_map, regs, siblings,
         }})();
     </script>
     <script src="/js/metrika.js?v=1" defer></script>
-    <script src="/js/bp-slot.js?v=14" defer></script>
+    <script src="/js/bp-slot.js?v=15" defer></script>
 </head>
 <body>
 <!-- topbar:start --><!-- topbar:end -->
