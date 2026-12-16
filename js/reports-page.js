@@ -412,5 +412,6 @@
         if (!fb.apps.length) fb.initializeApp(CONFIG);
         source = window.ReportsSource.create(fb.firestore(), catalog);
         fb.auth().onAuthStateChanged(onUser);
+        if (window.BPAuth) window.BPAuth.warm();   // шапка слушает вход, даже если он выполнен кнопкой этой страницы
     }).catch(e => gate(`<p>Страница не загрузилась: ${esc(errText(e))}. Обновите её.</p>`));
 })();

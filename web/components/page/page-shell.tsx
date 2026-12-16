@@ -32,8 +32,9 @@ export function PageDocument({ page, children }: { page: PageKey; children: Reac
 /** Отдельная страница в каркасе сайта: общая шапка и навигация, ниже — прежняя разметка страницы. */
 export function PageBody({ page }: { page: PageKey }) {
   const p = rawPage(page);
-  const own = new Set(p.scripts.map(file));
-  const scripts = [...SHELL_SCRIPTS.filter((s) => !own.has(file(s))), ...p.scripts];
+  // сначала скрипты шапки целиком и по порядку (auth-lite работает только после firebase-lazy), затем свои скрипты страницы без повторов
+  const shell = new Set(SHELL_SCRIPTS.map(file));
+  const scripts = [...SHELL_SCRIPTS, ...p.scripts.filter((s) => typeof s !== "string" || !shell.has(file(s)))];
   return (
     <div className="bx-app bx-app-page">
       <a className="bx-skip" href="#bx-content">К содержимому</a>
