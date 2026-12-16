@@ -50,6 +50,14 @@
             .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
         return indexes.get(dir);
     }
+    // Метки, снятые автором с сайта (api/markers.php): {"игра/файл": [id]}. Нет сервера или он молчит — считаем по данным
+    var removedList = null;
+    function removed() {
+        return removedList || (removedList = Promise.race([
+            fetch("/api/markers.php?deleted=1", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && d.deleted || {}; }),
+            new Promise(function (go) { setTimeout(go, 2500, {}); })
+        ]).catch(function () { return {}; }));
+    }
     /** id меток карты, которые входят в прогресс: Promise<[{id}]> */
     function markerIds(root, dir, cfg) {
         var k = dir + "/" + cfg.id;
@@ -59,7 +67,12 @@
                 if (!r.ok) throw new Error("Не удалось загрузить " + cfg.markersFile);
                 return r.json();
             }).then(function (d) { return Array.isArray(d) ? d : d.markers; });
-        }).then(function (m) { return Array.isArray(m) ? m : []; }));
+        }).then(function (m) {
+            return removed().then(function (all) {
+                var gone = new Set(all[dir.replace(/-map$/, "") + "/" + cfg.markersFile] || []);
+                return (Array.isArray(m) ? m : []).filter(function (x) { return !gone.has(String(x.id)); });
+            });
+        }));
         return ids.get(k);
     }
     /** Прогресс одной карты: {found, total}. cloudIds — найденное из облака (если документ есть, он главный). */

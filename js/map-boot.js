@@ -6,7 +6,7 @@
 //   manifest: url | null,      // список тайлов; null — у игры его нет, подложка добавляется сразу
 //   manifestOptional: true,    // без списка подложка всё равно работает (addTiles получит null)
 //   manifestFirst: true,       // подготовке меток нужен список тайлов; подложку prepare добавляет сама
-//   files: { ключ: url | { url, optional } },  // optional — не загрузился: prepare получит null вместо данных
+//   files: { markers: url меток, ключ: url | { url, optional } },  // на метки накладываются правки автора (js/marker-edits.js); optional — не загрузился: prepare получит null вместо данных
 //   addTiles(список),          // добавить подложку
 //   prepare(файлы, список),    // метки, фильтры, ?cat= и ?marker= — сразу на место, без перелёта: экран ждёт тайлы этого вида
 //   toast                      // показать всплывающую подпись (необязательно)
@@ -51,6 +51,7 @@
 
     function start(cfg) {
         const files = Object.entries(cfg.files).map(([key, v]) => Object.assign({ key }, typeof v === "string" ? { url: v } : v));
+        const edits = window.MarkerEdits ? MarkerEdits.load(files.find(f => f.key === "markers").url) : null; // правки автора поверх данных
         const got = {};   // уже полученное: «Повторить» не качает заново то, что есть
         const part = {};  // доля каждого файла данных; этап «данные» — среднее по всем
         let tilesAdded = false, prepared = false;
@@ -79,10 +80,13 @@
         async function prepare(manifest) {
             if (prepared) return;
             const list = await Promise.all(files.map(loadFile));
+            await edits;
             L.set("prep", 0.1);
             await wait(0); // подготовка занимает поток целиком: даём экрану показать «Размещаем метки…»
             prepared = true;
-            cfg.prepare(Object.fromEntries(files.map((f, i) => [f.key, list[i]])), manifest);
+            const data = Object.fromEntries(files.map((f, i) => [f.key, list[i]]));
+            if (edits) MarkerEdits.apply(data.markers);
+            cfg.prepare(data, manifest);
             L.set("prep", 1);
         }
         async function ready() {

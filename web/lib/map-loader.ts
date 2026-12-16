@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 const CSS = "/css/map-loader.css?v=1";
-const SCRIPTS = ["/js/map-loader.js?v=1", "/js/map-boot.js?v=1"];
+const SCRIPTS = ["/js/map-loader.js?v=1", "/js/map-boot.js?v=2"];
 const FONT = "/fonts/noto-serif-cyrillic-italic-400.woff2";
 /** Вертикальный арт — окна не шире 4:5; то же условие в css/map-loader.css. */
 const PORTRAIT = "(max-aspect-ratio: 4/5)";

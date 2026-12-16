@@ -3,7 +3,7 @@
 //
 // Подключение: popupHtml(m) возвращает PopupCard.html({...}), окно открывается с className "<pfx>-popup-wrap bp-card-wrap".
 // Нажатия обрабатывает сама карта по прежним классам: .<pfx>-done-btn, .<pfx>-del-btn, .<pfx>-popup-img, [data-copy];
-// «Сообщить об ошибке» и «Неточное место?» кладёт в меню «⋯» js/report-marker.js.
+// «Сообщить об ошибке» и «Неточное место?» кладёт в меню «⋯» js/report-marker.js, правку метки для автора — js/marker-edits.js.
 (function () {
     "use strict";
     const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -98,11 +98,22 @@
     }
     new MutationObserver(measure).observe(document.body, { childList: true, subtree: true });
 
+    // меню раскрывается вверх от кнопок; если сверху не хватает карты — опускаем его на недостающее
+    function keepInMap(menu) {
+        menu.style.bottom = menu.style.maxHeight = "";
+        const map = menu.closest(".leaflet-container").getBoundingClientRect();
+        menu.style.maxHeight = map.height - 16 + "px";
+        const over = map.top + 8 - menu.getBoundingClientRect().top;
+        if (over > 0) menu.style.bottom = parseFloat(getComputedStyle(menu).bottom) - over + "px";
+    }
+
     function setMenu(open) {
         const btn = document.querySelector(".bp-card-more"), menu = document.querySelector(".bp-card-menu");
         if (!btn || menu.hidden === !open) return false;
+        if (open && window.MarkerEdits) MarkerEdits.fillMenu(menu, menu.parentElement.querySelector(".bp-card-done").dataset.id);
         menu.hidden = !open;
         btn.setAttribute("aria-expanded", String(open));
+        if (open) keepInMap(menu);
         const first = menu.querySelector("button");
         if (open && first) first.focus({ preventScroll: true });
         return true;

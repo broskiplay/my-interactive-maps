@@ -800,7 +800,9 @@
     }
 
     const fmtData = d => d == null ? "" : typeof d === "object" ? Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(", ") : String(d);
-    function suggestMove(id) {
+    // Выбор нового места метки нажатием на карту. o: { title, hint, action — подпись кнопки, comment — поле для комментария,
+    // onSave({ m, from, to, data, comment, btn }) → false, если панель закрывать рано }; data — место в координатах файла меток
+    function pickPlace(id, o) {
         if (!context || !context.map()) return false;
         const map = context.map(), m = context.marker(id);
         if (!m) return false;
@@ -809,9 +811,9 @@
         const ui = suggestUi = { id, layers: [], picked: null };
         const bar = ui.bar = document.createElement("div");
         bar.className = "bp-suggest";
-        bar.innerHTML = `<p class="bp-suggest-title">Правка места: <b>${esc(m.title || "метка")}</b></p><p class="bp-suggest-hint">Нажмите на карте, где метка находится на самом деле</p>` +
+        bar.innerHTML = `<p class="bp-suggest-title">${o.title}: <b>${esc(m.title || "метка")}</b></p><p class="bp-suggest-hint">${o.hint}</p>` +
             `<div class="bp-suggest-form" hidden><textarea class="bp-suggest-ta" rows="2" maxlength="600" placeholder="Комментарий (необязательно): что не так, как найти"></textarea></div>` +
-            `<div class="bp-suggest-actions"><button type="button" class="bp-suggest-send" hidden>Отправить</button><button type="button" class="bp-suggest-cancel">Отмена</button></div>`;
+            `<div class="bp-suggest-actions"><button type="button" class="bp-suggest-send" hidden>${o.action}</button><button type="button" class="bp-suggest-cancel">Отмена</button></div>`;
         document.body.appendChild(bar);
         const ta = bar.querySelector("textarea");
         ["keydown", "keypress", "keyup"].forEach(ev => ta.addEventListener(ev, e => e.stopPropagation()));
@@ -825,27 +827,34 @@
             ui.layers.push(drawLine(map, [from, e.latlng], { color: "#f0b429", weight: 2, dashArray: "6 6", interactive: false })); // sp-ok: линия и кружки «перенести метку» на карте, цвета как раньше
             ui.layers.push(drawCircle(map, e.latlng, { radius: 8, color: "#fff", weight: 2, fillColor: "#f0b429", fillOpacity: 1, interactive: false })); // sp-ok: линия и кружки «перенести метку» на карте, цвета как раньше
             bar.querySelector(".bp-suggest-hint").textContent = "Новое место отмечено. Можно нажать на карте ещё раз, чтобы поправить.";
-            bar.querySelector(".bp-suggest-form").hidden = false;
-            bar.querySelector(".bp-suggest-send").hidden = false;
+            bar.querySelector(".bp-suggest-form").hidden = !o.comment;
+            btn.hidden = false;
         };
         map.on("click", ui.onClick);
         bar.querySelector(".bp-suggest-cancel").addEventListener("click", cancelSuggest);
-        const sendBtn = bar.querySelector(".bp-suggest-send");
-        sendBtn.addEventListener("click", async () => {
+        const btn = bar.querySelector(".bp-suggest-send");
+        btn.addEventListener("click", async () => {
             if (!ui.picked) return;
-            const url = markerUrl(id);
-            const fmt = p => `${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}`;
-            const conv = context.toData || ll5;
-            const comment = ta.value.trim();
-            const fromData = fmtData(conv(from)), toData = fmtData(conv(ui.picked));
-            const text = "Предложение: перенести метку\nИгра: " + gameTitle() + "\nМетка: " + (m.title || "") + " (id " + id + ")\nСсылка: " + url +
-                "\nСейчас: " + fromData + "\nДолжно быть: " + toData + "\nКоординаты карты: " + fmt(from) + " → " + fmt(ui.picked) +
-                (comment ? "\nКомментарий: " + comment : "");
-            await deliver({ kind: "move", markerId: id, title: m.title, url, text: comment, from: ll5(from), to: ll5(ui.picked), fromData, toData }, text, sendBtn);
-            cancelSuggest();
+            btn.disabled = true;
+            const ok = await o.onSave({ m, from, to: ui.picked, data: (context.toData || ll5)(ui.picked), comment: ta.value.trim(), btn });
+            btn.disabled = false;
+            if (ok !== false && suggestUi === ui) cancelSuggest();
         });
         return true;
     }
+
+    const suggestMove = id => pickPlace(id, {
+        title: "Правка места", hint: "Нажмите на карте, где метка находится на самом деле", action: "Отправить", comment: true,
+        async onSave({ m, from, to, data, comment, btn }) {
+            const url = markerUrl(id);
+            const fmt = p => `${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}`;
+            const fromData = fmtData((context.toData || ll5)(from)), toData = fmtData(data);
+            const text = "Предложение: перенести метку\nИгра: " + gameTitle() + "\nМетка: " + (m.title || "") + " (id " + id + ")\nСсылка: " + url +
+                "\nСейчас: " + fromData + "\nДолжно быть: " + toData + "\nКоординаты карты: " + fmt(from) + " → " + fmt(to) +
+                (comment ? "\nКомментарий: " + comment : "");
+            await deliver({ kind: "move", markerId: id, title: m.title, url, text: comment, from: ll5(from), to: ll5(to), fromData, toData }, text, btn);
+        }
+    });
 
     // Ссылка со страницы /reports/: ?marker=<id>&suggest=<lat>,<lng> — показать предложенное место рядом с меткой
     function showSuggestedFromUrl(map) {
@@ -898,6 +907,6 @@
         fitPopup: () => context && fitPopup(context.map()), progressCard, mapsProgress, settingsSync, marks, badges, focusMode, hotkeys,
         // для карт на MapLibre: значки рисуются отдельным слоем WebGL
         badgeSprite, markOf: id => activeMarks && id != null ? { flag: activeMarks.flag(id), note: activeMarks.note(id) } : null,
-        recordVisit(game, map) { visit = { game, map }; if (!EMBED) recordVisit(game, map); }, setContext, suggestMove, reportError, canSuggest: () => !!context
+        recordVisit(game, map) { visit = { game, map }; if (!EMBED) recordVisit(game, map); }, setContext, pickPlace, suggestMove, reportError, canSuggest: () => !!context
     };
 })();

@@ -108,16 +108,20 @@ html[data-game] .bp-card-wrap .bp-note:not(.is-empty) { order: -1; flex: 1 1 100
 
 /* меню «⋯» — над строкой кнопок, внутри окна */
 html[data-game] .bp-card-wrap .bp-card-menu {
-    position: absolute; right: 16px; bottom: calc(100% - 6px); z-index: 3; width: max-content; max-width: calc(100% - 32px); padding: 6px;
+    position: absolute; right: 16px; bottom: calc(100% - 6px); z-index: 3; width: max-content; max-width: calc(100% - 32px); padding: 6px; overflow-y: auto;
     border: 1px solid var(--sp-edge); border-radius: var(--radius-lg); background: var(--sp-btn); box-shadow: var(--sp-overlay);
 }
 html[data-game] .bp-card-wrap .bp-card-menu[hidden] { display: none; }
+/* открытое меню может быть выше самого окна: окно его не обрезает, край карты учитывает setMenu() в js/popup-card.js */
+html[data-game] .bp-card-wrap :is(.leaflet-popup-content-wrapper, .leaflet-popup-content, .leaflet-popup-content.leaflet-popup-scrolled):has(.bp-card-menu:not([hidden])) { overflow: visible; }
+.bp-card:has(.bp-card-menu:not([hidden])) .bp-card-media { overflow: hidden; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 html[data-game] .bp-card-wrap .bp-card-menu .bp-report-row { display: block; margin: 0; }
+html[data-game] .bp-card-wrap .bp-card-menu .bp-admin { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--sp-edge); }
 html[data-game] .bp-card-wrap .bp-card-menu button {
     display: block; width: 100%; min-height: var(--control-height); margin: 0; padding: 8px 12px; border: 0; border-radius: var(--radius-md);
     background: none; box-shadow: none; color: var(--sp-text); opacity: 1; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer;
 }
-html[data-game] .bp-card-wrap .bp-card-menu [class*="-del-btn"] { color: var(--status-danger); }
+html[data-game] .bp-card-wrap .bp-card-menu :is([class*="-del-btn"], .is-danger) { color: var(--status-danger); }
 
 @media (hover: hover) and (pointer: fine) {
     html[data-game] .bp-card-wrap :is(.bp-card-btn, .bp-flag, .bp-note .bp-note-add, a.leaflet-popup-close-button):hover { border-color: var(--sp-accent); box-shadow: none; transform: none; }

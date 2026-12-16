@@ -43,10 +43,12 @@
     }
     function check(fb, user) {
         uid = user ? user.uid : null;
+        window.BPOwner = null;
         if (!user) { link.hidden = true; return; }
         isOwner(user).then(function (ok) {
             if (uid !== user.uid) return;   // за время проверки вошёл другой
             link.hidden = !ok;
+            if (ok) window.BPOwner = user;   // правка меток на карте — js/marker-edits.js
             if (ok) count(fb, user);
         });
     }

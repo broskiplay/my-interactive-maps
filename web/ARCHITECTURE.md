@@ -187,7 +187,7 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | `vendor/maplibre/` | Локальная библиотека MapLibre GL |
 | `js/bp-map.js`, `css/bp-map.css` | WebGL-карта, тайлы, метки; совместимый с прежним Leaflet интерфейс; поворот `o.bearing` / `setBearing` (CS2: своя сторона снизу); `BPMap.fetchRetry` — загрузка тайлов и `manifest.json` с повторами при сбоях (необязательные `onProgress`/`onRetry` — для загрузочного экрана) |
 | `js/map-core.js` | Общие операции состояния, найденных меток, облачной записи, видимости, категорий и URL |
-| `js/map-boot.js` | Запуск данных карты для всех игр: `MapBoot.start({map, manifest, files, addTiles, prepare})` — параллельная загрузка с повторами, ошибки, «открыть без подложки»; работает и без экрана |
+| `js/map-boot.js` | Запуск данных карты для всех игр: `MapBoot.start({map, manifest, files, addTiles, prepare})` — параллельная загрузка с повторами, ошибки, «открыть без подложки»; работает и без экрана; накладывает правки автора (`js/marker-edits.js`, §7) |
 | `js/map-loader.js`, `css/map-loader.css` | Загрузочный экран: настоящий взвешенный прогресс, статусы, обрыв связи, закрытие. Про игру не знает; цвет игры — `--c`/`--bg` по `data-game` в CSS |
 | `js/nm-pin.js` | Общий рисунок спрайтов пинов |
 | `js/map-extras.js` | Прогресс по картам/регионам, синхронизация настроек, заметки и флажки, горячие клавиши, история посещений, сообщения об ошибках |
@@ -268,6 +268,15 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   (оба вне public_html). Игры, карты и их адреса сервер берёт из `data/progress-maps.json` (исключения — `$CLOSED`).
   Новая игра: подключить `user-shots.css/js` и `UserShots.init` в её `app.js`; папка на Диске создаётся сама. Окошко о новой функции (`intro` в `user-shots.js`) — один раз: `bp_shots_intro` в браузере и таблица
   `intro` на сервере для вошедших. Нет PHP (GitHub Pages) — кнопки и окошка нет. Описано в `privacy.html#screenshots`.
+  UID замазывается, а водяной знак (`api/lib/watermark.png`) ставится сразу при отправке — `api/lib/shot-image.php`;
+  место UID сервер знает только у Silver Palace (`shot_uid_box`).
+- **Правки меток на карте** — все игры, кроме CS2, только автору: пункты в меню «⋯» окна метки (`js/marker-edits.js`) —
+  название и описание, место, скриншот (прежний снимок стирается, UID и водяной знак — сами), удаление и возврат.
+  Сервер — `api/markers.php` (общее со скриншотами — `api/lib/shots.php`), хранение — таблица `edits` в `shots.sqlite`.
+  Файлы `*-map/data` не меняются: `js/map-boot.js` накладывает правки поверх данных до `prepare`, открытые карты
+  перечитывают их раз в минуту. Правка сильнее файла данных: после переноса её в файл нажать «Вернуть исходные текст и
+  место». Удалённые метки не входят в прогресс (`js/progress-core.js`). Статические страницы категорий и база правок не
+  видят. Нет PHP — карта работает по своим данным.
 - **Эфир Twitch** — `js/twitch-live.js` на всех страницах (`TWITCH_LIVE_SCRIPT` из
   `web/components/shell/topbar.tsx`: главная, карты, служебные страницы, каркас базы и категорий).
   DecAPI `uptime` при открытии и раз в минуту, один запрос за раз, в скрытой вкладке пауза.
@@ -494,6 +503,7 @@ href/src во всех HTML) и `node --check` для `js/*.js` и `*-map/js/*.j
 | Данные/разметка базы | `data/db/`, `scripts/db_pages.py` |
 | Поведение/вид базы | `js/db-*.js`, `css/db.css` |
 | Страница в неверном каркасе | `web/lib/pages.ts`, map/page shell, `web/scripts/assemble.mjs` |
+| Правки меток автором на карте | `js/marker-edits.js`, `api/markers.php`, `api/lib/shots.php` (§7) |
 | Скриншоты игроков к меткам | `api/shots.php`, `js/user-shots.js`, `js/shots-review.js` (§7) |
 | Кабинет | `cabinet/index.html`, `js/cabinet.js`, `css/cabinet.css`, `js/progress-core.js` |
 | Что попадает в `_site` | `PUBLISH` и проверка состава в `web/scripts/assemble.mjs` |

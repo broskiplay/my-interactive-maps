@@ -837,7 +837,8 @@
         // Клик и правая кнопка: сначала метка под курсором, потом карта
         const eventLL = e => C.ll(e.lngLat);
         map.on("click", e => {
-            const m = pins && pins.hit(e.point);
+            // пока выбирают место (pickPlace в js/map-extras.js), метка под курсором не мешает: на густой карте иначе не попасть
+            const m = pins && !container.classList.contains("bp-picking") && pins.hit(e.point);
             if (m) { pins.emit("click", m, e.originalEvent); return; }
             if (popup && popup.opts.closeOnClick !== false) M.closePopup();
             fire("click", { latlng: eventLL(e), containerPoint: { x: e.point.x, y: e.point.y }, originalEvent: e.originalEvent });

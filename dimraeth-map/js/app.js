@@ -130,7 +130,9 @@ function popupHtml(m) {
     }
     if (m.desc) body += `<p class="dr-user-desc">${esc(m.desc)}</p>`;
 
-    const shots = userShots.of(m.id); // своих снимков у карты нет — только принятые скриншоты игроков
+    if (m.renamed) title = esc(m.title); // название исправил автор — оно важнее имени из файлов игры
+
+    const shots = m.img ? [m.img] : userShots.of(m.id); // своих снимков у карты нет — только снимки автора и игроков
     return PopupCard.html({ pfx: "dr", id: m.id, title: m.title || "Без названия", titleHtml: title,
         cat: { name: c.name, color: c.color, icon: `<i class="gr-filter-icon icon-${c.icon}" style="--c:${c.color}"></i>` },
         pic: icon ? `<img class="dr-card-icon" src="${esc(icon)}" alt="">` : "", sub: sub.filter(Boolean).join(" · "),
@@ -798,7 +800,7 @@ document.getElementById("import-progress-input").addEventListener("change", e =>
 function buildBase() {
     return ((state.raw && state.raw.markers) || [])
         .filter(m => isFinite(m.x) && isFinite(m.y))
-        .map(m => ({ id: String(m.id), title: m.t, sub: m.s, cat: m.c, x: m.x, y: m.y, r: m.r || ["b", ""], pk: m.pk, desc: m.d || "", pos: toPos(m.x, m.y) }))
+        .map(m => ({ id: String(m.id), title: m.t, sub: m.s, cat: m.c, x: m.x, y: m.y, r: m.r || ["b", ""], pk: m.pk, desc: m.d || "", img: m.img, renamed: m.renamed, pos: toPos(m.x, m.y) }))
         .filter(m => CAT_BY_KEY[m.cat]);
 }
 

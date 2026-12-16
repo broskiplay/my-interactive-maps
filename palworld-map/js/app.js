@@ -688,6 +688,7 @@ document.getElementById("import-progress-input").addEventListener("change", e =>
 
 // Основные метки карты: тексты уже на русском, английское название лежит в titleEn (для поиска)
 function buildBase() {
+    if (state.raw) expandTexts(state.raw);
     return ((state.raw && state.raw.markers) || [])
         .filter(m => isFinite(m.lat) && isFinite(m.lng) && CAT_BY_KEY[m.cat])
         .map(m => ({ ...m, id: String(m.id), pos: [m.lat, m.lng] }));
@@ -765,7 +766,6 @@ MapBoot.start({
     files: { markers: mapCfg.markersFile, regions: { url: mapCfg.regionsFile, optional: true } },
     addTiles: list => addTiles(new Set(list)),
     prepare({ markers: data, regions }) {
-        expandTexts(data);
         state.raw = data;
         state.regions = regions || {};
         renderRegions();

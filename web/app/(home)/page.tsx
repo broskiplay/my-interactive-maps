@@ -11,7 +11,7 @@ import { LegacyScripts } from "@/components/shell/legacy-scripts";
 import { Rail } from "@/components/shell/rail";
 import { TOPBAR_SCRIPTS, Topbar } from "@/components/shell/topbar";
 
-const SCRIPTS = ["/js/progress-core.js?v=4", "/js/script.js?v=59", "/js/home-lib.js?v=15", "/js/bp-slot.js?v=15", ...TOPBAR_SCRIPTS];
+const SCRIPTS = ["/js/progress-core.js?v=5", "/js/script.js?v=59", "/js/home-lib.js?v=15", "/js/bp-slot.js?v=15", ...TOPBAR_SCRIPTS];
 
 export default function HomePage() {
   return (

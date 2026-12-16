@@ -30,6 +30,21 @@ html[data-game] .bp-card-wrap .us-status { margin: 0; padding: 10px 12px; border
 .us-ok { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; cursor: pointer; }
 .us-ok input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--sp-accent); }
 .us-ok a { color: var(--sp-accent); }
+.us-shot { display: grid; gap: 12px; }
+/* снимок с рамкой UID (js/marker-edits.js) */
+.us-frame { position: relative; width: fit-content; margin: 0 auto; overflow: hidden; border-radius: var(--radius-md); cursor: crosshair; }
+.us-frame img { display: block; max-width: 100%; max-height: 38dvh; }
+.us-frame i { position: absolute; border: 2px solid var(--sp-accent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--sp-base) 70%, transparent); pointer-events: none; }
+.us-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--sp-muted); }
+.us-field :is(input, textarea) {
+    width: 100%; min-height: var(--control-height); padding: 10px 12px; border: 1px solid var(--sp-edge); border-radius: var(--radius-lg);
+    background: var(--sp-btn); color: var(--sp-text); font: 400 16px/1.45 var(--font-ui); resize: vertical;
+}
+.us-field :is(input, textarea):focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 1px; }
+.us-list { display: grid; gap: 8px; max-height: 50dvh; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.us-list li { display: flex; align-items: center; gap: 12px; }
+.us-list span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.us-list .us-btn { flex: none; }
 .us-msg { font-size: 14px; line-height: 1.4; color: var(--sp-muted); }
 .us-msg:empty { display: none; }
 .us-msg.is-bad { color: var(--status-danger); }
@@ -39,6 +54,8 @@ html[data-game] .bp-card-wrap .us-status { margin: 0; padding: 10px 12px; border
     background: var(--sp-btn); color: var(--sp-text); font: 600 14px/1.2 var(--font-ui); cursor: pointer;
 }
 .us-btn.is-main { border-color: transparent; background: var(--sp-accent); color: var(--sp-base); }
+.us-btn.is-danger { border-color: var(--status-danger); background: none; color: var(--status-danger); }
+.us-form > .us-btn { flex: none; }
 .us-btn:disabled { opacity: .45; cursor: default; }
 .us-btn:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 2px; }
 .us-intro { width: min(420px, calc(100vw - 24px)); }
