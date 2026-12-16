@@ -288,20 +288,12 @@ function buildPinSprite(cat, found) {
 const TAG_NAMES = { hos: "DLC «Каменные сердца»", bw: "DLC «Кровь и вино»" };
 function popupHtml(m) {
     const c = CAT_BY_KEY[m.cat];
-    const done = state.found.has(String(m.id));
-    const tags = (m.tags || []).map(t => `<span class="w3-tag">${escapeHtml(TAG_NAMES[t] || t)}</span>`).join("");
-    const en = m.titleEn && m.titleEn !== m.title ? `<span class="w3-popup-en" title="Название в оригинале">${escapeHtml(m.titleEn)}</span>` : "<span></span>";
-    return `<div class="w3-popup">
-        <div class="w3-popup-cat" style="color:${c.color}"><span class="w3-popup-icon" style="background:${c.color}">${iconSvg(c.icon, c.ink)}</span>${c.name}</div>
-        <h3>${escapeHtml(m.title || "Без названия")}</h3>
-        <div class="w3-popup-meta">${en}<button type="button" class="w3-link-btn" data-copy="${m.id}" title="Скопировать ссылку на эту метку">Ссылка</button></div>
-        ${tags ? `<div class="w3-tags">${tags}</div>` : ""}
-        ${m.img ? `<img class="w3-popup-img" loading="lazy" referrerpolicy="no-referrer" src="${escapeHtml(popupImgUrl(m.img))}" data-full="${escapeHtml(popupImgUrl(m.img))}" alt="" title="Открыть изображение" onerror="this.remove()">` : ""}
-        ${m.desc ? `<div class="w3-desc">${renderDesc(m.desc)}</div>` : ""}
-        ${m.user ? `<button type="button" class="w3-del-btn" data-id="${m.id}">Удалить свою метку</button>` : ""}
-        ${marks.html(m.id)}
-        <button type="button" class="w3-done-btn${done ? " is-done" : ""}" data-id="${m.id}">${done ? "✓ Найдено — отменить" : "Отметить найденным"}</button>
-    </div>`;
+    return PopupCard.html({ pfx: "w3", id: m.id, title: m.title || "Без названия",
+        cat: { name: c.name, color: c.color, icon: iconSvg(c.icon, c.ink) },
+        shots: [].concat(m.img || []).map(popupImgUrl), text: m.desc ? renderDesc(m.desc) : "",
+        sub: m.titleEn && m.titleEn !== m.title ? `В оригинале: ${m.titleEn}` : "",
+        tags: (m.tags || []).map(t => `<span class="w3-tag">${escapeHtml(TAG_NAMES[t] || t)}</span>`).join(""),
+        marks: marks.html(m.id), done: state.found.has(String(m.id)), own: m.user });
 }
 
 function toast(text) {
@@ -340,8 +332,10 @@ function toggleFound(id) {
 // Показываются метки видимых категорий, кроме скрытых фильтрами «Скрыть отмеченные» / «Мои отметки»
 const shownMarkers = () => state.markers.filter(m => !catHidden(m.cat) && !markerHidden(m));
 const pinAnchor = m => () => [0, (geom(m.cat) === PIN ? -36 : -14) * pinScale(state.map.getZoom())];
+// кольцо вокруг открытой метки: центр значка и радиус
+const pinFocus = m => () => { const g = geom(m.cat), k = pinScale(state.map.getZoom()); return { dy: (g.cy - g.ay) * k, r: g.r * k + 6 }; };
 // Окно метки — над остриём; markerStack добавляет полоску «‹ 1 из 3 ›», если метки стоят друг в друге
-const openMarkerPopup = m => state.map.openPopup({ latlng: m.pos, content: () => markerStack.html(m), className: "w3-popup-wrap", source: m, anchor: pinAnchor(m) });
+const openMarkerPopup = m => state.map.openPopup({ latlng: m.pos, content: () => markerStack.html(m), className: "w3-popup-wrap bp-card-wrap", source: m, anchor: pinAnchor(m), focus: pinFocus(m) });
 
 function initPins() {
     state.pins = state.map.addPins({
@@ -417,7 +411,7 @@ function focusMarker(id, { fly = true } = {}) {
     if (state.hidden.has(m.cat)) { state.hidden.delete(m.cat); renderFilters(); applyVisibility(); }
     const open = () => {
         if (state.pins && state.pins.has(m)) openMarkerPopup(m);
-        else state.map.openPopup({ latlng: m.pos, content: popupHtml(m), className: "w3-popup-wrap", offset: [0, -4] });
+        else state.map.openPopup({ latlng: m.pos, content: popupHtml(m), className: "w3-popup-wrap bp-card-wrap", offset: [0, -4] });
     };
     const zoom = Math.max(state.map.getZoom(), mapCfg.focusZoom);
     if (!fly) { state.map.setView(m.pos, zoom, { animate: false }); open(); return true; }
@@ -727,6 +721,7 @@ MapBoot.start({
         applyUrlCategory(); // ?cat=<категория>
         // Ссылка на метку: /<игра>/<карта>/?marker=<id>
         const wanted = new URLSearchParams(location.search).get("marker");
+        if (wanted) collapseOverMap(); // на смартфоне меню закрыло бы метку
         if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
     },
 });

@@ -225,7 +225,7 @@
         const flagsHtml = id => {
             const cur = flags.get(id);
             return `<div class="bp-flags" data-mark-id="${esc(id)}">` + Object.keys(FLAGS).map(f =>
-                `<button type="button" class="bp-flag${cur === f ? " is-on" : ""}" data-flag="${f}" aria-pressed="${cur === f}" style="--flag:${FLAGS[f].color}"><span aria-hidden="true">${FLAGS[f].glyph}</span>${FLAGS[f].name}</button>`).join("") + `</div>`;
+                `<button type="button" class="bp-flag${cur === f ? " is-on" : ""}" data-flag="${f}" title="${FLAGS[f].name}" aria-pressed="${cur === f}" style="--flag:${FLAGS[f].color}"><span aria-hidden="true">${FLAGS[f].glyph}</span>${FLAGS[f].name}</button>`).join("") + `</div>`;
         };
         const noteHtml = id => {
             const t = notes.get(id);

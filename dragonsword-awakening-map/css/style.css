@@ -227,6 +227,8 @@ html[data-game] .ds-popup-icon[class] > .ds-glyph[class] { width: 22px; height: 
 .ds-tip.leaflet-tooltip-top:before { border-top-color: rgba(232, 182, 76, .6); }
 
 .ds-popup-wrap .leaflet-popup-content { margin: 14px 16px; font-family: var(--font-body); }
+/* шрифты окна метки — css/popup-card.css */
+.bp-card-wrap { --pc-title: var(--font-display); --pc-text: var(--font-body); }
 .ds-popup { --c: var(--gold); position: relative; min-width: 230px; }
 /* сверху окна — мазок кисти в цвет категории */
 .ds-popup-cat { display: flex; align-items: center; gap: 7px; font: 400 13px var(--font-display); text-transform: uppercase; letter-spacing: .14em; }

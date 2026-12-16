@@ -239,26 +239,17 @@ function buildPinSprite(cat, found, glyph) {
 
 
 
-const popupImgHtml = src => `<img class="cp-popup-img" loading="lazy" src="${escapeHtml(popupImgUrl(src))}" alt="" title="Открыть изображение" onerror="this.remove()">`;
-
+// Окно метки — общая карточка «фото-шапка» (../js/popup-card.js)
 function popupHtml(m) {
     const c = CAT_BY_KEY[m.cat];
-    const done = state.found.has(String(m.id));
-    const tags = "";
-    const en = m.region ? `<span class="cp-popup-en" title="Район">${escapeHtml(m.region)}</span>` : "<span></span>";
-    return `<div class="cp-popup">
-        <div class="cp-popup-cat" style="color:color-mix(in srgb, ${c.color} 50%, #fff)"><span class="cp-popup-icon" style="background:${c.color}">${iconSvg(m.glyph || c.icon)}</span>${c.name}</div>
-        <h3>${escapeHtml(m.title || "Без названия")}</h3>
-        <div class="cp-popup-meta">${en}<button type="button" class="cp-link-btn" data-copy="${m.id}" title="Скопировать ссылку на эту метку">Ссылка</button></div>
-        ${tags ? `<div class="cp-tags">${tags}</div>` : ""}
-        ${m.imgs ? `<div class="slv-shots">${m.imgs.map(popupImgHtml).join("")}</div>` : m.img ? popupImgHtml(m.img) : ""}
-        ${m.desc ? `<div class="cp-desc">${renderDesc(m.desc)}</div>` : ""}
-        ${m.loot && m.loot.length ? `<ul class="slv-loot">${m.loot.map(i => `<li>${iconSvg(i.i)}<span>${escapeHtml(i.n)}</span><b>${i.q > 1 ? "×" + i.q.toLocaleString("ru") : ""}</b></li>`).join("")}</ul>` : ""}
-        ${c.about && !m.user ? `<div class="cp-about">${escapeHtml(c.about)}</div>` : ""}
-        ${m.user ? `<button type="button" class="cp-del-btn" data-id="${m.id}">Удалить свою метку</button>` : ""}
-        ${marks.html(m.id)}
-        <button type="button" class="cp-done-btn${done ? " is-done" : ""}" data-id="${m.id}">${done ? "✓ Найдено — отменить" : "Отметить найденным"}</button>
-    </div>`;
+    const loot = m.loot && m.loot.length ? `<ul class="slv-loot">${m.loot.map(i => `<li>${iconSvg(i.i)}<span>${escapeHtml(i.n)}</span><b>${i.q > 1 ? "×" + i.q.toLocaleString("ru") : ""}</b></li>`).join("")}</ul>` : "";
+    return PopupCard.html({
+        pfx: "cp", id: m.id, title: m.title || "Без названия", sub: m.region ? `Район: ${m.region}` : "",
+        cat: { name: c.name, color: c.color, icon: iconSvg(m.glyph || c.icon) },
+        shots: (m.imgs || (m.img ? [m.img] : [])).map(popupImgUrl),
+        text: m.desc ? renderDesc(m.desc) : "", extra: loot + (c.about && !m.user ? `<div class="bp-card-note">${escapeHtml(c.about)}</div>` : ""),
+        marks: marks.html(m.id), done: state.found.has(String(m.id)), own: m.user
+    });
 }
 
 function toast(text) {
@@ -297,8 +288,10 @@ function toggleFound(id) {
 // Показываются метки видимых категорий, кроме скрытых фильтрами «Скрыть отмеченные» / «Мои отметки»
 const shownMarkers = () => state.markers.filter(m => !catHidden(m.cat) && !markerHidden(m));
 const pinAnchor = m => () => [0, (geom(m.cat) === PIN ? -36 : -14) * pinScale(state.map.getZoom())];
+// Кольцо вокруг открытой метки: по «головке» капельки или по точке
+const pinFocus = m => () => { const g = geom(m.cat), k = pinScale(state.map.getZoom()); return { dy: (g.cy - g.ay) * k, r: g.r * k + 6 }; };
 // Окно метки — над остриём; markerStack добавляет полоску «‹ 1 из 3 ›», если метки стоят друг в друге
-const openMarkerPopup = m => state.map.openPopup({ latlng: m.pos, content: () => markerStack.html(m), className: "cp-popup-wrap", source: m, anchor: pinAnchor(m) });
+const openMarkerPopup = m => state.map.openPopup({ latlng: m.pos, content: () => markerStack.html(m), className: "cp-popup-wrap bp-card-wrap", source: m, anchor: pinAnchor(m), focus: pinFocus(m) });
 
 function initPins() {
     state.pins = state.map.addPins({
@@ -375,7 +368,7 @@ function focusMarker(id, { fly = true } = {}) {
     if (state.hidden.has(m.cat)) { state.hidden.delete(m.cat); renderFilters(); applyVisibility(); }
     const open = () => {
         if (state.pins && state.pins.has(m)) openMarkerPopup(m);
-        else state.map.openPopup({ latlng: m.pos, content: popupHtml(m), className: "cp-popup-wrap", offset: [0, -4] });
+        else state.map.openPopup({ latlng: m.pos, content: popupHtml(m), className: "cp-popup-wrap bp-card-wrap", offset: [0, -4] });
     };
     const zoom = Math.max(state.map.getZoom(), mapCfg.focusZoom);
     if (!fly) { state.map.setView(m.pos, zoom, { animate: false }); open(); return true; }
@@ -742,6 +735,7 @@ MapBoot.start({
         applyUrlCategory(); // ?cat=<категория>
         // Ссылка на метку: /<игра>/<карта>/?marker=<id>
         const wanted = new URLSearchParams(location.search).get("marker");
+        if (wanted) collapseOverMap(); // на смартфоне меню закрыло бы метку
         if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
     },
 });

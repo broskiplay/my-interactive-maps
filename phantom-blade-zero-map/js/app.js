@@ -299,21 +299,12 @@ function buildPinSprite(cat, found) {
 
 function popupHtml(m) {
     const c = CAT_BY_KEY[m.cat];
-    const done = state.found.has(String(m.id));
-    const tags = "";
-    const en = `<span class="pb-popup-en">${escapeHtml(mapCfg.name)}</span>`;
-    return `<div class="pb-popup" style="--c:${c.color}">
-        <div class="pb-popup-cat" style="color:${c.color}"><span class="pb-popup-icon" style="background:${c.color}">${iconSvg(c.icon, c.ink)}</span>${c.name}</div>
-        <h3>${escapeHtml(m.title || "Без названия")}</h3>
-        <div class="pb-popup-meta">${en}<button type="button" class="pb-link-btn" data-copy="${m.id}" title="Скопировать ссылку на эту метку">Ссылка</button></div>
-        ${tags ? `<div class="pb-tags">${tags}</div>` : ""}
-        ${[].concat(m.img || []).map(p => `<img class="pb-popup-img" loading="lazy" referrerpolicy="no-referrer" src="${escapeHtml(popupImgUrl(p))}" data-full="${escapeHtml(popupImgUrl(p))}" alt="" title="Открыть изображение" onerror="this.remove()">`).join("")}
-        ${m.desc ? `<div class="pb-desc">${renderDesc(m.desc)}</div>` : ""}
-        ${c.about && !m.user ? `<div class="pb-about">${escapeHtml(c.about)}</div>` : ""}
-        ${m.user ? `<button type="button" class="pb-del-btn" data-id="${m.id}">Удалить свою метку</button>` : ""}
-        ${marks.html(m.id)}
-        <button type="button" class="pb-done-btn${done ? " is-done" : ""}" data-id="${m.id}">${done ? "✓ Найдено — отменить" : "Отметить найденным"}</button>
-    </div>`;
+    return PopupCard.html({ pfx: "pb", id: m.id, title: m.title || "Без названия",
+        cat: { name: c.name, color: c.color, icon: iconSvg(c.icon, c.ink) },
+        shots: [].concat(m.img || []).map(popupImgUrl), text: m.desc ? renderDesc(m.desc) : "",
+        sub: mapCfg.name,
+        extra: c.about && !m.user ? `<div class="bp-card-note">${escapeHtml(c.about)}</div>` : "",
+        marks: marks.html(m.id), done: state.found.has(String(m.id)), own: m.user });
 }
 
 function toast(text) {
@@ -352,8 +343,10 @@ function toggleFound(id) {
 // Показываются метки видимых категорий, кроме скрытых фильтрами «Скрыть отмеченные» / «Мои отметки»
 const shownMarkers = () => state.markers.filter(m => !catHidden(m.cat) && !markerHidden(m));
 const pinAnchor = m => () => [0, (geom(m.cat) === PIN ? -36 : -14) * pinScale(state.map.getZoom())];
+// кольцо вокруг открытой метки: центр значка и радиус
+const pinFocus = m => () => { const g = geom(m.cat), k = pinScale(state.map.getZoom()); return { dy: (g.cy - g.ay) * k, r: g.r * k + 6 }; };
 // Окно метки — над остриём; markerStack добавляет полоску «‹ 1 из 3 ›», если метки стоят друг в друге
-const openMarkerPopup = m => state.map.openPopup({ latlng: m.pos, content: () => markerStack.html(m), className: "pb-popup-wrap", source: m, anchor: pinAnchor(m) });
+const openMarkerPopup = m => state.map.openPopup({ latlng: m.pos, content: () => markerStack.html(m), className: "pb-popup-wrap bp-card-wrap", source: m, anchor: pinAnchor(m), focus: pinFocus(m) });
 
 function initPins() {
     state.pins = state.map.addPins({
@@ -429,7 +422,7 @@ function focusMarker(id, { fly = true } = {}) {
     if (state.hidden.has(m.cat)) { state.hidden.delete(m.cat); renderFilters(); applyVisibility(); }
     const open = () => {
         if (state.pins && state.pins.has(m)) openMarkerPopup(m);
-        else state.map.openPopup({ latlng: m.pos, content: popupHtml(m), className: "pb-popup-wrap", offset: [0, -4] });
+        else state.map.openPopup({ latlng: m.pos, content: popupHtml(m), className: "pb-popup-wrap bp-card-wrap", offset: [0, -4] });
     };
     const zoom = Math.max(state.map.getZoom(), mapCfg.focusZoom);
     if (!fly) { state.map.setView(m.pos, zoom, { animate: false }); open(); return true; }
@@ -766,6 +759,7 @@ MapBoot.start({
         applyUrlCategory(); // ?cat=<категория>
         // Ссылка на метку: /<игра>/<карта>/?marker=<id>
         const wanted = new URLSearchParams(location.search).get("marker");
+        if (wanted) collapseOverMap(); // на смартфоне меню закрыло бы метку
         if (wanted && !focusMarker(wanted, { fly: false })) toast("Метка по ссылке не найдена");
     },
 });

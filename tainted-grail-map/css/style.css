@@ -220,6 +220,8 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .leaflet-bar a.leaflet-disabled { background: var(--panel); color: var(--text-muted); opacity: .5; cursor: default; }
 .leaflet-bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 .filter-name { display: inline-flex; align-items: center; gap: 8px; }
+/* шрифты окна метки — css/popup-card.css */
+.bp-card-wrap { --pc-title: var(--font-display); --pc-text: var(--font-body); }
 .tg-filter-icon { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px; color: #fff; }
 /* игровой значок категории из атласа images/cat-icons.webp; кольцо — цвет категории */
 .tg-filter-icon.tg-gi { background-repeat: no-repeat; background-color: #060606; box-shadow: 0 0 0 2px var(--c); }

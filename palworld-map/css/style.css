@@ -280,6 +280,8 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .filters-note { margin: 4px 0 0; color: var(--text-muted); font-size: 11px; line-height: 1.4; }
 
 /* Попап: списки и таблицы из описаний */
+/* шрифты окна метки — css/popup-card.css */
+.bp-card-wrap { --pc-title: var(--font-display); --pc-text: var(--font-body); }
 .pw-popup { min-width: 220px; }
 .pw-popup .pw-desc { max-height: 240px; overflow-y: auto; margin: 0 0 10px; padding-right: 4px; font-size: 13px; line-height: 1.45; }
 .pw-popup .pw-desc::-webkit-scrollbar { width: 6px; }

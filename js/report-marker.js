@@ -36,6 +36,7 @@
         var title = popup.querySelector("h3");
         if (!doneBtn || !title) return;
 
+        var place = popup.querySelector(".bp-card-menu") || popup; // окно «фото-шапка» (js/popup-card.js) — в меню «⋯»
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "bp-report";
@@ -54,8 +55,8 @@
             move.title = "Показать на карте, где метка находится на самом деле";
             row.appendChild(btn);
             row.appendChild(move);
-            popup.appendChild(row);
-        } else popup.appendChild(btn);
+            place.appendChild(row);
+        } else place.appendChild(btn);
         if (window.MapExtras && window.MapExtras.fitPopup) window.MapExtras.fitPopup(); // попап стал выше — вписать в карту
     }
 

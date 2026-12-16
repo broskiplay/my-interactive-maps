@@ -256,6 +256,8 @@ html[data-game] .g6-popup-icon[class] > .g6-glyph[class] { width: 20px; height: 
 .leaflet-bar a.leaflet-disabled { background: #3a2140; color: #a8659b; opacity: .6; cursor: default; }
 
 .g6-popup-wrap .leaflet-popup-content { margin: 14px 16px; font-family: var(--font-body); }
+/* шрифты окна метки — css/popup-card.css */
+.bp-card-wrap { --pc-title: var(--font-latin); --pc-text: var(--font-body); }
 .g6-popup { min-width: 230px; }
 .g6-popup-cat { display: flex; align-items: center; gap: 6px; font: 700 12px var(--font-display); text-transform: uppercase; letter-spacing: .14em; }
 .g6-popup-icon { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(235, 230, 215, .85); box-shadow: 0 0 0 1px rgba(0, 0, 0, .8); }

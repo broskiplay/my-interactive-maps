@@ -223,6 +223,8 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .pb-tip.leaflet-tooltip-top:before { border-top-color: rgba(200, 53, 43, .6); }
 
 .pb-popup-wrap .leaflet-popup-content { margin: 14px 16px; font-family: var(--font-body); }
+/* шрифты окна метки — css/popup-card.css */
+.bp-card-wrap { --pc-title: var(--font-display); --pc-text: var(--font-body); }
 .pb-popup { --c: var(--gold); position: relative; min-width: 230px; }
 /* сверху окна — мазок кисти в цвет категории */
 .pb-popup-cat { display: flex; align-items: center; gap: 7px; font: 400 13px var(--font-display); text-transform: uppercase; letter-spacing: .14em; }

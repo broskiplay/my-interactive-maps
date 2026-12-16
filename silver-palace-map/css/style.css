@@ -270,6 +270,8 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .cp-popup-wrap .leaflet-popup-content { margin: 14px 16px; font-family: var(--font-body); }
 .cp-popup-wrap a.leaflet-popup-close-button { color: var(--ink-soft); }
 .cp-popup-wrap a.leaflet-popup-close-button:hover { color: var(--blood-light); }
+/* шрифты окна метки — css/popup-card.css */
+.bp-card-wrap { --pc-title: "Forum", Georgia, serif; --pc-text: var(--font-body); }
 .cp-popup { min-width: 230px; }
 .cp-popup-cat { display: flex; align-items: center; gap: 6px; font: 700 12px var(--font-display); text-transform: uppercase; letter-spacing: .14em; }
 .cp-popup-icon { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(235, 230, 215, .85); box-shadow: 0 0 0 1px rgba(0, 0, 0, .8); }
@@ -282,9 +284,6 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .cp-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
 .cp-tag { padding: 1px 8px; border: 1px solid var(--blood); border-radius: 2px; background: rgba(40, 56, 140, .22); color: #f0b8b0; font: 700 11.5px var(--font-body); letter-spacing: .04em; }
 .cp-popup-img { display: block; width: 100%; height: 150px; object-fit: cover; background: rgba(0, 0, 0, .4); border-radius: 2px; margin: 0 0 8px; border: 1px solid var(--steel); cursor: zoom-in; box-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
-/* Несколько снимков у одной метки — в ряд */
-.slv-shots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0 0 8px; }
-.slv-shots .cp-popup-img { height: 110px; margin: 0; }
 .cp-desc { max-height: 250px; overflow-y: auto; margin: 0 0 10px; padding-right: 5px; font-size: 15.5px; line-height: 1.38; color: var(--ink); }
 .cp-desc::-webkit-scrollbar { width: 6px; }
 .cp-desc::-webkit-scrollbar-thumb { background: #48527c; border-radius: 3px; }

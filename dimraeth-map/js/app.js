@@ -130,17 +130,11 @@ function popupHtml(m) {
     }
     if (m.desc) body += `<p class="dr-user-desc">${esc(m.desc)}</p>`;
 
-    const head = `<div class="dr-card-h">${icon
-        ? `<img class="dr-card-icon" src="${esc(icon)}" alt="">`
-        : `<i class="dr-card-sw gr-filter-icon icon-${c.icon}" style="--c:${c.color}"></i>`}` +
-        `<div class="dr-card-t"><div class="dr-popup-cat" style="color:${c.color}">${c.name}</div><h3>${title}</h3>` +
-        `${sub.filter(Boolean).length ? `<div class="dr-popup-meta">${sub.filter(Boolean).map(esc).join(" · ")}</div>` : ""}</div></div>`;
-
-    const actions = m.user ? `<button type="button" class="dr-del-btn" data-id="${esc(m.id)}">Удалить свою метку</button>` : "";
-    return `<div class="dr-popup">${head}${body ? `<div class="dr-body">${body}</div>` : ""}` +
-        `<div class="dr-foot">${foot.join("")}<button type="button" class="dr-link-btn" data-copy="${esc(m.id)}">Скопировать ссылку</button></div>${actions}` +
-        marks.html(m.id) +
-        `<button type="button" class="dr-done-btn${done ? " is-done" : ""}" data-id="${esc(m.id)}">${done ? "✓ Найдено — отменить" : "Отметить найденным"}</button></div>`;
+    return PopupCard.html({ pfx: "dr", id: m.id, title: m.title || "Без названия", titleHtml: title,
+        cat: { name: c.name, color: c.color, icon: `<i class="gr-filter-icon icon-${c.icon}" style="--c:${c.color}"></i>` },
+        pic: icon ? `<img class="dr-card-icon" src="${esc(icon)}" alt="">` : "", sub: sub.filter(Boolean).join(" · "),
+        extra: body ? `<div class="dr-body">${body}</div>` : "", links: foot.join(""),
+        marks: marks.html(m.id), done, own: m.user });
 }
 
 function toast(text) {
@@ -354,8 +348,10 @@ function applyVisibility() {
 
 // ---------- Метки на карте (../js/bp-map.js: символы WebGL) ----------
 const pinAnchor = () => [0, -36];
+// кольцо вокруг открытой метки: центр значка и радиус
+const pinFocus = m => () => { const g = geom(m.cat); return { dy: g.cy - g.ay, r: g.r + 6 }; };
 // Окно метки — над остриём; markerStack добавляет полоску «‹ 1 из 3 ›», если метки стоят друг в друге
-const openMarkerPopup = m => state.map.openPopup({ latlng: m.pos, content: () => markerStack.html(m), className: "dr-popup-wrap", source: m, anchor: pinAnchor });
+const openMarkerPopup = m => state.map.openPopup({ latlng: m.pos, content: () => markerStack.html(m), className: "dr-popup-wrap bp-card-wrap", source: m, anchor: pinAnchor, focus: pinFocus(m) });
 
 function initPins() {
     state.pins = state.map.addPins({
@@ -525,7 +521,7 @@ function focusMarker(id, { fly = true } = {}) {
     refreshVisibility();
     const open = () => {
         if (state.pins && state.pins.has(m)) openMarkerPopup(m);
-        else state.map.openPopup({ latlng: m.pos, content: popupHtml(m), className: "dr-popup-wrap", offset: [0, -4] });
+        else state.map.openPopup({ latlng: m.pos, content: popupHtml(m), className: "dr-popup-wrap bp-card-wrap", offset: [0, -4] });
     };
     const zoom = Math.max(state.map.getZoom(), -0.5);
     if (!fly) { state.map.setView(m.pos, zoom, { animate: false }); open(); return true; }
@@ -876,6 +872,7 @@ MapBoot.start({
         applyUrlCategory(); // ?cat=<категория>
         // Ссылка на метку: ?marker=<id>
         const wanted = new URLSearchParams(location.search).get("marker");
+        if (wanted) collapseOverMap(); // на смартфоне меню закрыло бы метку
         if (wanted && !focusMarker(state.markers.find(m => String(m.id).replace("#", "-") === wanted)?.id ?? wanted, { fly: false })) toast("Метка по ссылке не найдена");
     },
 });

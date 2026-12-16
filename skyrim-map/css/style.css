@@ -252,6 +252,8 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .sk-popup-wrap .leaflet-popup-content { margin: 12px 14px; font-family: var(--font-body); }
 .sk-popup-wrap a.leaflet-popup-close-button { color: var(--ink-soft); }
 .sk-popup-wrap a.leaflet-popup-close-button:hover { color: var(--seal); }
+/* шрифты окна метки — css/popup-card.css */
+.bp-card-wrap { --pc-title: var(--font-display); --pc-text: var(--font-body); }
 .sk-popup { min-width: 230px; }
 .sk-popup-cat { display: flex; align-items: center; gap: 6px; font: 700 12px var(--font-display); text-transform: uppercase; letter-spacing: .12em; }
 .sk-popup-icon { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255, 244, 214, .85); box-shadow: 0 0 0 1px rgba(30, 28, 22, .55); }
@@ -276,7 +278,7 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .sk-desc ul { margin: 2px 0 6px; padding-left: 18px; }
 .sk-desc ul ul { margin: 0; }
 .sk-desc li { margin: 1px 0; }
-.sk-desc i { color: var(--seal-dark); }
+.sk-desc i { color: var(--sp-muted); }
 .sk-desc a.sk-link { color: var(--seal); font-weight: 600; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px; }
 .sk-desc a.sk-link:hover { color: var(--seal-dark); text-decoration-style: solid; }
 .sk-desc table { width: 100%; margin: 4px 0 8px; border-collapse: collapse; font-size: 14px; }

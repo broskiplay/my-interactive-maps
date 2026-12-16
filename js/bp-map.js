@@ -76,6 +76,9 @@
     const BELOW_TOP = 18;
     const SIDE_GAP = 22; // отступ окна сбоку от метки
     const POPUP_W = 400;
+    const CARD_W = 380;  // ширина окна-карточки (css/popup-card.css) на ПК
+    const DOCK_RIGHT = 64; // телефон на боку: справа от окна-карточки остаётся кнопка «во весь экран»
+    const DOCK_PIN = 72; // сколько места над окном-карточкой остаётся метке на смартфоне
     const popupWidth = mapW => Math.max(240, Math.min(POPUP_W, mapW - 40));
 
     // Пустой тайл там, где картинки нет (список существующих — в manifest.json карты): без лишних 404 в консоли
@@ -401,7 +404,7 @@
             if (tip) tip.place();
         };
         map.on("move", sync);
-        map.on("resize", () => { sync(); if (popup) popup.relayout(); });
+        map.on("resize", () => { sync(); if (popup) popup.resized(); });
 
         // ----- Кнопки зума (разметка как у L.Control.Zoom) -----
         const corner = el("div", "leaflet-top leaflet-left", container);
@@ -433,11 +436,14 @@
         // ----- Окно метки -----
         let popup = null;
         // opts: { latlng, content: строка | () => строка, className, anchor: () => [x, y], offset: [x, y] (по умолчанию [0, 7]),
-        //         closeOnClick (true), source — метка-владелец (окно закрывается, когда она пропадает с карты) }
+        //         closeOnClick (true), focus: () => ({ dy, r }) — кольцо вокруг открытой метки (центр по вертикали и радиус),
+        //         source — метка-владелец (окно закрывается, когда она пропадает с карты) }
         function Popup(opts) {
             this.opts = opts;
             this._latlng = LL(opts.latlng);
             this.options = { className: opts.className || "", maxHeight: opts.maxHeight };
+            this.card = /\bbp-card-wrap\b/.test(opts.className || ""); // «фото-шапка» (js/popup-card.js): своя ширина, на смартфоне — внизу экрана
+            if (opts.focus) this._ring = el("div", "bp-pop-ring");
             const c = this._container = el("div", "leaflet-popup " + (opts.className || ""));
             const wrap = this._wrapper = el("div", "leaflet-popup-content-wrapper", c);
             this._contentNode = el("div", "leaflet-popup-content", wrap);
@@ -469,14 +475,19 @@
         Popup.prototype = {
             // Где окно относительно метки: "above" — над ней (обычно), "below" — под ней (смартфон или сверху не хватает места),
             // "right"/"left" — сбоку во всю высоту карты (целиком не помещается ни сверху, ни снизу)
-            mode() { return belowOn() ? "below" : (this.side || "above"); },
+            // "dock" — окно-карточка на смартфоне: прижато к низу карты (или к верху, если метка у нижнего края карты), на боку — справа
+            mode() { return this.docked() ? "dock" : this.under() ? "below" : (this.side || "above"); },
+            docked() { return this.card && belowOn(); },
+            // телефон на боку: карта низкая и широкая — окно справа во всю высоту, метка слева от него
+            dockSide() { return this.docked() && M.getSize().x > 640; },
+            under() { return belowOn() && !this.card; },
             below() { return this.mode() === "below"; },
             beside() { const m = this.mode(); return m === "right" || m === "left"; },
             // Сторона выбирается до показа окна, с учётом того, насколько карту ещё можно сдвинуть до её края — окно не прыгает
             choose() {
                 this.side = null; this.customMax = undefined;
                 this.layout();
-                if (belowOn() || !this._map) return;
+                if (this.docked() || this.under() || !this._map) return;
                 const p = map.project(lngLat(this._latlng)), size = M.getSize(), room = panRoom(), a = this.anchor(), c = this._container;
                 const chrome = c.offsetHeight - this._contentNode.offsetHeight + (parseInt(getComputedStyle(c).marginBottom, 10) || 0);
                 const need = this.natH + chrome;
@@ -512,8 +523,9 @@
                 const s = this._contentNode.style, size = M.getSize();
                 let minW = 50, maxW = this.opts.maxWidth || 300, maxH = this.opts.maxHeight;
                 if (this.wide()) {
-                    minW = maxW = popupWidth(size.x);
-                    const cap = this.beside() ? Math.max(200, size.y - topInset() - 8 - 44)
+                    minW = maxW = !this.card ? popupWidth(size.x) : this.docked() && !this.dockSide() ? size.x - 23 : Math.min(CARD_W, size.x - 40);
+                    const cap = this.docked() ? Math.max(200, size.y - 8 - (this.dockSide() ? 10 : Math.max(8, topInset()) + DOCK_PIN))
+                        : this.beside() ? Math.max(200, size.y - topInset() - 8 - 44)
                         // телефон (как у MapGenie): окно целиком между шапкой и низом экрана — метка над ним, текст прокручивается, кнопки внизу
                         : this.below() ? Math.max(160, size.y - this.belowTop() - 8 - this.chromeH())
                         : Math.max(280, Math.min(620, size.y - 100 - topInset()));
@@ -537,6 +549,11 @@
             box(raw) {
                 const p = map.project(lngLat(this._latlng)), c = this._container, a = this.anchor(), m = this.mode();
                 const mb = parseInt(getComputedStyle(c).marginBottom, 10) || 0, h = c.offsetHeight + mb;
+                if (m === "dock") {
+                    const size = M.getSize(), t = Math.max(8, topInset());
+                    if (this.dockSide()) return { left: size.x - DOCK_RIGHT - c.offsetWidth, top: Math.max(8, size.y - 8 - h), w: this.width, h };
+                    return { left: 10, top: this.dockTop ? t : size.y - 8 - h, w: this.width, h };
+                }
                 if (m === "right" || m === "left") {
                     const size = M.getSize(), t = Math.max(8, topInset());
                     const top = Math.round(Math.max(t, Math.min(p.y - h / 2, size.y - 8 - h)));
@@ -551,7 +568,13 @@
             },
             place() {
                 if (!this._map) return;
-                const c = this._container, m = this.mode(), b = this.box();
+                const c = this._container, m = this.mode();
+                c.classList.toggle("bp-dock", m === "dock");
+                const b = this.box();
+                if (this._ring) {
+                    const p = map.project(lngLat(this._latlng)), f = this.opts.focus(), s = this._ring.style;
+                    s.left = p.x - f.r + "px"; s.top = p.y + f.dy - f.r + "px"; s.width = s.height = 2 * f.r + "px";
+                }
                 c.classList.toggle("bp-below", m === "below");
                 c.classList.toggle("bp-side", m === "right" || m === "left");
                 c.classList.toggle("bp-side-left", m === "left");
@@ -562,8 +585,21 @@
                 } else { c.style.bottom = "auto"; c.style.top = b.top + "px"; }
             },
             relayout() { if (this._map) { this.layout(); this.place(); } },
+            // Размер карты изменился (поворот телефона, меню свернули): окну-карточке место выбираем заново
+            resized() {
+                this.relayout();
+                if (!this.card) return;
+                // меню сворачивается плавно, а двигать карту внутри её же события resize нельзя — ждём, пока размер устоится
+                clearTimeout(this._rs);
+                this._rs = setTimeout(() => {
+                    if (!this._map) return;
+                    this.choose(); this.place(); this.pan();
+                    this.fitUntil = Date.now() + 1500; this.fit();
+                }, 150);
+            },
             pan() {
                 if (!this._map || this.opts.autoPan === false) return;
+                if (this.docked()) { this.panDock(); return; }
                 const b = this.box(true), size = M.getSize(), pad = this.opts.autoPanPadding || (this.wide() ? [this.padX, 30] : [5, 5]);
                 const padTop = this.below() ? this.belowTop() : Math.max(pad[1], topInset()); // окно (и метка над ним) не уходит под капсулу шапки
                 let dx = 0, dy = 0;
@@ -575,6 +611,24 @@
                 }
                 if (dx || dy) map.panBy([dx, dy], { duration: 250 });
             },
+            // Окно внизу экрана: сдвигаем карту, только если метка под ним, под шапкой или у самого края
+            panDock() {
+                const p = map.project(lngLat(this._latlng)), size = M.getSize(), room = panRoom();
+                const top = Math.max(8, topInset()), h = this._container.offsetHeight;
+                if (this.dockSide()) {
+                    this.place();
+                    const free = size.x - DOCK_RIGHT - this._container.offsetWidth, ok = p.x > 90 && p.x < free - 36 && p.y > top + 56 && p.y < size.y - 16;
+                    if (!ok) map.panBy([p.x - (free + 60) / 2, clamp(p.y - size.y / 2 - 20, -room.down, room.up)], { duration: 250 });
+                    return;
+                }
+                // карта дальше вверх не сдвинется, и метка осталась бы под окном — тогда окно наверху
+                this.dockTop = p.y - room.up > size.y - 8 - h;
+                this.place();
+                const lo = this.dockTop ? top + h + DOCK_PIN - 8 : top + DOCK_PIN - 16, hi = this.dockTop ? size.y - 16 : size.y - 8 - h - 12;
+                const y = p.y >= lo && p.y <= hi ? p.y : lo > hi ? hi : (lo + hi) / 2;
+                const dy = clamp(p.y - y, -room.down, room.up), dx = p.x < 36 || p.x > size.x - 36 ? p.x - size.x / 2 : 0;
+                if (Math.abs(dx) > 1 || Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 250 });
+            },
             // Окно выросло после показа (догрузилась картинка) или карта упёрлась в границу:
             // сдвинуть карту → выбрать сторону заново → в крайнем случае ограничить высоту с прокруткой внутри
             fit() {
@@ -582,6 +636,7 @@
                 // пока карта движется, окно подгонки не сгорает: дотянем на moveend
                 if (map.isMoving()) { if (this.fitUntil > Date.now()) this.fitUntil = Date.now() + 1500; return; }
                 if (!(this.fitUntil > Date.now())) return;
+                if (this.docked()) { this.panDock(); return; }
                 const mr = container.getBoundingClientRect(), r = this._container.getBoundingClientRect(), m = this.mode();
                 const top = mr.top + Math.max(8, topInset()), bot = mr.bottom - 8;
                 const over = m === "below" ? r.bottom - bot : m === "above" ? top - r.top : Math.max(r.bottom - bot, top - r.top);
@@ -622,6 +677,7 @@
             const p = new Popup(opts);
             popup = M._popup = p;
             p._map = M;
+            if (p._ring) panes.popup.appendChild(p._ring);
             panes.popup.appendChild(p._container);
             p.render();
             p.layout();
@@ -651,6 +707,7 @@
             if (p._ro) p._ro.disconnect();
             p._map = null;
             p._container.remove();
+            if (p._ring) p._ring.remove();
             fire("popupclose", { popup: p });
             return M;
         };
