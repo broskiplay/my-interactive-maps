@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { homeGames, SITE } from "@/lib/data";
+import { homeGames, SITE, TELEGRAM_URL } from "@/lib/data";
 import { HomeHeadAssets } from "@/components/home/head-assets";
 import "../globals.css";
 
@@ -12,7 +12,7 @@ const SOCIALS = [
   "https://www.twitch.tv/broskiplay",
   "https://www.youtube.com/@broskiplayt",
   "https://vk.ru/broski_club",
-  "https://t.me/broskiplaytw",
+  TELEGRAM_URL,
   "https://discord.gg/RmdBrh2NqC",
   "https://lolka.gg/G53N4TVyp",
 ];

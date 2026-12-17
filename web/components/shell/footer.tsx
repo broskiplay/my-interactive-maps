@@ -1,4 +1,4 @@
-import { goal } from "@/lib/data";
+import { goal, TELEGRAM_URL } from "@/lib/data";
 import { DonateLink, DonateThanks } from "./donate-goal";
 
 const BUG_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdCjye5hjkhH_ed9R2IUjYKJ43S5MXFg2aUftj4Vu_rk2cv0w/viewform";
@@ -11,7 +11,7 @@ const SOCIAL: { href: string; label: string; d: string }[] = [
     d: "M19 6.2A16 16 0 0 0 15 5l-.5 1a14 14 0 0 0-5 0L9 5a16 16 0 0 0-4 1.2C2.6 9.8 2 13.3 2.3 16.8A16 16 0 0 0 7.2 19l1-1.6a10 10 0 0 1-1.6-.8l.4-.3a11 11 0 0 0 10 0l.4.3-1.6.8 1 1.6a16 16 0 0 0 4.9-2.2c.4-4-.6-7.5-2.7-10.6ZM9 14.6c-1 0-1.7-.9-1.7-2s.8-2 1.7-2 1.8.9 1.7 2c0 1.1-.8 2-1.7 2Zm6 0c-1 0-1.7-.9-1.7-2s.8-2 1.7-2 1.8.9 1.7 2c0 1.1-.7 2-1.7 2Z",
   },
   {
-    href: "https://t.me/broskiplaytw",
+    href: TELEGRAM_URL,
     label: "Telegram",
     d: "M21.5 4.3 2.9 11.5c-1.3.5-1.2 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6ZM9 14.2l9.4-6c.4-.3.9-.1.5.2l-7.9 7.2-.3 3.3L9 14.2Z",
   },

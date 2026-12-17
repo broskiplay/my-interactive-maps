@@ -6,6 +6,7 @@ import path from "node:path";
 const SITE_ROOT = path.join(process.cwd(), "..");
 const readJson = <T>(...p: string[]): T => JSON.parse(readFileSync(path.join(...p), "utf8")) as T;
 
+export const TELEGRAM_URL = "https://t.me/broskiplay_ru";
 export const SITE = "https://broskiplay.ru/";
 
 // ---------- карточки игр (web/data/home-games.json, пишет scripts/prerender_home.py) ----------
