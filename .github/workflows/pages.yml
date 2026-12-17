@@ -86,7 +86,20 @@ jobs:
           echo 'vpuzyr28.beget.tech ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBS2Y/pxLPI+sfj4b1EgMBEHQeCVjPaO6TyTHWatb3dU' > ~/.ssh/known_hosts
           SSH="ssh -i $HOME/.ssh/beget -o BatchMode=yes -o IdentitiesOnly=yes -o LogLevel=ERROR"
           rsync -az --delete --chmod=D755,F644 --filter='P assets/' --filter='P .htaccess' -e "$SSH" _site/ vpuzyr28@vpuzyr28.beget.tech:broskiplay.ru/public_html/
-          $SSH vpuzyr28@vpuzyr28.beget.tech "printf 'ErrorDocument 404 /404.html\n' > broskiplay.ru/public_html/.htaccess"
+          # Для поисковиков один адрес на страницу: www → без www, /index.html → /, папка без «/» → сразу https с «/»
+          # (сам Apache уводил её на http:// — лишний редирект). Остальное (http→https) делает nginx Beget.
+          $SSH vpuzyr28@vpuzyr28.beget.tech "cat > broskiplay.ru/public_html/.htaccess" <<'HTACCESS'
+          ErrorDocument 404 /404.html
+          <IfModule mod_rewrite.c>
+          RewriteEngine On
+          RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+          RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+          RewriteCond %{THE_REQUEST} \s/+((?:[^\s?]*/)?)index\.html[\s?]
+          RewriteRule ^ https://broskiplay.ru/%1 [R=301,L]
+          RewriteCond %{REQUEST_FILENAME} -d
+          RewriteRule ^(.*[^/])$ https://broskiplay.ru/$1/ [R=301,L]
+          </IfModule>
+          HTACCESS
           rm -f ~/.ssh/beget
 
       - uses: actions/configure-pages@v5
