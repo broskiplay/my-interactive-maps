@@ -30,7 +30,7 @@ const CATEGORIES = [
         {"key": "ruins", "name": "Восстановление руин", "icon": [576, 0], "color": "#7d6a4a"}
     ] },
     { title: "Поручения", items: [
-        {"key": "voltacell", "name": "Сдерживание вольтаячейки", "icon": [640, 0], "color": "#2c72b0"},
+        {"key": "voltacell", "name": "Поимка энергоклетки", "icon": [640, 0], "color": "#2c72b0"},
         {"key": "feline", "name": "Кошачий побег", "icon": [640, 0], "color": "#c07a3a"},
         {"key": "equestrian", "name": "Королевский конный турнир", "icon": [576, 0], "color": "#6d4fc7"}
     ] },
@@ -66,8 +66,8 @@ const CATEGORIES = [
     ] },
     { title: "Еда и подарки на улицах", items: [
         {"key": "ounce", "name": "Унции", "icon": [640, 64], "color": "#7d8696", "hidden": true, "dot": true},
-        {"key": "milk", "name": "Молоко «Силач»", "icon": [704, 64], "color": "#a2703c", "hidden": true, "dot": true},
-        {"key": "blacktea", "name": "Тройной черный чай", "icon": [768, 64], "color": "#a2703c", "hidden": true, "dot": true},
+        {"key": "milk", "name": "Свежее молоко", "icon": [704, 64], "color": "#a2703c", "hidden": true, "dot": true},
+        {"key": "blacktea", "name": "Черный чай", "icon": [768, 64], "color": "#a2703c", "hidden": true, "dot": true},
         {"key": "sausage", "name": "Колбасная нарезка", "icon": [832, 64], "color": "#a2703c", "hidden": true, "dot": true},
         {"key": "beebread", "name": "Хлеб пчелки-труженицы", "icon": [896, 64], "color": "#a2703c", "hidden": true, "dot": true},
         {"key": "raisins", "name": "Изюм", "icon": [960, 64], "color": "#a2703c", "hidden": true, "dot": true},
