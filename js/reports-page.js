@@ -280,11 +280,15 @@
         held = null;
         clearTimeout(h.timer);
         if (toast && toast.undo) say("");
+        sending++;
         return h.send().catch(e => {
             if (e.code === "gone" || e.code === "marker") load(); else { h.restore(); render(); }
             say("Не получилось: " + errText(e));
-        });
+        }).finally(() => { sending--; });
     }
+    // Запись Firestore живёт только в памяти страницы: при уходе, пока она не дошла, браузер спросит «Покинуть?» — за это время она уйдёт
+    let sending = 0;
+    addEventListener("beforeunload", e => { if (!held && !sending) return; flush(); e.preventDefault(); e.returnValue = ""; });
     addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
 
