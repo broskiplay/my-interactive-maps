@@ -167,7 +167,7 @@
         var p = user && read("bp_profile:" + user.uid, null);
         return { fav: arr("bp_fav"), ach: read("bp_ach", {}), recent: arr("bp_recent"), recentDel: read("bp_recent_del", {}), profile: p && p.at ? p : null };
     }
-    var ref = function (id) { return fb.firestore().collection("users").doc(user.uid).collection("mapProgress").doc(id || DOC); };
+    var ref = function (id) { return BPFirebase.db(fb).collection("users").doc(user.uid).collection("mapProgress").doc(id || DOC); };
     var timeout = function (p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no({ code: "timeout" }); }, ms); })]); };
     function errText(e) {
         var c = e && e.code || "";
@@ -812,7 +812,7 @@
                 });
             }));
             if (d.user.length) {
-                var cr = fb.firestore().collection("users").doc(uid).collection("customMarkers").doc(cmDoc(x.g, x.map.id));
+                var cr = BPFirebase.db(fb).collection("users").doc(uid).collection("customMarkers").doc(cmDoc(x.g, x.map.id));
                 jobs.push(timeout(cr.get(), 10000).then(function (s) {
                     var c = s.exists ? s.data() || {} : null;
                     if (!c || !Array.isArray(c.markers)) return false;

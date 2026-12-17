@@ -14,7 +14,7 @@ export const generateStaticParams = () => [
   ...mapGames().map((f) => ({ kind: "c-" + f })),
 ];
 
-const SCRIPTS = ["/js/firebase-lazy.js?v=2", "/js/auth-lite.js?v=6", "/js/shell-lite.js?v=3", "/js/pwa.js?v=6", ...TOPBAR_SCRIPTS];
+const SCRIPTS = ["/js/firebase-lazy.js?v=3", "/js/auth-lite.js?v=6", "/js/shell-lite.js?v=3", "/js/pwa.js?v=6", ...TOPBAR_SCRIPTS];
 
 export default async function WrapPage({ params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params;

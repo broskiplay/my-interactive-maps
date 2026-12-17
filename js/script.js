@@ -1405,7 +1405,7 @@ onDomReady(() => {
     async function refreshProgress(game, user) {
         const cloudProgress = new Map();
         if (user) {
-            const db = firebase.firestore();
+            const db = window.BPFirebase.db(firebase);
             await Promise.all(game.configs.map(async config => {
                 try {
                     const snapshot = await db.collection("users").doc(user.uid).collection("mapProgress").doc(game.cloudId(config.id)).get();
@@ -1482,29 +1482,13 @@ onDomReady(() => {
     // Firebase (~240 КБ вместе с iframe авторизации) грузится только когда нужен:
     // человек уже входил (сессия Firebase лежит в IndexedDB) или собирается войти
     // (навёл/коснулся кнопки «Войти»). Гостям он не скачивается вовсе.
-    const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
-
     let authPromise = null;
     let auth = null;
     let lastUid = null;
 
-    function loadScript(src) {
-        return new Promise((resolve, reject) => {
-            const el = document.createElement("script");
-            el.src = src;
-            el.onload = resolve;
-            el.onerror = () => reject(new Error("Не загрузился " + src));
-            document.head.appendChild(el);
-        });
-    }
-
     function loadFirebase() {
         if (authPromise) return authPromise;
-        authPromise = loadScript(FIREBASE_SDK + "firebase-app-compat.js")
-            .then(() => Promise.all([
-                loadScript(FIREBASE_SDK + "firebase-auth-compat.js"),
-                loadScript(FIREBASE_SDK + "firebase-firestore-compat.js")
-            ]))
+        authPromise = window.BPFirebase.load()   // SDK и база прогресса (js/cloud-store.js) — js/firebase-lazy.js
             .then(() => {
                 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
                 auth = firebase.auth();

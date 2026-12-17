@@ -730,7 +730,7 @@ function initAuth() {
                 appId: "1:418362476965:web:59ce4e677b1a0a84d7404c"
             });
             auth = firebase.auth();
-            if (typeof firebase.firestore === "function") cloud.db = firebase.firestore();
+            if (typeof firebase.firestore === "function") cloud.db = window.BPFirebase.db(firebase);
             auth.onAuthStateChanged(onUser);
             return auth;
         }).catch(err => {

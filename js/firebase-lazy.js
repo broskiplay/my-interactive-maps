@@ -4,10 +4,12 @@
 //   BPFirebase.hasSavedSession() → Promise<boolean>: человек уже входил (метка или сессия Firebase в IndexedDB)
 //   BPFirebase.afterLoad(fn)     → fn после загрузки страницы (не позже чем через 4 с), в свободную минуту браузера
 //   BPFirebase.setSignedIn(bool) → запомнить, вошёл ли человек (общая метка с главной страницей)
+//   BPFirebase.db(firebase)      → база прогресса: сервер сайта + резерв в Firestore (js/cloud-store.js), иначе сам Firestore
 (function () {
     "use strict";
     var SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
     var SIGNED_IN_KEY = "bp_signed_in";
+    var CLOUD_JS = "/js/cloud-store.js?v=1";
     var promise = null;
 
     function loadScript(src) {
@@ -24,7 +26,8 @@
         if (promise) return promise;
         promise = loadScript(SDK + "firebase-app-compat.js")
             .then(function () {
-                return Promise.all([loadScript(SDK + "firebase-auth-compat.js"), loadScript(SDK + "firebase-firestore-compat.js")]);
+                return Promise.all([loadScript(SDK + "firebase-auth-compat.js"), loadScript(SDK + "firebase-firestore-compat.js"),
+                    loadScript(CLOUD_JS).catch(function (e) { console.warn("Облако сайта недоступно, прогресс — только в Firestore:", e); })]);
             })
             .then(function () { return window.firebase; })
             .catch(function (error) { promise = null; throw error; }); // следующая попытка загрузит заново
@@ -70,5 +73,7 @@
         try { if (on) localStorage.setItem(SIGNED_IN_KEY, "1"); else localStorage.removeItem(SIGNED_IN_KEY); } catch (e) { /* нет доступа */ }
     }
 
-    window.BPFirebase = { load: load, hasSavedSession: hasSavedSession, afterLoad: afterLoad, setSignedIn: setSignedIn };
+    function db(fb) { return window.BPCloud ? window.BPCloud.db(fb) : fb.firestore(); }
+
+    window.BPFirebase = { load: load, hasSavedSession: hasSavedSession, afterLoad: afterLoad, setSignedIn: setSignedIn, db: db };
 })();

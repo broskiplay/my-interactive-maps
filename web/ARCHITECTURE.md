@@ -218,7 +218,7 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
 
 ## 7. Прогресс и внешние сервисы
 
-- Группа Telegram — ссылка в `rail.tsx`, приглашение в `js/telegram.js` через `TOPBAR_SCRIPTS`, QR в `img/telegram.webp`. Просмотр сохраняется при показе в `bp_telegram_intro` и у вошедших в Firestore `users/{uid}/mapProgress/bp_notices.telegram`. Событие `bp-auth-state` из `firebase-lazy.js` сообщает о смене входа. На одной странице показываем только один анонс (`body.dataset.announcement`), в том числе для скриншотов.
+- Группа Telegram — ссылка в кабинете и подвале, адрес из `TELEGRAM_URL` через `topbar.tsx`, приглашение в `js/telegram.js` через `TOPBAR_SCRIPTS`, QR в `img/telegram.webp`. Просмотр сохраняется при показе в `bp_telegram_intro` и у вошедших в Firestore `users/{uid}/mapProgress/bp_notices.telegram`. Событие `bp-auth-state` из `firebase-lazy.js` сообщает о смене входа. Карточка на карте показывается при каждой загрузке независимо от отметки и не мешает разовому объявлению о скриншотах.
 
 - **localStorage** — найденное, свои метки, настройки, вид карты, заметки,
   флажки, избранное и недавние карты. Ключи зависят от игры и карты.
@@ -231,6 +231,17 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   (`cloud.synced === uid`): иначе `.set()` затёр бы облачный прогресс локальным.
   Отметки до синхронизации накладывает `mergeLocalEdits`. Импорт JSON отклоняет
   файл другой карты (поле `map`).
+- **Хранилище облачного прогресса (с 18.12.2026)** — `js/cloud-store.js` (грузит `firebase-lazy.js` вместе с SDK;
+  страницы берут базу через `BPFirebase.db(firebase)` вместо `firebase.firestore()`, API тот же: `get`/`set(…, {merge})`
+  для `users/{uid}/mapProgress|customMarkers/{id}`, прочие коллекции — прямо в Firestore). Основное хранилище —
+  `api/cloud.php` (SQLite `~/broskiplay.ru/cloud.sqlite` на Beget, вход проверяется по токену Firebase), Firestore —
+  резервная копия с полем `bpCopy: true`. Запись копится: сервер — через 2 с после последней правки (не позже 10 с),
+  Firestore — раз в минуту и при уходе со страницы; сервер не ответил — запись сразу в Firestore, на сервер повтор
+  через 30 с. Очередь — `bp_cloud_out:<uid>` в localStorage (дошлётся при следующем открытии). Чтение — сервер;
+  Firestore сверяется, если сервер молчит или сверки не было 12 ч (`bp_cloud_chk:<uid>`); документ Firestore без
+  `bpCopy` (старые данные, старая версия сайта) и более поздний — побеждает и копируется на сервер. Неотправленные
+  правки накладываются на прочитанное. Причина: 17.12 Firestore упёрся в дневной лимит записей (20 тыс., ответ 429,
+  SDK молча повторяет). Нет PHP (GitHub Pages) — всё идёт в Firestore, как раньше.
 - **Личный кабинет** — `js/cabinet.js`, тот же Google-вход Firebase (`js/auth-lite.js`,
   `BPAuth.signIn` — всплывающее окно, PWA не уходит в браузер). Избранное, достижения,
   последние карты, профиль (`profile: {name, avatar, at}`, побеждает более поздний) и «История синхронизаций» —

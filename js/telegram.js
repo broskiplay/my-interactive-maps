@@ -71,7 +71,7 @@
         account = null;
         if (user) {
             try { if (seen() && localStorage.getItem(key + ":synced") === user.uid) return; } catch { /* проверим в облаке */ }
-            const ref = fb.firestore().collection("users").doc(user.uid).collection("mapProgress").doc("bp_notices");
+            const ref = window.BPFirebase.db(fb).collection("users").doc(user.uid).collection("mapProgress").doc("bp_notices");
             try {
                 const doc = await ref.get({ source: "server" });
                 if (revision !== id) return;
