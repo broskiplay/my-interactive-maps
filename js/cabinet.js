@@ -453,7 +453,7 @@
         full: '<circle cx="12" cy="12" r="8"/><path d="m8.5 12.3 2.4 2.4 4.8-5"/>',
         fav: '<path d="M12 19s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 12 8.2a3.6 3.6 0 0 1 6.5 2.2C18.5 15 12 19 12 19z"/>'
     };
-    var WREATH = '<svg class="cab-wreath" viewBox="0 0 52 52" aria-hidden="true"><g id="w"><path d="M19 46C10 42 5.5 31 8.5 18"/>' +
+    var WREATH = '<svg class="cab-wreath" viewBox="0 0 52 52" aria-hidden="true"><g><path d="M19 46C10 42 5.5 31 8.5 18"/>' +
         '<path d="M12.5 40.5q-6 .5-8.5-4.5q6-1 8.5 4.5z"/><path d="M8.8 33q-5.5-1.5-6.5-7q5.6 1.3 6.5 7z"/><path d="M7.6 25q-4.2-3.6-3.4-9q4.6 3.2 3.4 9z"/><path d="M9.6 17.4q-2-5 1-9q3 4.2-1 9z"/></g>' +
         '<g transform="translate(52 0) scale(-1 1)"><path d="M19 46C10 42 5.5 31 8.5 18"/><path d="M12.5 40.5q-6 .5-8.5-4.5q6-1 8.5 4.5z"/><path d="M8.8 33q-5.5-1.5-6.5-7q5.6 1.3 6.5 7z"/><path d="M7.6 25q-4.2-3.6-3.4-9q4.6 3.2 3.4 9z"/><path d="M9.6 17.4q-2-5 1-9q3 4.2-1 9z"/></g></svg>';
     var badge = function (id, cls) { return '<span class="cab-badge ' + (cls || "") + '" aria-hidden="true">' + WREATH + '<svg class="cab-badge-i" viewBox="0 0 24 24">' + (ICONS[id] || ICONS.f500) + "</svg></span>"; };

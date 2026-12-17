@@ -408,7 +408,7 @@
             if (btn) btn.hidden = !window.BPOwner;
         };
         sync();
-        setInterval(sync, 2000);
+        document.addEventListener("bp:owner", sync); // js/admin-reports.js — после проверки владельца
     }
 
     window.MarkerEdits = { load, apply, fillMenu };

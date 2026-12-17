@@ -10,7 +10,7 @@ import { GameSearch, type FindGame } from "./game-search";
 export const TWITCH_LIVE_SCRIPT = "/js/twitch-live.js?v=1";
 /** Скрипты самой шапки на всех страницах: эфир Twitch, «Очередь правок» автора (#admin-reports) и колокольчик обновлений (#tb-new).
  *  Только внешние файлы: встроенные скрипты assemble.mjs вырезает из шаблона базы и категорий. */
-export const TOPBAR_SCRIPTS = [TWITCH_LIVE_SCRIPT, "/js/admin-reports.js?v=3", "/js/updates-bell.js?v=1", "/js/telegram.js?v=4"];
+export const TOPBAR_SCRIPTS = [TWITCH_LIVE_SCRIPT, "/js/admin-reports.js?v=4", "/js/updates-bell.js?v=1", "/js/telegram.js?v=4"];
 
 /**
  * Шапка сайта — одна для всех страниц: логотип, поиск игры, тема, вход.

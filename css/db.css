@@ -123,7 +123,7 @@ a.db-link:hover, a.db-link:focus-visible { color: var(--cyan); }
 .db-lb { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 16px; background: rgba(5, 8, 14, .92); /* sp-ok: затемнение под просмотром картинки, одинаково в обеих темах */ }
 .db-lb[hidden] { display: none; }
 .db-lb figure { grid-column: 2; margin: 0; display: grid; justify-items: center; gap: 10px; min-width: 0; }
-.db-lb img { max-width: 100%; max-height: calc(100vh - 110px); object-fit: contain; border-radius: var(--radius-lg); }
+.db-lb img { max-width: 100%; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); object-fit: contain; border-radius: var(--radius-lg); }
 .db-lb figcaption { display: flex; align-items: center; gap: 12px; color: #e8edf5; /* sp-ok: текст на тёмном затемнении */ font-size: 14px; }
 .db-lb-nav, .db-lb-x { width: 46px; height: 46px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); /* sp-ok: кнопки на затемнении */ color: #fff; /* sp-ok */ font-size: 30px; line-height: 1; cursor: pointer; }
 .db-lb-nav:hover, .db-lb-x:hover { background: rgba(255, 255, 255, .2); /* sp-ok */ }
@@ -136,7 +136,7 @@ a.db-link:hover, a.db-link:focus-visible { color: var(--cyan); }
     .db-lb figure { grid-column: 1 / -1; grid-row: 1; }
     .db-lb-prev { grid-column: 1; grid-row: 2; justify-self: start; }
     .db-lb-next { grid-column: 2; grid-row: 2; justify-self: end; }
-    .db-lb img { max-height: calc(100vh - 190px); }
+    .db-lb img { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); }
 }
 
 /* шапка записи: картинка слева, факты и текст справа */

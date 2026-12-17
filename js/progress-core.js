@@ -47,7 +47,8 @@
     var indexes = new Map(), ids = new Map();
     function loadIndex(root, dir) {
         if (!indexes.has(dir)) indexes.set(dir, fetch(root + dir + "/data/progress-index.json")
-            .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+            .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+            .then(function (v) { if (!v) indexes.delete(dir); return v; })); // сбой сети не запоминаем — следующий вызов попробует снова
         return indexes.get(dir);
     }
     // Метки, снятые автором с сайта (api/markers.php): {"игра/файл": [id]}. Нет сервера или он молчит — считаем по данным

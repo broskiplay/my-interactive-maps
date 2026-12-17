@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "../../../globals.css";
 
-export const viewport = { width: "device-width", initialScale: 1, maximumScale: 1 };
+export const viewport = { width: "device-width", initialScale: 1 }; // текстовые страницы: увеличение пальцами не запрещаем
 
 /**
  * Шаблон каркаса для страниц, которые генерирует Python (база данных /db/ — scripts/db_pages.py,

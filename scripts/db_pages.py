@@ -370,7 +370,7 @@ def shell(title, desc, path, body, crumbs, og=None, scripts="", loader=False, he
 <html lang="ru"{f' data-game="{theme}" data-theme="dark"' if theme else ""}>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="tdm-reservation" content="1">
     {MARK.replace("category_pages.py", "db_pages.py")}
     <title>{esc(title)} — BroskiPlay</title>
