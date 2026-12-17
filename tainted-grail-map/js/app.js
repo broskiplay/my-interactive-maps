@@ -93,13 +93,15 @@ catAtlas.onload = () => {
 catAtlas.src = CAT_ICONS.url;
 // Значок категории для сайдбара и поиска: ячейка атласа фоном, кольцо — цвет категории
 function catIconHtml(key) {
-    const i = CAT_INDEX[key], c = CAT_BY_KEY[key] || CAT_BY_KEY.miscellaneous;
+    const i = CAT_INDEX[iconKey(key)], c = CAT_BY_KEY[key] || CAT_BY_KEY.miscellaneous;
     if (i == null) return `<i class="tg-filter-icon icon-${key}" style="--c:${c.color}"></i>`;
     const x = (i % CAT_ICONS.cols) / (CAT_ICONS.cols - 1) * 100, y = Math.floor(i / CAT_ICONS.cols) / Math.max(1, CAT_ICONS.rows - 1) * 100;
     return `<i class="tg-filter-icon tg-gi" style="--c:${c.color};background-image:url('${CAT_ICONS.url}');background-size:${CAT_ICONS.cols * 100}% auto;background-position:${x.toFixed(3)}% ${y.toFixed(3)}%"></i>`;
 }
 
 // Категории взяты из иконок MapGenie; неизвестные ключи попадают в «Разное»
+// у своей категории автора (js/marker-edits.js) значок — ключ одной из категорий игры
+function iconKey(key) { return (CAT_BY_KEY[key] && CAT_BY_KEY[key].icon) || key; }
 function refineCategory(m) {
     return CAT_BY_KEY[m.category] ? m.category : "miscellaneous";
 }
@@ -237,7 +239,7 @@ function buildPinSprite(cat, found) {
     NMPin.drop(ctx, r => teardropPath(ctx, r), PIN.r, found ? desaturate(color, 0.7) : color, k, "rgba(255,255,255,.85)"); // объёмный пин: ../js/nm-pin.js
     ctx.restore();
 
-    const ci = CAT_INDEX[cat];
+    const ci = CAT_INDEX[iconKey(cat)];
     if (catAtlas.complete && catAtlas.naturalWidth && ci != null) {
         // игровой значок поверх подложки пина
         const cell = catAtlas.naturalWidth / CAT_ICONS.cols, r = PIN.r * .8;

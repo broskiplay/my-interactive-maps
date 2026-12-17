@@ -804,29 +804,30 @@
     // onSave({ m, from, to, data, comment, btn }) → false, если панель закрывать рано }; data — место в координатах файла меток
     function pickPlace(id, o) {
         if (!context || !context.map()) return false;
-        const map = context.map(), m = context.marker(id);
-        if (!m) return false;
+        const map = context.map(), m = id == null ? null : context.marker(id); // id == null — место для новой метки
+        if (id != null && !m) return false;
         cancelSuggest();
         map.closePopup();
         const ui = suggestUi = { id, layers: [], picked: null };
         const bar = ui.bar = document.createElement("div");
         bar.className = "bp-suggest";
-        bar.innerHTML = `<p class="bp-suggest-title">${o.title}: <b>${esc(m.title || "метка")}</b></p><p class="bp-suggest-hint">${o.hint}</p>` +
+        bar.innerHTML = `<p class="bp-suggest-title">${o.title}${m ? `: <b>${esc(m.title || "метка")}</b>` : ""}</p><p class="bp-suggest-hint">${o.hint}</p>` +
             `<div class="bp-suggest-form" hidden><textarea class="bp-suggest-ta" rows="2" maxlength="600" placeholder="Комментарий (необязательно): что не так, как найти"></textarea></div>` +
             `<div class="bp-suggest-actions"><button type="button" class="bp-suggest-send" hidden>${o.action}</button><button type="button" class="bp-suggest-cancel">Отмена</button></div>`;
         document.body.appendChild(bar);
         const ta = bar.querySelector("textarea");
         ["keydown", "keypress", "keyup"].forEach(ev => ta.addEventListener(ev, e => e.stopPropagation()));
-        const from = toLL(m.pos);
-        ui.layers.push(drawCircle(map, from, { radius: 9, color: "#e0525e", weight: 2, dashArray: "3 3", fill: false, interactive: false })); // sp-ok: линия и кружки «перенести метку» на карте, цвета как раньше
+        const from = m ? toLL(m.pos) : null;
+        if (from) ui.layers.push(drawCircle(map, from, { radius: 9, color: "#e0525e", weight: 2, dashArray: "3 3", fill: false, interactive: false })); // sp-ok: линия и кружки «перенести метку» на карте, цвета как раньше
         map.getContainer().classList.add("bp-picking");
         ui.onClick = e => {
             ui.picked = e.latlng;
-            ui.layers.slice(1).forEach(l => l.remove());
-            ui.layers.length = 1;
-            ui.layers.push(drawLine(map, [from, e.latlng], { color: "#f0b429", weight: 2, dashArray: "6 6", interactive: false })); // sp-ok: линия и кружки «перенести метку» на карте, цвета как раньше
+            const keep = from ? 1 : 0;
+            ui.layers.slice(keep).forEach(l => l.remove());
+            ui.layers.length = keep;
+            if (from) ui.layers.push(drawLine(map, [from, e.latlng], { color: "#f0b429", weight: 2, dashArray: "6 6", interactive: false })); // sp-ok: линия и кружки «перенести метку» на карте, цвета как раньше
             ui.layers.push(drawCircle(map, e.latlng, { radius: 8, color: "#fff", weight: 2, fillColor: "#f0b429", fillOpacity: 1, interactive: false })); // sp-ok: линия и кружки «перенести метку» на карте, цвета как раньше
-            bar.querySelector(".bp-suggest-hint").textContent = "Новое место отмечено. Можно нажать на карте ещё раз, чтобы поправить.";
+            bar.querySelector(".bp-suggest-hint").textContent = o.picked || "Новое место отмечено. Можно нажать на карте ещё раз, чтобы поправить.";
             bar.querySelector(".bp-suggest-form").hidden = !o.comment;
             btn.hidden = false;
         };

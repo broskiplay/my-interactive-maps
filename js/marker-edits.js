@@ -1,4 +1,5 @@
-// Правки меток автором прямо на карте: название, описание, место, скриншот, снятие с сайта — и показ этих правок всем.
+// Правки меток автором прямо на карте: название, описание, место, скриншот, снятие с сайта, новые метки и свои категории —
+// и показ всего этого всем. Новая метка — кнопка «Добавить метку на карту» в панели (только автору), id «bp-…».
 // Сервер — api/markers.php; файлы *-map/data не меняются, правки накладываются поверх них. Формы — css/user-shots.css.
 //
 // Карте настраивать нечего, модуль вызывают общие:
@@ -12,7 +13,7 @@
     const UID_CORNER = game === "silver-palace"; // место UID известно: сервер замажет его и без рамки (shot_uid_box в api/lib/shot-image.php)
     const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-    let file = "", base = null, raw = null, rev = "", edits = {};
+    let file = "", base = null, raw = null, rev = "", edits = {}, added = [], cats = [];
 
     // ---------- Наложение правок на данные карты ----------
     // Dimraeth хранит метки коротко: t — название, d — описание, x и y — место; у остальных title, desc, lat и lng
@@ -31,7 +32,36 @@
         if (e.img) { out.img = location.origin + e.img; if (out.imgs) out.imgs = [out.img]; }
         return out;
     }
-    const merge = () => { raw.markers = base.filter(m => !(edits[m.id] && edits[m.id].deleted)).map(edited); };
+    // Новая метка автора — в формате файла данных этой карты
+    function fresh(a) {
+        const short = base.length ? isShort(base[0]) : false, img = a.img ? location.origin + a.img : undefined;
+        return short ? { id: a.id, c: a.cat, t: a.title, d: a.desc, x: a.pos[0], y: a.pos[1], img }
+            : { id: a.id, cat: a.cat, category: a.cat, title: a.title, desc: a.desc, lat: a.pos[0], lng: a.pos[1], img }; // category — Tainted Grail
+    }
+    // Свои категории автора — в CATEGORIES и CAT_BY_KEY игры (js/categories.js), в группу по названию; новая группа — в конец
+    let mine = [];
+    function placeCats() {
+        if (typeof CATEGORIES === "undefined" || typeof CAT_BY_KEY === "undefined") return;
+        mine.forEach(c => {
+            delete CAT_BY_KEY[c.key];
+            const g = CATEGORIES.find(x => x.items.includes(c));
+            if (!g) return;
+            g.items.splice(g.items.indexOf(c), 1);
+            if (g.mine && !g.items.length) CATEGORIES.splice(CATEGORIES.indexOf(g), 1);
+        });
+        mine = cats.filter(c => !CAT_BY_KEY[c.key]).map(c => ({ key: c.key, name: c.name, icon: c.icon, color: c.color, mine: true }));
+        mine.forEach((c, i) => {
+            const title = cats.find(x => x.key === c.key).group;
+            let g = CATEGORIES.find(x => x.title === title);
+            if (!g) { g = { title, items: [], mine: true }; CATEGORIES.push(g); }
+            g.items.push(c);
+            CAT_BY_KEY[c.key] = c;
+        });
+    }
+    function merge() {
+        placeCats();
+        raw.markers = base.filter(m => !(edits[m.id] && edits[m.id].deleted)).map(edited).concat(added.map(fresh));
+    }
 
     async function fetchEdits() {
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 2500);
@@ -42,7 +72,7 @@
     }
     function take(r) {
         if (!r || !r.edits || r.rev === rev) return false;
-        rev = r.rev; edits = r.edits;
+        rev = r.rev; edits = r.edits; added = r.added || []; cats = r.cats || [];
         return true;
     }
     async function load(url) {
@@ -55,6 +85,7 @@
         merge();
         setInterval(poll, POLL);
         document.addEventListener("visibilitychange", poll);
+        watchOwner();
     }
     let late = false; // правки пришли, но человек читает окно метки — обновим карту, когда он его закроет
     async function poll() {
@@ -79,15 +110,17 @@
         const user = window.BPOwner;
         if (!user) throw new Error("Войдите через Google");
         const body = new FormData();
-        Object.entries(Object.assign({ token: await user.getIdToken(), g: game, f: file, marker: id }, fields)).forEach(([k, v]) => body.append(k, v));
+        Object.entries(Object.assign({ token: await user.getIdToken(), g: game, f: file, marker: id == null ? "" : id }, fields)).forEach(([k, v]) => body.append(k, v));
         let r, data = null;
         try { r = await fetch(API, { method: "POST", body }); data = await r.json(); } catch (e) { /* разберём ниже */ }
         if (!r) throw new Error("Нет связи с сервером — проверьте интернет");
         if (!r.ok || !data || !data.edits) throw new Error(data && data.text || "Сервер не ответил — попробуйте ещё раз");
+        const had = new Set(added.map(a => a.id));
         take(data);
+        if (id == null) id = (added.find(a => !had.has(a.id)) || {}).id; // новая метка: её id выдал сервер
         if (state.map) state.map.closePopup();
         redraw();
-        const m = current(id);
+        const m = id != null && current(id);
         if (m && state.pins && state.pins.has(m)) openMarkerPopup(m); // сразу видно, что получилось
     }
 
@@ -107,7 +140,7 @@
         dlg.run = async fn => {
             if (busy) return;
             busy = true;
-            const locked = [...dlg.querySelectorAll("button, input, textarea")].filter(el => !el.disabled);
+            const locked = [...dlg.querySelectorAll("button, input, textarea, select")].filter(el => !el.disabled);
             locked.forEach(el => { el.disabled = true; });
             dlg.say("Сохраняем…");
             try { if (await fn() !== false) dlg.close(); } catch (e) { dlg.say(e.message, true); }
@@ -212,6 +245,11 @@
         body: `<p class="us-hint">Она пропадёт с карты у всех. Вернуть можно в меню «⋯» любой метки этой карты.</p>`,
         async onSave() { await send(m.id, { a: "delete" }); say("Метка удалена с сайта"); }
     });
+    const removeAdded = m => dialog({
+        title: "Удалить метку насовсем?", name: m.title, action: "Удалить", danger: true,
+        body: `<p class="us-hint">Эту метку вы добавили сами — она пропадёт у всех без возврата, вместе со скриншотом.</p>`,
+        async onSave() { await send(m.id, { a: "delete" }); say("Метка удалена"); }
+    });
 
     const removed = () => base.filter(m => edits[m.id] && edits[m.id].deleted);
     function showRemoved() {
@@ -231,7 +269,8 @@
         if (!m) return;
         const has = !!menu.closest(".bp-card").querySelector(".bp-card-img"), gone = removed().length;
         const items = [["Изменить название и описание", () => editText(m)], ["Переместить метку", () => movePlace(m)],
-            [has ? "Сменить скриншот" : "Добавить скриншот", () => changeShot(m, has)], ["Удалить с сайта", () => removeMarker(m), true]];
+            [has ? "Сменить скриншот" : "Добавить скриншот", () => changeShot(m, has)],
+            /^bp-/.test(m.id) ? ["Удалить насовсем", () => removeAdded(m), true] : ["Удалить с сайта", () => removeMarker(m), true]];
         if (gone) items.push([`Удалённые метки (${gone})`, showRemoved]);
         const group = document.createElement("div");
         group.className = "bp-admin";
@@ -244,6 +283,132 @@
             group.appendChild(btn);
         });
         menu.prepend(group);
+    }
+
+    // ---------- Новая метка автора ----------
+    // Значок своей категории — один из значков категорий этой игры; превью рисует сам движок карты (buildPinSprite в app.js)
+    function iconChoices() {
+        const seen = new Map();
+        // значок — имя или место в атласе ([x, y]); различаем по JSON
+        CATEGORIES.forEach(g => g.items.forEach(c => { const i = c.icon || c.key, k = JSON.stringify(i); if (!seen.has(k)) seen.set(k, [i, c.name]); }));
+        return [...seen.values()];
+    }
+    function pinPreview(icon, color) {
+        const key = "bp_preview";
+        CAT_BY_KEY[key] = { key, name: "", icon, color, mine: true };
+        try { const c = buildPinSprite(key, false); c.style.width = c.width / (window.devicePixelRatio > 1 ? 2 : 1) + "px"; return c; }
+        catch (e) { return null; } finally { delete CAT_BY_KEY[key]; }
+    }
+    function addMarker() {
+        if (!window.BPOwner || !base) return;
+        if (typeof collapseOverMap === "function") collapseOverMap(); // на телефоне панель закрывает карту (js/map-core.js)
+        MapExtras.pickPlace(null, {
+            title: "Новая метка", hint: "Нажмите на карте, где поставить метку", action: "Дальше",
+            picked: "Место отмечено. Можно нажать на карте ещё раз, чтобы поправить.",
+            onSave({ data }) { addForm("x" in data ? [data.x, data.y] : [data.lat, data.lng]); }
+        });
+    }
+    function addForm(pos) {
+        let blob = null, url = "", icon = "";
+        const groups = CATEGORIES.map(g => g.title);
+        const opts = CATEGORIES.map(g => `<optgroup label="${esc(g.title)}">${g.items.map(c => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join("")}</optgroup>`).join("");
+        const dlg = dialog({
+            title: "Новая метка на карте", action: "Добавить",
+            body: `<label class="us-field"><span>Название</span><input type="text" name="title" maxlength="200" required autocomplete="off"></label>` +
+                `<label class="us-field"><span>Описание</span><textarea name="desc" rows="5" maxlength="20000"></textarea></label>` +
+                `<div class="me-pick"><label class="us-field"><span>Категория — из категорий игры или своя</span><select name="cat">${opts}<option value="">＋ Новая категория…</option></select></label>` +
+                `<figure class="me-preview" aria-live="polite"><span class="me-pin"></span><figcaption>Так метка будет на карте</figcaption></figure></div>` +
+                `<fieldset class="me-cat"><legend>Новая категория — появится в панели</legend>` +
+                `<label class="us-field"><span>Название категории</span><input type="text" name="cat_name" maxlength="60" autocomplete="off"></label>` +
+                `<div class="me-row"><label class="us-field"><span>Группа в панели</span><input type="text" name="cat_group" maxlength="60" list="me-groups" autocomplete="off" value="Дополнительно"></label>` +
+                `<label class="us-field me-color"><span>Цвет</span><input type="color" name="cat_color" value="#4f8fe6"></label></div>` +
+                `<datalist id="me-groups">${groups.map(t => `<option value="${esc(t)}">`).join("")}</datalist>` +
+                `<p class="me-label">Значок</p><div class="me-icons" role="radiogroup" aria-label="Значок"></div></fieldset>` +
+                `<label class="us-drop"><input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"><span><b>Скриншот (необязательно)</b><small>или вставить из буфера · PNG, JPG, WebP до 20 МБ · водяной знак добавится сам</small></span></label>` +
+                `<div class="us-shot" hidden><div class="us-frame"><img alt="Выбранный скриншот"></div></div>`,
+            async onSave() {
+                const v = n => dlg.querySelector(`[name="${n}"]`).value.trim(), set = { a: "add", title: v("title"), desc: dlg.querySelector('[name="desc"]').value, a1: pos[0], b1: pos[1] };
+                if (!set.title) throw new Error("Напишите название");
+                if (v("cat")) set.cat = v("cat");
+                else {
+                    if (!v("cat_name")) throw new Error("Напишите название новой категории");
+                    if (!v("cat_group")) throw new Error("Напишите группу для категории");
+                    if (!icon) throw new Error("Выберите значок категории");
+                    Object.assign(set, { cat_name: v("cat_name"), cat_group: v("cat_group"), cat_color: v("cat_color"), cat_icon: JSON.stringify(icon) });
+                }
+                if (blob) Object.assign(set, { file: blob, uid: UID_CORNER ? "" : "none" });
+                await send(null, set);
+                say("Метка добавлена — у всех появится за минуту");
+            }
+        });
+        const sel = dlg.querySelector('[name="cat"]'), box = dlg.querySelector(".me-cat"), grid = dlg.querySelector(".me-icons"), color = dlg.querySelector('[name="cat_color"]');
+        const choices = iconChoices();
+        icon = choices.length ? choices[0][0] : ""; // своя категория сразу со значком — его видно в предпросмотре
+        function drawIcons() {
+            grid.innerHTML = "";
+            choices.forEach(([name, label]) => {
+                const b = document.createElement("button");
+                b.type = "button"; b.className = "me-icon"; b.title = label; b.dataset.icon = JSON.stringify(name);
+                b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(JSON.stringify(name) === JSON.stringify(icon))); b.setAttribute("aria-label", "Как у категории «" + label + "»");
+                const pic = pinPreview(name, color.value);
+                if (pic) b.appendChild(pic); else b.textContent = label.slice(0, 2);
+                grid.appendChild(b);
+            });
+        }
+        grid.addEventListener("click", e => {
+            const b = e.target.closest(".me-icon");
+            if (!b) return;
+            icon = JSON.parse(b.dataset.icon);
+            grid.querySelectorAll(".me-icon").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+        });
+        // предпросмотр: метка выбранной категории игры или своей — с выбранными значком и цветом
+        const pin = dlg.querySelector(".me-pin");
+        function preview() {
+            let pic = null;
+            if (sel.value) { try { pic = buildPinSprite(sel.value, false); pic.style.width = pic.width / (window.devicePixelRatio > 1 ? 2 : 1) + "px"; } catch (e) { pic = null; } }
+            else if (icon) pic = pinPreview(icon, color.value);
+            pin.replaceChildren(...(pic ? [pic] : []));
+            pin.dataset.empty = pic ? "" : "Выберите значок";
+        }
+        grid.addEventListener("click", preview);
+        color.addEventListener("input", preview);
+        color.addEventListener("change", drawIcons);
+        const toggle = () => { box.hidden = !!sel.value; preview(); };
+        sel.addEventListener("change", toggle);
+        toggle(); drawIcons(); // значки рисуем сразу: «Новая категория» может понадобиться в любой момент
+        const input = dlg.querySelector('input[type="file"]'), img = dlg.querySelector(".us-frame img");
+        function setFile(f) {
+            if (!f) return;
+            if (!TYPES.includes(f.type)) return dlg.say("Подходят только PNG, JPG и WebP", true);
+            if (f.size > MAX) return dlg.say("Файл больше 20 МБ — выберите поменьше", true);
+            URL.revokeObjectURL(url);
+            blob = f; url = URL.createObjectURL(f); img.src = url;
+            dlg.querySelector(".us-shot").hidden = false;
+            dlg.querySelector(".us-drop b").textContent = "Выбрать другой скриншот";
+            dlg.say("");
+        }
+        img.addEventListener("error", () => { blob = null; dlg.querySelector(".us-shot").hidden = true; dlg.say("Файл не открывается как изображение", true); });
+        input.addEventListener("change", () => setFile(input.files[0]));
+        dlg.addEventListener("paste", e => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); setFile(f); } });
+        dlg.addEventListener("close", () => URL.revokeObjectURL(url));
+        dlg.querySelector('[name="title"]').focus();
+    }
+    // Кнопка в панели карты — видна, пока вошёл автор (window.BPOwner ставит js/admin-reports.js после проверки входа)
+    function watchOwner() {
+        let btn = null;
+        const sync = () => {
+            const anchor = document.querySelector("#sidebar .btn-group");
+            if (!btn && window.BPOwner && anchor) {
+                btn = document.createElement("button");
+                btn.type = "button"; btn.className = "add-marker-btn me-add-btn"; btn.textContent = "Добавить метку на карту";
+                btn.title = "Новая метка для всех посетителей (видна только автору)";
+                btn.addEventListener("click", addMarker);
+                anchor.after(btn);
+            }
+            if (btn) btn.hidden = !window.BPOwner;
+        };
+        sync();
+        setInterval(sync, 2000);
     }
 
     window.MarkerEdits = { load, apply, fillMenu };

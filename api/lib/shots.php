@@ -32,6 +32,10 @@ function db($private) {
     $db->exec('CREATE TABLE IF NOT EXISTS trash (path TEXT PRIMARY KEY)');
     // Правки меток автором (api/markers.php). f — файл данных карты; NULL — поле как в данных; a, b — координаты в единицах файла (lat, lng или x, y)
     $db->exec('CREATE TABLE IF NOT EXISTS edits (g TEXT, f TEXT, marker TEXT, title TEXT, body TEXT, a REAL, b REAL, file TEXT, deleted INTEGER NOT NULL DEFAULT 0, at INTEGER, PRIMARY KEY (g, f, marker))');
+    // Метки, которые автор поставил сам (a=add в api/markers.php): id «bp-…», cat — ключ категории игры или своей из cats
+    $db->exec('CREATE TABLE IF NOT EXISTS added (g TEXT, f TEXT, marker TEXT, cat TEXT, title TEXT, body TEXT, a REAL, b REAL, file TEXT, at INTEGER, PRIMARY KEY (g, f, marker))');
+    // Свои категории автора: на все карты игры, в панели — в группе grp; icon — значок одной из категорий игры
+    $db->exec('CREATE TABLE IF NOT EXISTS cats (g TEXT, key TEXT, name TEXT, icon TEXT, color TEXT, grp TEXT, at INTEGER, PRIMARY KEY (g, key))');
     return $db;
 }
 function q($db, $sql, $args = array()) { $s = $db->prepare($sql); $s->execute($args); return $s; }

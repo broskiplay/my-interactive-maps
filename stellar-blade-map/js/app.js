@@ -177,7 +177,7 @@ const ICON_COLOR = {
     main_quest: "#ffd23f", side_quest: "#ffd23f", bulletin_board_request: "#ffd23f", mission_item: "#ffcf6b",
     boss: "#ff4d5e", naytiba: "#ff6b6b", easter_egg: "#ff7fb0", miscellaneous: "#c9d3e0"
 };
-const iconColor = cat => ICON_COLOR[cat] || "#fff";
+const iconColor = cat => ICON_COLOR[cat] || (CAT_BY_KEY[cat] && CAT_BY_KEY[cat].mine && CAT_BY_KEY[cat].color) || "#fff"; // mine — своя категория автора (js/marker-edits.js)
 const PIN_FILL = "#1a2030";
 // Метки на дальнем плане рисуем мельче, а при приближении (с z13) — крупнее
 const pinScale = z => z >= 13 ? 0.95 : z <= 10 ? 0.6 : 0.6 + 0.35 * (z - 10) / 3;
@@ -199,7 +199,7 @@ const catAtlas = new Image();
 catAtlas.onload = () => { pinSprites.clear(); if (state.pins) state.pins.redrawSprites(); };
 catAtlas.src = CAT_ICONS.url;
 function iconKeyOf(m) {
-    if (m.cat !== "box") return m.cat;
+    if (m.cat !== "box") return (CAT_BY_KEY[m.cat] && CAT_BY_KEY[m.cat].icon) || m.cat; // у своих категорий автора (js/marker-edits.js) значок чужой
     const t = m.titleEn || "";
     if (/password/i.test(t)) return "box-password";
     if (/high.?security/i.test(t)) return "box-secure";
@@ -207,7 +207,7 @@ function iconKeyOf(m) {
     if (/challenge/i.test(t)) return "box-challenge";
     return "box";
 }
-function catIconHtml(c, icon = c.key) {
+function catIconHtml(c, icon = c.icon || c.key) {
     const i = CAT_ICONS.index[icon];
     if (i == null) return `<i class="sb-filter-icon icon-${c.icon}" style="--c:${iconColor(c.key)}"></i>`;
     const x = (i % CAT_ICONS.cols) / (CAT_ICONS.cols - 1) * 100, y = Math.floor(i / CAT_ICONS.cols) / (CAT_ICONS.rows - 1) * 100;
@@ -234,7 +234,7 @@ function drawPinIcon(ctx, icon, def, cx, cy, r, px, k, color) {
     ctx.restore();
 }
 
-function buildPinSprite(cat, found, icon = cat) {
+function buildPinSprite(cat, found, icon = (CAT_BY_KEY[cat] && CAT_BY_KEY[cat].icon) || cat) {
     const k = SPRITE_K;
     const def = CAT_BY_KEY[cat];
     const g = sbGeom(cat), col = found ? desaturate(iconColor(cat), 0.7) : iconColor(cat);
@@ -358,7 +358,7 @@ function initPins() {
         list: shownMarkers, pos: m => m.pos,
         sprite: m => {
             const found = state.found.has(String(m.id));
-            const icon = iconKeyOf(m), key = icon + (found ? "|1" : "|0");
+            const icon = iconKeyOf(m), key = m.cat + "/" + icon + (found ? "|1" : "|0");
             return { key: "sb-" + key, draw: () => { let sp = pinSprites.get(key); if (!sp) pinSprites.set(key, sp = buildPinSprite(m.cat, found, icon)); return sp; } };
         },
         // подсвеченные категории (кнопка с лупой): над остальными и со свечением; найденные не подсвечиваются

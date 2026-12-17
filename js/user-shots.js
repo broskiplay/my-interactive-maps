@@ -190,7 +190,7 @@
             /** Кнопка или статус в окне метки. Пусто, если у метки есть изображение или это личная метка игрока. */
             slot(m, hasImage) {
                 opened = m;
-                if (!shots || hasImage || m.user) return "";
+                if (!shots || hasImage || m.user || /^bp-/.test(m.id)) return ""; // bp-… — метка автора (js/marker-edits.js), снимок ставит он сам
                 if (pending.has(String(m.id))) return '<p class="us-status">Ваш скриншот на проверке</p>';
                 return `<button type="button" class="us-add" data-shot="${esc(m.id)}">${CAMERA}<span>Добавить скриншот</span></button>`;
             }

@@ -74,3 +74,34 @@ html[data-game] .bp-card-wrap .us-status { margin: 0; padding: 10px 12px; border
     html[data-game] .bp-card-wrap .us-add:hover { background: color-mix(in srgb, var(--sp-accent) 14%, transparent); transform: none; }
     .us-btn:not(:disabled):hover { filter: brightness(1.08); }
 }
+
+/* Новая метка автора (js/marker-edits.js): своя категория и выбор значка */
+.us-field select {
+    width: 100%; min-height: var(--control-height); padding: 10px 12px; border: 1px solid var(--sp-edge); border-radius: var(--radius-lg);
+    background: var(--sp-btn); color: var(--sp-text); font: 400 16px/1.45 var(--font-ui);
+}
+.us-field select:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 1px; }
+.me-cat { display: grid; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--sp-edge); border-radius: var(--radius-lg); min-width: 0; }
+.me-cat legend { padding: 0 6px; font-size: 13px; font-weight: 700; color: var(--sp-accent); }
+.me-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+.me-color input { width: 56px; padding: 4px; cursor: pointer; }
+.me-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--sp-muted); }
+.me-icons { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; padding: 2px; }
+.me-icon {
+    display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--sp-edge); border-radius: var(--radius-md);
+    background: var(--sp-btn); color: var(--sp-text); font: 600 12px var(--font-ui); cursor: pointer;
+}
+.me-icon canvas { max-width: 36px; max-height: 40px; height: auto; pointer-events: none; }
+.me-icon:hover { border-color: color-mix(in srgb, var(--sp-accent) 60%, var(--sp-edge)); }
+.me-icon[aria-checked="true"] { border-color: var(--sp-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sp-accent) 45%, transparent); }
+.me-icon:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 1px; }
+#sidebar .me-add-btn { width: 100%; margin-top: 8px; }
+.me-pick { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+.me-preview { display: grid; justify-items: center; gap: 4px; margin: 0; min-width: 84px; }
+.me-pin {
+    display: grid; place-items: center; width: 64px; height: 64px; border: 1px solid var(--sp-edge); border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--sp-btn) 70%, var(--sp-base));
+}
+.me-pin canvas { transform: scale(1.5); }
+.me-pin:empty::after { content: attr(data-empty); padding: 4px; font-size: 11px; text-align: center; color: var(--sp-muted); }
+.me-preview figcaption { font-size: 11px; color: var(--sp-muted); text-align: center; max-width: 84px; line-height: 1.2; }
