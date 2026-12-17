@@ -13,12 +13,13 @@
 
     // Окошко о новой функции: один раз на браузер, а у вошедшего — на аккаунт (отметка хранится и на сервере, a=intro)
     const INTRO_KEY = "bp_shots_intro";
+    const INTRO_END = Date.parse("2026-12-21T00:00:00+04:00"); // полночь по Самаре
     const intro = {
         dlg: null,
         seen() { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch (e) { return false; } },
         remember() { try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) { /* нет доступа: покажется в следующий раз */ } },
         show(onSeen) {
-            if (this.dlg || this.seen() || document.body.dataset.announcement || document.documentElement.classList.contains("bp-embed")) return;
+            if (Date.now() >= INTRO_END || this.dlg || this.seen() || document.body.dataset.announcement || document.documentElement.classList.contains("bp-embed")) return;
             // ждём, пока уйдёт загрузочный экран и закроется другое окно
             if (document.hidden || document.getElementById("map-loader") || document.querySelector("dialog[open]")) { setTimeout(() => this.show(onSeen), 800); return; }
             const dlg = this.dlg = document.createElement("dialog");
@@ -31,7 +32,8 @@
                 `<div class="us-actions"><button type="button" class="us-btn is-main" autofocus>Круто!</button></div></div>`;
             dlg.addEventListener("keydown", e => e.stopPropagation());
             dlg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => dlg.close()));
-            dlg.addEventListener("close", () => { dlg.remove(); this.dlg = null; });
+            const expiry = setTimeout(() => dlg.close(), INTRO_END - Date.now());
+            dlg.addEventListener("close", () => { clearTimeout(expiry); dlg.remove(); this.dlg = null; });
             document.body.appendChild(dlg);
             dlg.showModal();
             document.body.dataset.announcement = "shots";
@@ -76,7 +78,7 @@
                 } catch (e) { known = false; /* статус не узнали — повторную отправку отклонит сервер */ }
             }
             redraw();
-            if (user !== who || !known) return;
+            if (user !== who || !known || Date.now() >= INTRO_END) return;
             if (closedBefore) { intro.remember(); if (intro.dlg) intro.dlg.close(); }
             else if (intro.seen()) introSeen();     // увидел как гость, потом вошёл
             else if (!blocked) intro.show(introSeen);

@@ -1,3 +1,4 @@
+import { TELEGRAM_URL } from "@/lib/data";
 import type { ReactNode } from "react";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -9,7 +10,7 @@ import { GameSearch, type FindGame } from "./game-search";
 export const TWITCH_LIVE_SCRIPT = "/js/twitch-live.js?v=1";
 /** Скрипты самой шапки на всех страницах: эфир Twitch, «Очередь правок» автора (#admin-reports) и колокольчик обновлений (#tb-new).
  *  Только внешние файлы: встроенные скрипты assemble.mjs вырезает из шаблона базы и категорий. */
-export const TOPBAR_SCRIPTS = [TWITCH_LIVE_SCRIPT, "/js/admin-reports.js?v=3", "/js/updates-bell.js?v=1", "/js/telegram.js?v=3"];
+export const TOPBAR_SCRIPTS = [TWITCH_LIVE_SCRIPT, "/js/admin-reports.js?v=3", "/js/updates-bell.js?v=1", "/js/telegram.js?v=4"];
 
 /**
  * Шапка сайта — одна для всех страниц: логотип, поиск игры, тема, вход.
@@ -31,7 +32,7 @@ function updatesToken(): string {
 /** search — своё поле вместо поиска игр (на картах — поиск меток), searchLabel — подпись лупы на телефоне. */
 export function Topbar({ games, search, searchLabel = "Найти игру", children }: { games?: FindGame[]; search?: ReactNode; searchLabel?: string; children?: ReactNode }) {
   return (
-    <header className="bx-top" id="topbar">
+    <header className="bx-top" id="topbar" data-telegram-url={TELEGRAM_URL}>
       {/* #twitch-live и .is-twitch-live у #topbar переключает js/twitch-live.js; «В ЭФИРЕ» — поверх места, шапка не сдвигается */}
       <div className="bx-brand-box">
         <a className="bx-brand" href="/" aria-label="BroskiPlay — на главную">

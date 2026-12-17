@@ -1,4 +1,3 @@
-import { TELEGRAM_URL } from "@/lib/data";
 import { Database, Gamepad, Home, User } from "@/components/shell/icons";
 
 import type { RailItem } from "@/lib/pages";
@@ -28,12 +27,6 @@ export function Rail({ active, home = false, dbHref = "/db/" }: { active: RailIt
       <a className={cls("profile")} href="/cabinet/" {...cur("profile")}>
         <User />
         <span>Профиль</span>
-      </a>
-      <a className="bx-rail-item bx-telegram" href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Группа BroskiPlay в Telegram">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M2 11 21 3l-3.5 18-7.5-6 6-6-8 5z" />
-        </svg>
-        <span>Telegram</span>
       </a>
     </nav>
   );

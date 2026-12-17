@@ -443,8 +443,8 @@ html[data-shell] body { padding: 0; }
 @media (prefers-reduced-motion: reduce) { .bx-skip { transition: none; } }
 
 /* Канал проекта */
-.bx-rail .bx-telegram { color: var(--bx-cyan); }
-.bx-telegram svg, .bx-tg svg { fill: currentColor; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.cab .bx-telegram { color: var(--bx-cyan); text-decoration: none; }
+.cab .bx-telegram svg, .bx-tg svg { fill: currentColor; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
 .bx-tg {
     box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(440px, 92vw); max-height: 92dvh;
     padding: 32px; border: 1px solid color-mix(in srgb, var(--bx-cyan) 35%, transparent); border-radius: 26px; overflow: auto;
@@ -482,4 +482,17 @@ html[data-shell] body { padding: 0; }
 @media (max-width: 680px), (max-height: 560px) {
     dialog.bx-tg { padding: 32px 22px 22px; }
     dialog.bx-tg img { display: none; }
+}
+
+.bx-tg-short { display: none; }
+@media (max-width: 999px), (max-height: 599px) {
+    .bx-map:has(#sidebar:not(.collapsed)) .bx-tg-mini { display: none; }
+    .bx-tg-mini {
+        inset: auto 12px 64px auto; z-index: 5; transform: none; width: auto; padding: 0 40px 0 0;
+        border-radius: var(--radius-full);
+    }
+    .bx-tg-mini :is(.bx-tg-brand, h2, img, .bx-tg-wide) { display: none; }
+    .bx-tg-mini a { margin: 0; padding: 0 12px; min-height: 40px; border-radius: var(--radius-full); }
+    .bx-tg-mini .bx-tg-short { display: flex; align-items: center; gap: 6px; }
+    .bx-tg-short svg { width: 18px; height: 18px; }
 }

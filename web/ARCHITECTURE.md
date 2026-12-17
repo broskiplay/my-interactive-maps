@@ -279,7 +279,7 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   ≤1920 px в `/assets/user-assets/popups/<игра>/` (эту папку rsync при публикации не трогает), прочие заявки метки
   удаляются. Очередь, принятые и блокировки — `~/broskiplay.ru/shots.sqlite`, токен Диска — `~/broskiplay.ru/yadisk.token`
   (оба вне public_html). Игры, карты и их адреса сервер берёт из `data/progress-maps.json` (исключения — `$CLOSED`).
-  Новая игра: подключить `user-shots.css/js` и `UserShots.init` в её `app.js`; папка на Диске создаётся сама. Окошко о новой функции (`intro` в `user-shots.js`) — один раз: `bp_shots_intro` в браузере и таблица
+  Новая игра: подключить `user-shots.css/js` и `UserShots.init` в её `app.js`; папка на Диске создаётся сама. Окошко о новой функции (`intro` в `user-shots.js`) — один раз до 00:00 21.12.2026 по Самаре: `bp_shots_intro` в браузере и таблица
   `intro` на сервере для вошедших. Нет PHP (GitHub Pages) — кнопки и окошка нет. Описано в `privacy.html#screenshots`.
   UID замазывается, а водяной знак (`api/lib/watermark.png`) ставится сразу при отправке — `api/lib/shot-image.php`;
   место UID сервер знает только у Silver Palace (`shot_uid_box`).
