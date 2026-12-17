@@ -218,6 +218,8 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
 
 ## 7. Прогресс и внешние сервисы
 
+- Группа Telegram — ссылка в `rail.tsx`, приглашение в `js/telegram.js` через `TOPBAR_SCRIPTS`, QR в `img/telegram.webp`. Просмотр сохраняется при показе в `bp_telegram_intro` и у вошедших в Firestore `users/{uid}/mapProgress/bp_notices.telegram`. Событие `bp-auth-state` из `firebase-lazy.js` сообщает о смене входа. На одной странице показываем только один анонс (`body.dataset.announcement`), в том числе для скриншотов.
+
 - **localStorage** — найденное, свои метки, настройки, вид карты, заметки,
   флажки, избранное и недавние карты. Ключи зависят от игры и карты.
 - **Firebase Authentication + Firestore** — Google-вход и синхронизация карт;

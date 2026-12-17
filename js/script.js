@@ -1483,7 +1483,7 @@ onDomReady(() => {
     // человек уже входил (сессия Firebase лежит в IndexedDB) или собирается войти
     // (навёл/коснулся кнопки «Войти»). Гостям он не скачивается вовсе.
     const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
-    const SIGNED_IN_KEY = "bp_signed_in";
+
     let authPromise = null;
     let auth = null;
     let lastUid = null;
@@ -1519,32 +1519,8 @@ onDomReady(() => {
         return authPromise;
     }
 
-    // Есть ли сохранённая сессия Firebase (вход мог быть и на странице карты).
-    // indexedDB.open вызываем только для уже существующей базы, чтобы не создать пустую.
-    async function hasSavedSession() {
-        try { if (localStorage.getItem(SIGNED_IN_KEY) === "1") return true; } catch (e) { /* нет доступа */ }
-        try {
-            if (!window.indexedDB || typeof indexedDB.databases !== "function") return false;
-            const dbs = await indexedDB.databases();
-            if (!dbs.some(d => d.name === "firebaseLocalStorageDb")) return false;
-            return await new Promise((resolve) => {
-                const req = indexedDB.open("firebaseLocalStorageDb");
-                req.onerror = () => resolve(false);
-                req.onsuccess = () => {
-                    const db = req.result;
-                    try {
-                        if (!db.objectStoreNames.contains("firebaseLocalStorage")) { db.close(); resolve(false); return; }
-                        const count = db.transaction("firebaseLocalStorage", "readonly").objectStore("firebaseLocalStorage").count();
-                        count.onsuccess = () => { db.close(); resolve(count.result > 0); };
-                        count.onerror = () => { db.close(); resolve(false); };
-                    } catch (e) { db.close(); resolve(false); }
-                };
-            });
-        } catch (e) { return false; }
-    }
-
     function renderAuthState(user) {
-        try { user ? localStorage.setItem(SIGNED_IN_KEY, "1") : localStorage.removeItem(SIGNED_IN_KEY); } catch (e) { /* нет доступа */ }
+        window.BPFirebase.setSignedIn(!!user);
         const statusEl = document.getElementById("auth-status");
         const btnEl = document.getElementById("auth-btn");
         const avatarEl = document.getElementById("auth-avatar");
@@ -1618,5 +1594,5 @@ onDomReady(() => {
     ["pointerenter", "touchstart", "focus"].forEach(type =>
         authBtn.addEventListener(type, () => { loadFirebase(); }, { once: true, passive: true }));
     // Уже входил — поднимаем сессию после загрузки страницы, не мешая первой отрисовке
-    afterPageLoad(() => hasSavedSession().then(saved => { if (saved) loadFirebase(); }));
+    afterPageLoad(() => window.BPFirebase.hasSavedSession().then(saved => { if (saved) loadFirebase(); }));
 });

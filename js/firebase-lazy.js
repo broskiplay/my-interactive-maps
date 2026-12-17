@@ -66,6 +66,7 @@
     }
 
     function setSignedIn(on) {
+        window.dispatchEvent(new Event("bp-auth-state"));
         try { if (on) localStorage.setItem(SIGNED_IN_KEY, "1"); else localStorage.removeItem(SIGNED_IN_KEY); } catch (e) { /* нет доступа */ }
     }
 

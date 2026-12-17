@@ -441,3 +441,45 @@ html[data-shell] body { padding: 0; }
 .bx-skip:focus-visible { transform: none; outline: 2px solid var(--bx-cyan, #54dcff); outline-offset: 2px; }
 #bx-content:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { .bx-skip { transition: none; } }
+
+/* Канал проекта */
+.bx-rail .bx-telegram { color: var(--bx-cyan); }
+.bx-telegram svg, .bx-tg svg { fill: currentColor; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.bx-tg {
+    box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(440px, 92vw); max-height: 92dvh;
+    padding: 32px; border: 1px solid color-mix(in srgb, var(--bx-cyan) 35%, transparent); border-radius: 26px; overflow: auto;
+    background: radial-gradient(ellipse at 50% -18%, color-mix(in srgb, var(--bx-cyan) 24%, var(--bx-bg)), transparent 56%), var(--bx-bg);
+    box-shadow: var(--bx-sh-pop), var(--bx-glow-cyan); color: var(--bx-text);
+    font: 500 15px/1.55 var(--bx-font); text-align: center;
+}
+.bx-tg::backdrop { background: var(--bx-scrim); backdrop-filter: blur(5px); }
+.bx-tg button {
+    position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; padding: 0;
+    background: transparent; color: var(--bx-muted); font: 400 26px/1 var(--bx-font); cursor: pointer; border: 0; border-radius: 50%;
+}
+.bx-tg button:hover { color: var(--bx-text); background: var(--bx-surface); }
+.bx-tg-brand { display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--bx-cyan); font-weight: 800; }
+.bx-tg-brand svg { width: 24px; height: 24px; }
+.bx-tg h2 { margin: 18px 0 10px; font: 700 clamp(19px, 5vw, 23px)/1.3 var(--bx-font-display); letter-spacing: -.03em; color: inherit; }
+.bx-tg h2:focus { outline: none; }
+.bx-tg p { margin: 0 auto; max-width: 320px; color: var(--bx-muted); }
+.bx-tg img { display: block; margin: 22px auto 0; border-radius: 16px; }
+.bx-tg a {
+    display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 24px; padding: 13px 10px;
+    border-radius: 14px; background: var(--bx-lime); color: var(--bx-on-lime); font-weight: 800; text-decoration: none;
+}
+.bx-tg a:hover { background: color-mix(in srgb, var(--bx-lime) 80%, white); }
+.bx-tg-mini {
+    inset: 50% 16px auto auto; transform: translateY(-50%); width: 170px; padding: 16px 12px 12px;
+    font-size: 13px; z-index: 405; border-radius: 18px;
+}
+.bx-tg-mini button { top: 0; right: 0; }
+.bx-tg-mini .bx-tg-brand { font-size: 0; gap: 0; }
+.bx-tg-mini h2 { font-size: 12px; margin: 8px auto; }
+.bx-tg-mini p, .bp-focus .bx-tg-mini { display: none; }
+.bx-tg-mini img { width: 123px; height: 123px; margin-top: 12px; border-radius: 12px; }
+.bx-tg-mini a { margin-top: 12px; padding: 9px 0; gap: 4px; border-radius: 10px; }
+@media (max-width: 680px), (max-height: 560px) {
+    dialog.bx-tg { padding: 32px 22px 22px; }
+    dialog.bx-tg img { display: none; }
+}

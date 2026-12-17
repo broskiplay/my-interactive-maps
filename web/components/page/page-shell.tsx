@@ -11,7 +11,7 @@ import "../../app/globals.css";
 export const PAGE_VIEWPORT = { width: "device-width", initialScale: 1 };
 
 // шапке нужен вход (auth-lite) — раньше его подключал блок старого меню
-const SHELL_SCRIPTS = ["/js/firebase-lazy.js?v=1", "/js/auth-lite.js?v=6", ...TOPBAR_SCRIPTS];
+const SHELL_SCRIPTS = ["/js/firebase-lazy.js?v=2", "/js/auth-lite.js?v=6", ...TOPBAR_SCRIPTS];
 const file = (s: LegacyScript) => (typeof s === "string" ? s.replace(/[?#].*$/, "") : null);
 
 /** Документ отдельной страницы: <html> и <head> исходной страницы, data-shell — раскладка внутри каркаса. */
@@ -21,7 +21,7 @@ export function PageDocument({ page, children }: { page: PageKey; children: Reac
     <html {...props(p.htmlAttrs)} data-shell="" suppressHydrationWarning>
       <head>
         <RawHead tags={p.head} />
-        <link rel="stylesheet" href="/css/shell.css?v=dark17" />
+        <link rel="stylesheet" href="/css/shell.css?v=dark18" />
         <link rel="stylesheet" href="/css/ui-system.css?v=dark6" />
       </head>
       <body {...props(p.bodyAttrs)}>{children}</body>

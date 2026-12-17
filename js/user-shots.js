@@ -17,10 +17,10 @@
         dlg: null,
         seen() { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch (e) { return false; } },
         remember() { try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) { /* нет доступа: покажется в следующий раз */ } },
-        show(onClose) {
-            if (this.dlg || this.seen()) return;
+        show(onSeen) {
+            if (this.dlg || this.seen() || document.body.dataset.announcement || document.documentElement.classList.contains("bp-embed")) return;
             // ждём, пока уйдёт загрузочный экран и закроется другое окно
-            if (document.getElementById("map-loader") || document.querySelector("dialog[open]")) { setTimeout(() => this.show(onClose), 800); return; }
+            if (document.hidden || document.getElementById("map-loader") || document.querySelector("dialog[open]")) { setTimeout(() => this.show(onSeen), 800); return; }
             const dlg = this.dlg = document.createElement("dialog");
             dlg.className = "us-dlg us-intro";
             dlg.setAttribute("aria-labelledby", "us-intro-title");
@@ -31,9 +31,12 @@
                 `<div class="us-actions"><button type="button" class="us-btn is-main" autofocus>Круто!</button></div></div>`;
             dlg.addEventListener("keydown", e => e.stopPropagation());
             dlg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => dlg.close()));
-            dlg.addEventListener("close", () => { dlg.remove(); this.dlg = null; this.remember(); onClose(); });
+            dlg.addEventListener("close", () => { dlg.remove(); this.dlg = null; });
             document.body.appendChild(dlg);
             dlg.showModal();
+            document.body.dataset.announcement = "shots";
+            this.remember();
+            onSeen();
         }
     };
 
@@ -75,16 +78,16 @@
             redraw();
             if (user !== who || !known) return;
             if (closedBefore) { intro.remember(); if (intro.dlg) intro.dlg.close(); }
-            else if (intro.seen()) introClosed();     // закрыл как гость, потом вошёл
-            else if (!blocked) intro.show(introClosed);
+            else if (intro.seen()) introSeen();     // увидел как гость, потом вошёл
+            else if (!blocked) intro.show(introSeen);
         }
 
-        const introClosed = () => { if (user) call({ a: "intro" }).catch(() => { /* отправится при следующем входе */ }); };
+        const introSeen = () => { if (user) call({ a: "intro" }).catch(() => { /* отправится при следующем входе */ }); };
         // Гостю показываем сразу; кто уже входил — ждём, что ответит сервер (loadMine)
         function introForGuest() {
             const lazy = window.BPFirebase;
-            if (!lazy) intro.show(introClosed);
-            else lazy.hasSavedSession().then(saved => { if (!saved) intro.show(introClosed); });
+            if (!lazy) intro.show(introSeen);
+            else lazy.hasSavedSession().then(saved => { if (!saved) intro.show(introSeen); });
         }
 
         // Входом на карте управляет её app.js (кнопка в шапке), здесь только слушаем, кто вошёл
