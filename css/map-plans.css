@@ -1,0 +1,28 @@
+/* План помещения/канализации поверх карты (js/map-plans.js): плашка с названием, этажами и выходом — снизу по центру карты */
+.bp-plan { position: fixed; z-index: 1090; left: calc(var(--bx-rail-w, 0px) + (100vw - var(--bx-rail-w, 0px)) / 2); bottom: calc(var(--bx-dock, 0px) + 18px); transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: calc(100vw - 24px); pointer-events: none; }
+.bp-plan[hidden] { display: none; }
+.bp-plan > * { pointer-events: auto; }
+.bp-plan-head, .bp-plan-floors { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 16px; background: var(--sp-glass-sheen), var(--sp-bar-glass);
+    box-shadow: var(--sp-glass-edge), var(--sp-raise); -webkit-backdrop-filter: blur(var(--sp-blur-strong)); backdrop-filter: blur(var(--sp-blur-strong)); }
+.bp-plan-name { padding: 0 10px; font: 600 14px/1.2 Manrope, system-ui, sans-serif; color: var(--sp-text); }
+.bp-plan-exit, .bp-plan-floors button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 11px; font: 600 13px/1 Manrope, system-ui, sans-serif; cursor: pointer;
+    color: var(--sp-text); background: var(--bp-chip-glass); box-shadow: var(--bp-chip-edge); transition: background .15s, color .15s; }
+.bp-plan-exit:hover, .bp-plan-floors button:hover { background: color-mix(in srgb, var(--sp-tint) 16%, transparent); }
+.bp-plan-floors button { min-width: 48px; padding: 0 12px; }
+.bp-plan-floors button.on { color: var(--text-on-accent); background: var(--sp-accent); box-shadow: none; }
+.bp-short { display: none; }
+.bp-plan-floors[hidden] { display: none; }
+.bp-plan button:focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: 2px; }
+@media (max-width: 680px) {
+    /* на телефоне — сверху, под шапкой: снизу плашка закрывала бы окно метки */
+    .bp-plan { left: 10px; right: 64px; top: calc(var(--bx-top-h, 64px) + 8px); bottom: auto; transform: none; align-items: stretch; max-width: none; gap: 6px; }
+    .bp-plan-head { justify-content: space-between; }
+    .bp-plan-name { flex: 1; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    .bp-plan-exit { flex: none; min-height: 36px; padding: 0 11px; font-size: 12px; }
+    .bp-full { display: none; }
+    .bp-short { display: inline; }
+    .bp-plan-floors button { padding: 0 10px; }
+    .bp-plan-floors { overflow-x: auto; scrollbar-width: none; }
+    .bp-plan-floors button { flex: none; min-height: 36px; white-space: nowrap; }
+}

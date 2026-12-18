@@ -828,6 +828,42 @@
             return M;
         };
 
+        // ----- Картинка поверх карты (планы помещений и канализации) -----
+        // o.dim — на сколько (0…1) затемнить подложку под картинкой. set(url, bounds [[s, w], [n, e]]) меняет картинку, show()/hide() — показ.
+        // Слои лежат под метками (bp-pins), над тайлами.
+        let overlaySeq = 0;
+        M.addImageOverlay = (o = {}) => {
+            const id = "bp-img" + (++overlaySeq);
+            let want = null, shown = false, ready = false;
+            const quad = bounds => {
+                const b = boundsOf(bounds), sw = lngLat([b.s, b.w]), ne = lngLat([b.n, b.e]);
+                return [[sw[0], ne[1]], [ne[0], ne[1]], [ne[0], sw[1]], [sw[0], sw[1]]];
+            };
+            const apply = () => {
+                if (!ready || !want) return;
+                const src = map.getSource(id);
+                if (!src) {
+                    const before = map.getLayer("bp-pins") ? "bp-pins" : undefined;
+                    if (o.dim) {
+                        const W = [[-180, -85.05], [180, -85.05], [180, 85.05], [-180, 85.05], [-180, -85.05]];
+                        map.addSource(id + "-dim", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [W] } } });
+                        map.addLayer({ id: id + "-dim", type: "fill", source: id + "-dim", paint: { "fill-color": o.dimColor || "#05070f", "fill-opacity": 0, "fill-antialias": false } }, before);
+                    }
+                    map.addSource(id, { type: "image", url: want.url, coordinates: quad(want.bounds) });
+                    map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": 0, "raster-fade-duration": 0, "raster-resampling": "linear" } }, before);
+                } else src.updateImage({ url: want.url, coordinates: quad(want.bounds) });
+                map.setPaintProperty(id, "raster-opacity", shown ? 1 : 0);
+                if (o.dim) map.setPaintProperty(id + "-dim", "fill-opacity", shown ? o.dim : 0);
+            };
+            whenReady(() => { ready = true; apply(); });
+            const api = {
+                set(url, bounds) { want = { url, bounds }; apply(); return api; },
+                show() { shown = true; apply(); return api; },
+                hide() { shown = false; apply(); return api; }
+            };
+            return api;
+        };
+
         // ----- Метки -----
         let pins = null;
         M.addPins = cfg => { M.pinsCfg = cfg; return (pins = Pins(M, map, cfg, whenReady, fire)); };
@@ -864,7 +900,7 @@
     //   geom(m), scale(zoomLeaflet) — размер на зуме, list() — видимые метки, pos(m) — [lat, lng], id(m)
     //   sprite(m) → { key, draw: () => canvas }, ratio — плотность спрайтов (2 на Retina)
     //   lit(m) — подсвечена (над остальными, со свечением), glow() → canvas свечения, glowR, glowScale(g)
-    //   badges(m) → { flag, note } | null, badgeSprite(kind) → canvas (плотность badgeRatio, радиус badgeR)
+    //   badges(m) → { flag, note, under } | null (under — метка под землей: стрелка вниз справа снизу), badgeSprite(kind) → canvas (плотность badgeRatio, радиус badgeR)
     //   hit(g) → { dy, r } — круг попадания по «головке» (в единицах спрайта), tol — запас под палец, px
     // }
     function Pins(M, map, cfg, whenReady, fireMap) {
@@ -917,10 +953,11 @@
             // Размер — как в MapExtras.badges: радиус max(5.5, 0.56·r·k), центр на ±0.76·r·k от центра «головки».
             if (cfg.badgeSprite) {
                 const bR = cfg.badgeR || 7, br = cfg.badgeRatio || 3;
-                ["star", "later", "note"].forEach(k => addImage("bp-badge-" + k, () => cfg.badgeSprite(k), br));
-                geoms.forEach((g, i) => [1, -1].forEach(side => {
+                ["star", "later", "note", "under"].forEach(k => addImage("bp-badge-" + k, () => cfg.badgeSprite(k), br));
+                // s: 1 — флажок (справа сверху), -1 — заметка (слева сверху), 2 — «под землей» (справа снизу)
+                geoms.forEach((g, i) => [1, -1, 2].forEach(side => {
                     map.addLayer({
-                        id: `bp-badges-${i}-${side > 0 ? "f" : "n"}`, type: "symbol", source: "bp-badges",
+                        id: `bp-badges-${i}-${side === 1 ? "f" : side === 2 ? "u" : "n"}`, type: "symbol", source: "bp-badges",
                         filter: ["all", ["==", ["get", "g"], i], ["==", ["get", "s"], side]],
                         layout: {
                             "icon-image": ["concat", "bp-badge-", ["get", "b"]], "icon-anchor": "center",
@@ -928,7 +965,7 @@
                             "icon-allow-overlap": true, "icon-ignore-placement": true
                         },
                         paint: {
-                            "icon-translate": zoomExpr(k => ["literal", [side * 0.76 * g.r * k, (g.cy - g.ay) * k - 0.76 * g.r * k]])
+                            "icon-translate": zoomExpr(k => ["literal", side === 2 ? [0.76 * g.r * k, (g.cy - g.ay) * k + 0.76 * g.r * k] : [side * 0.76 * g.r * k, (g.cy - g.ay) * k - 0.76 * g.r * k]])
                         }
                     });
                 }));
@@ -961,6 +998,7 @@
                     const b = cfg.badges && cfg.badges(m);
                     if (b && b.flag) badgeF.push({ type: "Feature", geometry: { type: "Point", coordinates: it.c }, properties: { g: it.g, s: 1, b: b.flag } });
                     if (b && b.note) badgeF.push({ type: "Feature", geometry: { type: "Point", coordinates: it.c }, properties: { g: it.g, s: -1, b: "note" } });
+                    if (b && b.under) badgeF.push({ type: "Feature", geometry: { type: "Point", coordinates: it.c }, properties: { g: it.g, s: 2, b: "under" } });
                 }
                 map.getSource("bp-pins").setData({ type: "FeatureCollection", features: pinsF });
                 map.getSource("bp-lit").setData({ type: "FeatureCollection", features: litF });

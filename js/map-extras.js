@@ -355,7 +355,7 @@
         const ctx = c.getContext("2d");
         ctx.scale(k, k);
         ctx.beginPath(); ctx.arc(R, R, R - .8, 0, Math.PI * 2);
-        ctx.fillStyle = kind === "note" ? "#f4efe2" : FLAGS[kind].color;
+        ctx.fillStyle = kind === "note" ? "#f4efe2" : kind === "under" ? "#1b2440" : FLAGS[kind].color;
         ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 2; ctx.shadowOffsetY = .6;
         ctx.fill();
         ctx.shadowColor = "transparent";
@@ -368,6 +368,9 @@
                 ctx[i ? "lineTo" : "moveTo"](R + Math.cos(a) * rr, R + .3 + Math.sin(a) * rr);
             }
             ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill();
+        } else if (kind === "under") { // стрелка вниз: метка под землей
+            ctx.beginPath(); ctx.moveTo(R, R - 3.4); ctx.lineTo(R, R + 3); ctx.moveTo(R - 2.7, R + .4); ctx.lineTo(R, R + 3.2); ctx.lineTo(R + 2.7, R + .4);
+            ctx.lineWidth = 1.7; ctx.strokeStyle = "#7fd4ff"; ctx.stroke();
         } else if (kind === "later") {
             ctx.beginPath(); ctx.arc(R, R, 4.3, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
             ctx.beginPath(); ctx.moveTo(R, R - 2.8); ctx.lineTo(R, R); ctx.lineTo(R + 2.1, R + 1.2);
