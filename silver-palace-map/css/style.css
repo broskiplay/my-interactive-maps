@@ -235,7 +235,7 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
     flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center;
     border: 1.5px solid rgba(235, 230, 215, .85); box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 1px 3px rgba(0, 0, 0, .6);
 }
-/* глиф из цветного спрайта icons.webp (ячейка 64); адрес и размер спрайта задаёт js/categories.js, чтобы версия была одна с метками */
+/* глиф из цветного спрайта icons.webp (ячейка 64); адрес и размер спрайта задаёт js/app.js из ICON_SHEET, чтобы версия была одна с метками */
 .cp-glyph { display: block; width: 19px; height: 19px; background: var(--icon-sheet) var(--gx) var(--gy) / var(--icon-sheet-size) no-repeat; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
 .search-item .cp-glyph { width: 17px; height: 17px; }
 

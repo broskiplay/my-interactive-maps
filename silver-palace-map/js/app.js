@@ -170,6 +170,10 @@ const PIN = { w: 48, h: 64, cx: 24, cy: 26, r: 14, ax: 24, ay: 46, hover: 1.15 }
 // Меток тысячи, и стоят они густо: рисуем их мельче, а при приближении (с z14) — крупнее
 const pinScale = z => z >= mapCfg.pinFull ? 1.05 : z <= mapCfg.minZoom ? 0.62 : 0.62 + 0.43 * (z - mapCfg.minZoom) / (mapCfg.pinFull - mapCfg.minZoom);
 
+// Окна и фильтры (.cp-glyph) берут тот же файл, что и метки на карте: версия спрайта — только в categories.js
+document.documentElement.style.setProperty("--icon-sheet", `url("${ICON_IMG.src}")`);
+document.documentElement.style.setProperty("--icon-sheet-size", `${ICON_SHEET.w / ICON_SHEET.cell * 100}% ${ICON_SHEET.h / ICON_SHEET.cell * 100}%`);
+
 // Иконки — цветной спрайт icons.webp (categories.js: ICON_IMG), рисуются как есть.
 // после загрузки кэш спрайтов пинов сбрасывается и слой перерисовывается.
 function drawIcon(ctx, icon, cx, cy, size) {

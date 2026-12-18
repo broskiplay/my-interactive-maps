@@ -95,9 +95,6 @@ CATEGORIES.forEach(g => g.items.forEach(c => { CAT_BY_KEY[c.key] = c; }));
 const ICON_SHEET = { url: "icons.webp?v=5", w: 1024, h: 704, cell: 64 };
 const ICON_IMG = new Image();
 ICON_IMG.src = ICON_SHEET.url;
-// Окна и фильтры берут тот же файл, что и метки на карте: версия спрайта меняется только здесь
-document.documentElement.style.setProperty("--icon-sheet", `url("${ICON_IMG.src}")`);
-document.documentElement.style.setProperty("--icon-sheet-size", `${ICON_SHEET.w / ICON_SHEET.cell * 100}% ${ICON_SHEET.h / ICON_SHEET.cell * 100}%`);
 function iconSvg(icon) {
     if (!Array.isArray(icon)) return "";
     const px = icon[0] / (ICON_SHEET.w - ICON_SHEET.cell) * 100, py = icon[1] / (ICON_SHEET.h - ICON_SHEET.cell) * 100;
