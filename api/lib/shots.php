@@ -38,6 +38,9 @@ function db($private) {
     $db->exec('CREATE TABLE IF NOT EXISTS added (g TEXT, f TEXT, marker TEXT, cat TEXT, title TEXT, body TEXT, a REAL, b REAL, file TEXT, at INTEGER, PRIMARY KEY (g, f, marker))');
     // Свои категории автора: на все карты игры, в панели — в группе grp; icon — значок одной из категорий игры
     $db->exec('CREATE TABLE IF NOT EXISTS cats (g TEXT, key TEXT, name TEXT, icon TEXT, color TEXT, grp TEXT, at INTEGER, PRIMARY KEY (g, key))');
+    // Предложения новых меток от игроков (api/lib/suggest.php): cat — ключ категории игры, иначе cat_name/cat_group/cat_color/cat_icon — новая своя;
+    // shot = 1 — к предложению есть скриншот на Яндекс Диске (queue/<игра>/<id>.webp, уже готовый WebP); ready = 0 — файл ещё загружается
+    $db->exec('CREATE TABLE IF NOT EXISTS suggest (id TEXT PRIMARY KEY, g TEXT, f TEXT, map TEXT, uid TEXT, title TEXT, body TEXT, a REAL, b REAL, cat TEXT, cat_label TEXT, cat_name TEXT, cat_group TEXT, cat_color TEXT, cat_icon TEXT, shot INTEGER NOT NULL DEFAULT 0, ready INTEGER NOT NULL DEFAULT 0, at INTEGER)');
     return $db;
 }
 function q($db, $sql, $args = array()) { $s = $db->prepare($sql); $s->execute($args); return $s; }

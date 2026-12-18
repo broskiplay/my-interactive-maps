@@ -113,6 +113,18 @@
 .rq .rq-note .rq-field { width: 100%; background: var(--rq-panel); }
 .rq-phrases { display: flex; flex-wrap: wrap; gap: 8px; }
 .rq .rq-phrases .rq-b { padding: 8px 14px; border-radius: 99px; font-size: 13px; }
+.rq-edit { display: grid; gap: 12px; margin: 12px 0; }
+.rq-edit label, .rq-cat label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+.rq .rq-edit .rq-field { width: 100%; }
+.rq .rq-edit textarea.rq-field { padding: 12px 14px; font: 500 15px/1.4 Manrope, sans-serif; resize: vertical; cursor: text; }
+.rq .rq-edit input[type="color"].rq-field { width: 72px; padding: 4px; cursor: pointer; }
+.rq-cat { display: grid; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid var(--rq-btn-line); border-radius: 14px; }
+.rq-cat legend { padding: 0 6px; color: var(--sp-muted); font-size: 13px; }
+.rq-pic { position: relative; margin: 0; overflow: hidden; border-radius: 14px; background: var(--rq-deep); }
+.rq-pic img { display: block; width: 100%; max-height: 52vh; object-fit: contain; filter: blur(22px); transform: scale(1.1); }
+.rq-pic.is-clear img { filter: none; transform: none; }
+.rq-pic:not(:has(img:not([hidden]))) { min-height: 96px; }
+.rq .rq-pic .rq-b { position: absolute; z-index: 1; left: 50%; bottom: 14px; max-width: calc(100% - 24px); background: var(--rq-deep); transform: translateX(-50%); white-space: normal; }
 .rq-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .rq-main, .rq-more { display: flex; flex-wrap: wrap; gap: 10px; }
 .rq-more { flex: 1; }

@@ -12,10 +12,7 @@
 require __DIR__ . '/lib/google-user.php';
 require __DIR__ . '/lib/shot-image.php';
 require __DIR__ . '/lib/shots.php';
-
-const MAX_TITLE = 200;
-const MAX_DESC = 20000;
-const MAX_NAME = 60;
+require __DIR__ . '/lib/added.php';
 
 $public = dirname(__DIR__);
 $private = dirname($public);
@@ -46,18 +43,6 @@ function edits($db, $g, $f) {
         $cats[] = array('key' => $r['key'], 'name' => $r['name'], 'icon' => json_decode($r['icon'], true), 'color' => $r['color'], 'group' => $r['grp']);
     return array('rev' => md5(json_encode(array($out, $added, $cats))), 'edits' => (object) $out, 'added' => $added, 'cats' => $cats);
 }
-/** Строка из формы длиной от 1 до $max символов или ответ с ошибкой. */
-function need_text($k, $max, $what) {
-    $v = clean_text(post($k));
-    if ($v === null || $v === '' || mb_strlen($v, 'UTF-8') > $max) fail(400, $k, $what . ' — от 1 до ' . $max . ' символов');
-    return $v;
-}
-/** Место из a1, b1 в единицах файла данных. */
-function need_pos() {
-    $n = array(post('a1'), post('b1'));
-    foreach ($n as $v) if (!is_numeric($v) || !is_finite((float) $v) || abs((float) $v) > 1e6) fail(400, 'pos', 'Неверные координаты');
-    return array((float) $n[0], (float) $n[1]);
-}
 /** Снимок из формы — готовый WebP в открытой папке; возвращает имя файла. */
 function take_shot($public, $g) {
     list($tmp, $type) = uploaded_shot();
@@ -65,32 +50,6 @@ function take_shot($public, $g) {
     if ($webp === null) fail(500, 'convert', 'Не получилось обработать скриншот, попробуйте другой файл');
     return publish_shot($public, $g, $webp);
 }
-/** Категория новой метки: ключ категории игры или новая своя (тогда создаётся; с тем же названием — берётся прежняя). */
-function add_cat($db, $g) {
-    if (post('cat') !== '') {
-        if (!preg_match('~^[A-Za-z0-9_.:-]{1,60}$~', post('cat'))) fail(400, 'cat', 'Неизвестная категория');
-        return post('cat');
-    }
-    $name = need_text('cat_name', MAX_NAME, 'Название категории');
-    $group = need_text('cat_group', MAX_NAME, 'Группа');
-    // значок — JSON: имя («castle») или место в атласе ([x, y]), как icon в categories.js игры
-    $icon = json_decode(post('cat_icon'), true);
-    $ok = is_string($icon) ? preg_match('~^[A-Za-z0-9_.:-]{1,60}$~', $icon) : is_array($icon) && $icon && count($icon) <= 4;
-    if ($ok && is_array($icon)) foreach ($icon as $v) if (!is_int($v) && !is_float($v)) $ok = false;
-    if (!$ok) fail(400, 'cat_icon', 'Выберите значок');
-    if (!preg_match('~^#[0-9a-fA-F]{6}$~', post('cat_color'))) fail(400, 'cat_color', 'Неверный цвет');
-    $same = q($db, 'SELECT key FROM cats WHERE g = ? AND name = ?', array($g, $name))->fetchColumn();
-    if ($same) return $same;
-    $key = 'bp_' . bin2hex(openssl_random_pseudo_bytes(4));
-    q($db, 'INSERT INTO cats (g, key, name, icon, color, grp, at) VALUES (?, ?, ?, ?, ?, ?, ?)', array($g, $key, $name, json_encode($icon), strtolower(post('cat_color')), $group, time()));
-    return $key;
-}
-/** Текст из формы: одинаковые переводы строк, без управляющих символов. Не строка UTF-8 — null. */
-function clean_text($s) {
-    if (!preg_match('//u', $s)) return null;
-    return trim(preg_replace('~[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]~u', '', str_replace("\r", "\n", str_replace("\r\n", "\n", $s))));
-}
-
 try {
     $db = db($private);
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -116,15 +75,11 @@ try {
 
     if ($a === 'add') {
         $title = need_text('title', MAX_TITLE, 'Название');
-        $desc = clean_text(post('desc'));
-        if ($desc === null || mb_strlen($desc, 'UTF-8') > MAX_DESC) fail(400, 'desc', 'Описание длиннее ' . MAX_DESC . ' символов');
+        $desc = need_desc();
         $pos = need_pos();
         $name = isset($_FILES['file']) ? take_shot($public, $g) : null;
         try {
-            locked($db, function () use ($db, $g, $f, $title, $desc, $pos, $name) {
-                q($db, 'INSERT INTO added (g, f, marker, cat, title, body, a, b, file, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    array($g, $f, 'bp-' . bin2hex(openssl_random_pseudo_bytes(5)), add_cat($db, $g), $title, $desc, $pos[0], $pos[1], $name, time()));
-            });
+            locked($db, function () use ($db, $g, $f, $title, $desc, $pos, $name) { insert_added($db, $g, $f, $title, $desc, $pos, $name); });
         } catch (Exception $e) { if ($name) unpublish_shot($public, $g, $name); throw $e; }
         reply(edits($db, $g, $f));
     }

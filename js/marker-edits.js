@@ -1,6 +1,8 @@
 // Правки меток автором прямо на карте: название, описание, место, скриншот, снятие с сайта, новые метки и свои категории —
 // и показ всего этого всем. Новая метка — кнопка «Добавить метку на карту» в панели (только автору), id «bp-…».
 // Сервер — api/markers.php; файлы *-map/data не меняются, правки накладываются поверх них. Формы — css/user-shots.css.
+// Остальные посетители, войдя через Google, видят «Предложить метку на карту»: та же форма уходит в очередь правок (a=suggest в api/shots.php),
+// автор принимает предложение на /reports/. ?preview=… (страница /reports/, js/reports-page.js) показывает предложенную метку на карте без сервера.
 //
 // Карте настраивать нечего, модуль вызывают общие:
 //   js/map-boot.js   — load(адрес файла меток) вместе с данными, затем apply(данные) перед prepare карты;
@@ -14,6 +16,16 @@
     const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
     let file = "", base = null, raw = null, rev = "", edits = {}, added = [], cats = [];
+
+    // Предпросмотр предложенной метки на /reports/: ?preview=<base64 JSON {t, p: [a, b], c | n, g, k, i}> — название, место, категория или новая (название, группа, цвет, значок)
+    const PREVIEW = (() => {
+        try {
+            const q = new URLSearchParams(location.search).get("preview");
+            if (!q) return null;
+            const v = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.replace(/-/g, "+").replace(/_/g, "/")), ch => ch.charCodeAt(0))));
+            return v && Array.isArray(v.p) && v.p.every(Number.isFinite) ? v : null;
+        } catch (e) { return null; }
+    })();
 
     // ---------- Наложение правок на данные карты ----------
     // Dimraeth хранит метки коротко: t — название, d — описание, x и y — место; у остальных title, desc, lat и lng
@@ -78,14 +90,31 @@
     async function load(url) {
         file = String(url).split("?")[0].split("/").pop();
         if (game) take(await fetchEdits());
+        if (PREVIEW) {
+            const c = PREVIEW.c || "bp_preview_cat";
+            added = added.concat({ id: "bp-preview", cat: c, title: String(PREVIEW.t || "Новая метка"), desc: "", pos: PREVIEW.p });
+            if (!PREVIEW.c) cats = cats.concat({ key: c, name: String(PREVIEW.n || ""), icon: PREVIEW.i, color: PREVIEW.k || "#4f8fe6", group: String(PREVIEW.g || "Предложения") });
+        }
     }
     function apply(data) {
         if (!data || !Array.isArray(data.markers)) return;
         raw = data; base = data.markers;
         merge();
+        if (PREVIEW) { showPreview(); return; } // карта в окне очереди: чужих правок не ждём
         setInterval(poll, POLL);
         document.addEventListener("visibilitychange", poll);
         watchOwner();
+    }
+    // Метку-предпросмотр сразу открываем: карта ещё строится, ждём её
+    function showPreview() {
+        let tries = 0;
+        const t = setInterval(() => {
+            let m = null;
+            try { m = current("bp-preview"); } catch (e) { /* state ещё не создан */ }
+            if (!m && ++tries < 80) return;
+            clearInterval(t);
+            if (m && state.pins && state.pins.has(m)) openMarkerPopup(m);
+        }, 400);
     }
     let late = false; // правки пришли, но человек читает окно метки — обновим карту, когда он его закроет
     async function poll() {
@@ -299,8 +328,14 @@
         try { const c = buildPinSprite(key, false); c.style.width = c.width / (window.devicePixelRatio > 1 ? 2 : 1) + "px"; return c; }
         catch (e) { return null; } finally { delete CAT_BY_KEY[key]; }
     }
+    const player = () => !window.BPOwner && !!(window.UserShots && UserShots.current) && !!rev; // rev — сервер ответил: без него (GitHub Pages) предлагать некуда
     function addMarker() {
-        if (!window.BPOwner || !base) return;
+        if (!base) return;
+        if (!window.BPOwner) {
+            if (!player()) return;
+            const us = UserShots.current;
+            if (!us.signedIn()) return loginFirst(us);
+        }
         if (typeof collapseOverMap === "function") collapseOverMap(); // на телефоне панель закрывает карту (js/map-core.js)
         MapExtras.pickPlace(null, {
             title: "Новая метка", hint: "Нажмите на карте, где поставить метку", action: "Дальше",
@@ -308,13 +343,33 @@
             onSave({ data }) { addForm("x" in data ? [data.x, data.y] : [data.lat, data.lng]); }
         });
     }
+    // Гостю — сначала вход; после входа продолжаем с выбора места
+    function loginFirst(us) {
+        const dlg = dialog({ title: "Предложить метку", body: `<p class="us-hint">Автор проверит предложение, и, если всё верно, метка появится у всех. Чтобы отправить его, войдите через Google.</p><button type="button" class="us-btn is-main me-login">Войти через Google</button>` });
+        const off = us.onAuth(() => { if (us.signedIn()) { off(); dlg.close(); addMarker(); } });
+        dlg.addEventListener("close", off);
+        dlg.querySelector(".me-login").addEventListener("click", () => us.login());
+    }
+    // Предложение игрока: тот же набор полей, что у a=add, но уходит в очередь автора
+    async function suggest(fields) {
+        const us = UserShots.current, token = await us.token();
+        if (!token) throw new Error("Войдите через Google");
+        const body = new FormData();
+        Object.entries(Object.assign({ token, g: game, f: file, a: "suggest", ok: "1" }, fields)).forEach(([k, v]) => body.append(k, v));
+        let r, data = null;
+        try { r = await fetch("/api/shots.php", { method: "POST", body }); data = await r.json(); } catch (e) { /* разберём ниже */ }
+        if (!r) throw new Error("Нет связи с сервером — проверьте интернет");
+        if (!r.ok || !data || !data.ok) throw new Error(data && data.text || "Сервер не ответил — попробуйте ещё раз");
+    }
     function addForm(pos) {
+        const mine = !window.BPOwner; // игрок: предложение, а не готовая метка
         let blob = null, url = "", icon = "";
         const groups = CATEGORIES.map(g => g.title);
         const opts = CATEGORIES.map(g => `<optgroup label="${esc(g.title)}">${g.items.map(c => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join("")}</optgroup>`).join("");
         const dlg = dialog({
-            title: "Новая метка на карте", action: "Добавить",
-            body: `<label class="us-field"><span>Название</span><input type="text" name="title" maxlength="200" required autocomplete="off"></label>` +
+            title: mine ? "Предложить метку" : "Новая метка на карте", action: mine ? "Отправить на проверку" : "Добавить",
+            body: (mine ? `<p class="us-hint">Автор проверит предложение. Если всё верно, метка появится у всех — возможно, с правками.</p>` : "") +
+                `<label class="us-field"><span>Название</span><input type="text" name="title" maxlength="200" required autocomplete="off"></label>` +
                 `<label class="us-field"><span>Описание</span><textarea name="desc" rows="5" maxlength="20000"></textarea></label>` +
                 `<div class="me-pick"><label class="us-field"><span>Категория — из категорий игры или своя</span><select name="cat">${opts}<option value="">＋ Новая категория…</option></select></label>` +
                 `<figure class="me-preview" aria-live="polite"><span class="me-pin"></span><figcaption>Так метка будет на карте</figcaption></figure></div>` +
@@ -325,7 +380,8 @@
                 `<datalist id="me-groups">${groups.map(t => `<option value="${esc(t)}">`).join("")}</datalist>` +
                 `<p class="me-label">Значок</p><div class="me-icons" role="radiogroup" aria-label="Значок"></div></fieldset>` +
                 `<label class="us-drop"><input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"><span><b>Скриншот (необязательно)</b><small>или вставить из буфера · PNG, JPG, WebP до 20 МБ · водяной знак добавится сам</small></span></label>` +
-                `<div class="us-shot" hidden><div class="us-frame"><img alt="Выбранный скриншот"></div></div>`,
+                `<div class="us-shot" hidden><div class="us-frame"><img alt="Выбранный скриншот"></div></div>` +
+                (mine ? `<label class="us-ok"><input type="checkbox" name="ok"><span>Разрешаю опубликовать это на сайте. Если прикреплён скриншот — он мой. <a href="/privacy.html#screenshots" target="_blank" rel="noopener">Как это хранится</a></span></label>` : ""),
             async onSave() {
                 const v = n => dlg.querySelector(`[name="${n}"]`).value.trim(), set = { a: "add", title: v("title"), desc: dlg.querySelector('[name="desc"]').value, a1: pos[0], b1: pos[1] };
                 if (!set.title) throw new Error("Напишите название");
@@ -335,6 +391,15 @@
                     if (!v("cat_group")) throw new Error("Напишите группу для категории");
                     if (!icon) throw new Error("Выберите значок категории");
                     Object.assign(set, { cat_name: v("cat_name"), cat_group: v("cat_group"), cat_color: v("cat_color"), cat_icon: JSON.stringify(icon) });
+                }
+                if (mine) {
+                    if (!dlg.querySelector('[name="ok"]').checked) throw new Error("Подтвердите, что разрешаете опубликовать");
+                    delete set.a;
+                    if (set.cat) set.cat_label = dlg.querySelector('[name="cat"]').selectedOptions[0].textContent;
+                    if (blob) set.file = blob;
+                    await suggest(set);
+                    say("Спасибо! Предложение отправлено на проверку");
+                    return;
                 }
                 if (blob) Object.assign(set, { file: blob, uid: UID_CORNER ? "" : "none" });
                 await send(null, set);
@@ -393,22 +458,27 @@
         dlg.addEventListener("close", () => URL.revokeObjectURL(url));
         dlg.querySelector('[name="title"]').focus();
     }
-    // Кнопка в панели карты — видна, пока вошёл автор (window.BPOwner ставит js/admin-reports.js после проверки входа)
+    // Кнопка в панели карты: у автора — «Добавить метку на карту» (window.BPOwner ставит js/admin-reports.js после проверки входа),
+    // у остальных — «Предложить метку на карту», пока отвечает сервер
     function watchOwner() {
         let btn = null;
         const sync = () => {
-            const anchor = document.querySelector("#sidebar .btn-group");
-            if (!btn && window.BPOwner && anchor) {
+            const anchor = document.querySelector("#sidebar .btn-group"), owner = !!window.BPOwner, show = owner || player();
+            if (!btn && show && anchor) {
                 btn = document.createElement("button");
-                btn.type = "button"; btn.className = "add-marker-btn me-add-btn"; btn.textContent = "Добавить метку на карту";
-                btn.title = "Новая метка для всех посетителей (видна только автору)";
+                btn.type = "button"; btn.className = "add-marker-btn me-add-btn";
                 btn.addEventListener("click", addMarker);
                 anchor.after(btn);
             }
-            if (btn) btn.hidden = !window.BPOwner;
+            if (!btn) return;
+            btn.hidden = !show;
+            btn.textContent = owner ? "Добавить метку на карту" : "Предложить метку на карту";
+            btn.title = owner ? "Новая метка для всех посетителей (видна только автору)" : "Нет на карте метки? Предложите её — автор проверит";
         };
         sync();
         document.addEventListener("bp:owner", sync); // js/admin-reports.js — после проверки владельца
+        const wait = setInterval(() => { if (window.UserShots && UserShots.current) { clearInterval(wait); sync(); } }, 500); // UserShots.init запускает app.js карты
+        setTimeout(() => clearInterval(wait), 60000);
     }
 
     window.MarkerEdits = { load, apply, fillMenu };

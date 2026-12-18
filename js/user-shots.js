@@ -200,6 +200,8 @@
             canReplace: id => !!shots && !blocked && withImage.get(String(id)) === true,
             /** Вошёл ли игрок; onAuth(fn) — позвать при входе и выходе, вернуть функцию отписки. */
             signedIn: () => !!user,
+            /** Токен входа для запросов к серверу (js/marker-edits.js — предложения меток); без входа — null. */
+            token: () => user ? user.getIdToken() : Promise.resolve(null),
             onAuth(fn) { authListeners.push(fn); return () => { const i = authListeners.indexOf(fn); if (i >= 0) authListeners.splice(i, 1); }; },
             login() { const b = document.getElementById("auth-btn"); if (!user && b) b.click(); },
             /** Прислать скриншот взамен неправильного изображения; ошибка — с текстом для игрока. */

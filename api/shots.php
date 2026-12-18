@@ -4,9 +4,10 @@
 //   POST a=mine   token g                  → {"pending": [id меток], "blocked": bool, "intro": bool} — что игрок уже прислал; закрыл ли окошко о скриншотах
 //   POST a=intro  token                    → окошко о скриншотах закрыто, этому аккаунту больше не показывать
 //   POST a=send   token g marker ok=1 file [replace=1] → скриншот уходит в очередь на Яндекс Диске; replace=1 — взамен неправильного изображения у метки, где оно уже есть
+//   POST a=suggest token g f ok=1 title [desc] a1 b1 (cat [cat_label] | cat_name cat_group cat_color cat_icon) [file] → предложение новой метки (api/lib/suggest.php), поля как у a=add в api/markers.php
 //   только автор сайта:
-//   POST a=count  token                    → {"count": n}
-//   POST a=queue  token                    → {"items": [...], "disk": bool}
+//   POST a=count  token                    → {"count": n} — скриншоты и предложения меток
+//   POST a=queue  token                    → {"items": [...], "disk": bool} — у предложений меток kind = "marker"; их id начинается с «m», image/accept/reject/block для них — в api/lib/suggest.php
 //   POST a=image  token id                 → сам файл из очереди
 //   POST a=accept token id                 → снимок (он уже готов: WebP, UID замазан, водяной знак) — в /assets/, остальные скриншоты этой метки удаляются;
 //                                            замена (replace) встаёт правкой автора вместо прежнего изображения (таблица edits, как a=shot в api/markers.php)
@@ -17,6 +18,8 @@ require __DIR__ . '/lib/google-user.php';
 require __DIR__ . '/lib/yadisk.php';
 require __DIR__ . '/lib/shot-image.php';
 require __DIR__ . '/lib/shots.php';
+require __DIR__ . '/lib/added.php';
+require __DIR__ . '/lib/suggest.php';
 
 const DAY_LIMIT = 500;            // скриншотов в сутки (по Москве) на одну карту от всех игроков
 
@@ -53,6 +56,12 @@ try {
             'intro' => (bool) q($db, 'SELECT 1 FROM intro WHERE uid = ?', array($uid))->fetchColumn()));
     }
     if ($a === 'intro') { q($db, 'INSERT OR IGNORE INTO intro VALUES (?)', array($uid)); reply(array('ok' => true)); }
+
+    if ($a === 'suggest') {
+        if (!isset($games[$g])) fail(404, 'game', 'Для этой карты предложения не принимаются');
+        if ($isBlocked()) fail(403, 'blocked', 'Отправка для вашего аккаунта закрыта');
+        suggest_send($db, $disk, $games, $g, $uid);
+    }
 
     if ($a === 'send') {
         if (!isset($games[$g])) fail(404, 'game', 'Для этой карты скриншоты не принимаются');
@@ -105,7 +114,7 @@ try {
     // ---------- Дальше — только автор сайта ----------
     if (!is_owner($user)) fail(403, 'owner', 'Нет доступа');
 
-    if ($a === 'count') reply(array('count' => (int) q($db, 'SELECT COUNT(*) FROM queue WHERE ready = 1')->fetchColumn()));
+    if ($a === 'count') reply(array('count' => (int) q($db, 'SELECT COUNT(*) FROM queue WHERE ready = 1')->fetchColumn() + suggest_count($db)));
     if ($a === 'queue') {
         sweep($db, $disk);
         $items = q($db, 'SELECT id, g, map, marker, title, uid, bytes, at, repl FROM queue WHERE ready = 1 ORDER BY g, map, marker, at')->fetchAll();
@@ -116,8 +125,9 @@ try {
             $it['href'] = $map ? $map['href'] : '/' . $it['g'] . '-map/';
         }
         unset($it);
-        reply(array('items' => $items, 'disk' => $disk->ok()));
+        reply(array('items' => array_merge($items, suggest_items($db, $games)), 'disk' => $disk->ok()));
     }
+    if (preg_match(SUGGEST_ID, post('id'))) suggest_review($db, $disk, $public, $games, $a);
 
     $row = q($db, 'SELECT * FROM queue WHERE id = ? AND ready = 1', array(post('id')))->fetch();
     if (!$row) fail(404, 'gone', 'Этого скриншота уже нет в очереди');
@@ -166,6 +176,7 @@ try {
             if ($a === 'reject') { drop($db, array($row)); return; }
             q($db, 'INSERT OR IGNORE INTO blocked VALUES (?, ?)', array($row['uid'], time()));
             drop($db, q($db, 'SELECT * FROM queue WHERE uid = ?', array($row['uid']))->fetchAll());
+            suggest_drop($db, q($db, 'SELECT * FROM suggest WHERE uid = ?', array($row['uid']))->fetchAll());
         });
         sweep($db, $disk);
         reply(array('ok' => true));

@@ -14,8 +14,8 @@
     const HOLD = 7000;
     const TABS = { new: "Новые", work: "В работе", done: "Выполнено", declined: "Отказ", rejected: "Отклонённые", all: "Все" };
     const STATE = { new: "Новое", work: "В работе", done: "Выполнено", declined: "Отказ", rejected: "Отклонено" };
-    const KINDS = { all: "Всё", move: "Переносы", error: "Ошибки", shot: "Скриншоты" };
-    const KIND = { move: "Перенос", error: "Ошибка", shot: "Скриншот" };
+    const KINDS = { all: "Всё", move: "Переносы", error: "Ошибки", shot: "Скриншоты", marker: "Новые метки" };
+    const KIND = { move: "Перенос", error: "Ошибка", shot: "Скриншот", marker: "Новая метка" };
     const PHRASES = ["Перенесено", "Название исправлено", "Метка добавлена", "Не подтвердилось"];
     const BUTTON = {
         acceptonly: "Принять выбранное, остальные отклонить", rejectall: "Отклонить все", doneall: "Выполнено у всех",
@@ -29,7 +29,8 @@
         done: { main: ["work"], more: ["open", "skip", "renew", "remove"] },
         declined: { main: ["work"], more: ["open", "skip", "renew", "remove"] },
         rejected: { main: ["accept"], more: ["open", "skip", "renew", "remove"] },
-        shot: { main: ["accept", "reject"], more: ["open", "skip", "block"] }
+        shot: { main: ["accept", "reject"], more: ["open", "skip", "block"] },
+        marker: { main: ["accept", "reject"], more: ["open", "skip", "block"] }
     };
     const DECISION = {   // действие с сообщением → новое состояние и подпись
         accept: ["work", "Принято, правка в работе"], reject: ["rejected", "Отклонено"], done: ["done", "Выполнено"],
@@ -89,7 +90,8 @@
     }
     const size = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " МБ" : Math.max(1, Math.round(n / 1024)) + " КБ";
     const kindName = it => it.replace ? "Замена изображения" : KIND[it.kind];
-    const author = it => it.kind === "shot" ? "игрок " + it.uid.slice(0, 6) + " · " + size(it.bytes) : it.uid ? "вошедший игрок" : "гость";
+    const author = it => it.kind === "shot" ? "игрок " + it.uid.slice(0, 6) + " · " + size(it.bytes) : it.kind === "marker" ? "игрок " + it.uid.slice(0, 6) : it.uid ? "вошедший игрок" : "гость";
+    const player = it => it.kind === "shot" || it.kind === "marker";   // заявки из api/shots.php: решения необратимы
 
     // ---------- отрисовка ----------
     const pill = (attr, key, name, n, on) => `<button type="button" class="rq-b" data-${attr}="${key}" aria-pressed="${on}">${name} <span>${n}</span></button>`;
@@ -126,7 +128,7 @@
 
     // Что можно сделать с карточкой: у нескольких вариантов добавляются действия «для всех»
     function actionsOf(g) {
-        const it = g.items[0], base = ACTIONS[it.kind === "shot" ? "shot" : it.state.tab], many = g.items.length > 1;
+        const it = g.items[0], base = ACTIONS[player(it) ? it.kind : it.state.tab], many = g.items.length > 1;
         let more = base.more;
         if (many && it.kind === "shot") more = ["open", "skip", "rejectall", "block"];
         else if (many && it.state.tab === "new") more = ["acceptonly", "rejectall"].concat(more);
@@ -150,11 +152,37 @@
             (x.kind === "move" ? `<span class="rq-sub">Сейчас: ${esc(x.was)}<br>Предлагает игрок: ${esc(x.now)}</span>` : "") + "</button>").join("") + "</div>";
     }
 
+    // Предложение новой метки: автор может поправить текст (и название новой категории) до решения; место и значок — на карте выше, их правят после принятия
+    function markerForm(it) {
+        const e = it.edit || {}, v = (k, d) => esc(e[k] != null ? e[k] : d), sg = it.sg;
+        const cat = sg.cat ? `<p class="rq-sub">Категория: ${esc(sg.catLabel || sg.cat)}</p>`
+            : `<fieldset class="rq-cat"><legend>Новая категория игрока (значок и цвет видны на карте)</legend>` +
+              `<label>Название<input class="rq-field" data-edit="cat_name" maxlength="60" value="${v("cat_name", sg.catName)}"></label>` +
+              `<label>Группа в панели<input class="rq-field" data-edit="cat_group" maxlength="60" value="${v("cat_group", sg.catGroup)}"></label>` +
+              `<label>Цвет<input class="rq-field" type="color" data-edit="cat_color" value="${v("cat_color", sg.catColor)}"></label></fieldset>`;
+        return `<div class="rq-edit"><label>Название<input class="rq-field" data-edit="title" maxlength="200" value="${v("title", it.title)}"></label>` +
+            `<label>Описание<textarea class="rq-field" data-edit="desc" rows="4" maxlength="20000">${v("desc", sg.desc)}</textarea></label>${cat}` +
+            (it.shot ? '<figure class="rq-pic"><img alt="Скриншот игрока" hidden><button type="button" class="rq-b" data-reveal-pic disabled>Загрузка…</button></figure>' : '<p class="rq-sub">Скриншота нет.</p>') +
+            '<p class="rq-sub">Место отмечено на карте выше. Поправить место или значок можно после принятия: «⋯» в окне метки.</p></div>';
+    }
+    // Скриншот предложения под формой: размыт, пока не нажать «Показать»
+    function fillPic(it) {
+        const box = view.querySelector(".rq-pic");
+        if (!box) return;
+        const img = box.querySelector("img"), btn = box.querySelector("button");
+        shots.image(it).then(src => {
+            if (!box.isConnected) return;
+            img.src = src; img.hidden = false; btn.disabled = false;
+            btn.textContent = box.classList.contains("is-clear") ? "Скрыть" : "Показать скриншот";
+        }, e => { if (box.isConnected) btn.textContent = "Не загрузилось: " + errText(e); });
+    }
+
     function details(g, it) {
         const many = g.items.length > 1, st = it.state, acts = actionsOf(g);
         const more = acts.more.filter(a => a !== "open" || it.href);
         return `<div class="rq-info"><p class="rq-meta"><b class="rq-kind">${kindName(it)}</b> ${esc([when(it.at), author(it)].filter(Boolean).join(" · "))}</p>` +
-            `<h2>${esc(it.title)}</h2><p class="rq-sub">${esc([it.gameTitle, it.place, "id " + it.marker].filter(Boolean).join(" · "))}</p>` +
+            `<h2>${esc(it.title)}</h2><p class="rq-sub">${esc([it.gameTitle, it.place, it.kind === "marker" ? "" : "id " + it.marker].filter(Boolean).join(" · "))}</p>` +
+            (it.kind === "marker" ? markerForm(it) : "") +
             (it.replace ? `<p class="rq-sub">Игрок считает, что у метки неправильное изображение, и прислал своё. Сравните с тем, что на карте (M): «Принять» — прежнее изображение заменится этим.</p>` : "") +
             (it.text && !many ? `<p class="rq-text">${esc(it.text)}</p>` : "") +
             (it.kind === "move" && !many ? `<p class="rq-sub">Сейчас: ${esc(it.was)}<br>Предлагает игрок: ${esc(it.now)}</p>` : "") +
@@ -233,6 +261,7 @@
         view.querySelector(".rq-pos").textContent = list.includes(g) ? list.indexOf(g) + 1 + " из " + list.length : "";
         view.querySelector("[data-menu]").setAttribute("aria-expanded", "false");
         view.querySelector(".rq-body").innerHTML = details(g, it);
+        if (it.kind === "marker" && it.shot) fillPic(it);
     }
 
     function render() {
@@ -368,13 +397,26 @@
         else if (name === "rejectall") hold(g, g.items, "Скриншоты отклонены: " + g.items.length, () => g.items.reduce((p, x) => p.then(() => shots.send("reject", x)), Promise.resolve()));
         else hold(g, [it], "Скриншот отклонён", () => shots.send("reject", it));
     }
+    // Поля принятия предложения метки: что прислал игрок плюс правки автора из карточки
+    function markerFields(it) {
+        const e = it.edit || {}, sg = it.sg, f = { title: (e.title != null ? e.title : it.title).trim(), desc: e.desc != null ? e.desc : sg.desc, a1: sg.a, b1: sg.b };
+        if (sg.cat) f.cat = sg.cat;
+        else Object.assign(f, { cat_name: (e.cat_name != null ? e.cat_name : sg.catName).trim(), cat_group: (e.cat_group != null ? e.cat_group : sg.catGroup).trim(), cat_color: e.cat_color || sg.catColor, cat_icon: JSON.stringify(sg.catIcon) });
+        return f;
+    }
+    function markerAction(it, g, name) {
+        if (name !== "accept") { hold(g, [it], "Предложение отклонено", () => shots.send("reject", it)); return; }
+        const f = markerFields(it);
+        if (!f.title || (!f.cat && (!f.cat_name || !f.cat_group))) { say("Заполните название и категорию"); return; }
+        hold(g, [it], "Метка добавлена на карту", () => shots.send("accept", it, f));
+    }
     async function block(g, it) {
-        if (!confirm("Заблокировать игрока? Он больше не сможет присылать скриншоты, все его файлы в очереди удалятся.")) return;
+        if (!confirm("Заблокировать игрока? Он больше не сможет присылать скриншоты и предложения, всё, что он прислал, удалится.")) return;
         await flush();
         try {
             await shots.send("block", it);
-            advance(g, () => { items = items.filter(x => x.kind !== "shot" || x.uid !== it.uid); });
-            say("Игрок заблокирован, его скриншоты удалены");
+            advance(g, () => { items = items.filter(x => !player(x) || x.uid !== it.uid); });
+            say("Игрок заблокирован, его заявки удалены");
         } catch (e) { say("Не получилось: " + errText(e)); }
     }
     function act(name) {
@@ -386,6 +428,7 @@
         else if (name === "block") block(g, it);
         else if (name === "remove") hold(g, [it], "Сообщение удалено", () => source.remove(it));
         else if (it.kind === "shot") shotAction(g, name);
+        else if (it.kind === "marker") markerAction(it, g, name);
         else if (name === "rejectall") decide(g, g.items.map(x => [x, "reject"]));
         else if (name === "doneall") decide(g, g.items.map(x => [x, "done"]));
         else if (name === "acceptonly") decide(g, [[it, "accept"]].concat(others.map(x => [x, "reject"])), "Принято выбранное, остальные отклонены: " + others.length);
@@ -409,7 +452,11 @@
     $("rq-reload").addEventListener("click", () => flush().then(load));
     rows.addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (b) openView(b.dataset.key); });
     $("rq-toast").addEventListener("click", e => { if (e.target.closest("[data-undo]")) undo(); });
-    view.addEventListener("input", e => { if (e.target.id === "rq-note") drafts.set(sel, e.target.value); });
+    view.addEventListener("input", e => {
+        if (e.target.id === "rq-note") drafts.set(sel, e.target.value);
+        const k = e.target.dataset.edit, g = k && group();
+        if (g) { const it = chosen(g); it.edit = Object.assign(it.edit || {}, { [k]: e.target.value }); }
+    });
     view.addEventListener("click", e => {
         const b = e.target.closest("button, a");
         const menu = !!b && b.hasAttribute("data-menu") && !view.classList.contains("is-menu");
@@ -420,6 +467,7 @@
         if (b.hasAttribute("data-close")) closeView();
         else if (b.dataset.pick) { picks.set(sel, b.dataset.pick); renderView(visible()); }
         else if (b.dataset.phrase) { const n = $("rq-note"); n.value = b.dataset.phrase; drafts.set(sel, n.value); }
+        else if (b.hasAttribute("data-reveal-pic")) b.textContent = b.closest(".rq-pic").classList.toggle("is-clear") ? "Скрыть" : "Показать скриншот";
         else if (b.hasAttribute("data-reveal")) b.textContent = view.querySelector(".rq-media").classList.toggle("is-clear") ? "Скрыть" : "Показать скриншот";
         else if (b.dataset.act && b.dataset.act !== "open") act(b.dataset.act);
     });
