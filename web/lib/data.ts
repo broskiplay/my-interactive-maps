@@ -86,8 +86,8 @@ export function changelog() {
 
 // ---------- цель сбора (data/goal.json) ----------
 /** thanks — имена донатеров для строки благодарности (scripts/donate_goal.py, новые первыми); thanks_month — кто поддержал в текущем месяце; monthly — ссылка на ежемесячную поддержку;
- * period: "month" — месячный сбор (сумма с 1-го числа, сбрасывается сама); note — пояснение под суммой. */
-export type Goal = { title?: string; goal: number; raised?: number; currency?: string; deadline?: string; thanks?: string[]; thanks_month?: string[]; monthly?: string; period?: string; note?: string };
+ * period: "month" — месячный сбор (сумма с 1-го числа, сбрасывается сама); note — пояснение под суммой; note_done — благодарность вместо него, когда цель собрана. */
+export type Goal = { title?: string; goal: number; raised?: number; currency?: string; deadline?: string; thanks?: string[]; thanks_month?: string[]; monthly?: string; period?: string; note?: string; note_done?: string };
 export function goal(): Goal | null {
   try {
     const g = readJson<Goal>(SITE_ROOT, "data", "goal.json");

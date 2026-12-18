@@ -24,18 +24,23 @@ export function useGoal(initial: Goal | null): Goal | null {
   return g;
 }
 
+/** Цель собрана: вместо просьбы — благодарность, донатить можно и дальше. */
+export const goalDone = (g: Goal) => (Number(g.raised) || 0) >= g.goal;
+
 /** Кнопка «Поддержать проект» с полосой сбора. */
 export function DonateLink({ initial }: { initial: Goal | null }) {
   const g = useGoal(initial);
   const raised = g ? Math.max(0, Number(g.raised) || 0) : 0;
   const pct = g ? Math.min(100, Math.round((raised / g.goal) * 100)) : 0;
   const cur = g?.currency || "₽";
+  const done = !!g && goalDone(g);
   return (
-    <a className="bx-donate" id="donate" href="https://www.donationalerts.com/r/broskiplay" title={g?.note} {...ext}>
+    <a className="bx-donate" id="donate" href="https://www.donationalerts.com/r/broskiplay" title={done ? g?.note_done : g?.note} {...ext}>
       <Heart />
       <span className="bx-donate-text">
-        <b>Поддержать проект</b>
-        {g && (
+        <b>{done ? "Поддержать автора" : "Поддержать проект"}</b>
+        {g && done && <span>Цель месяца собрана — спасибо вам!</span>}
+        {g && !done && (
           <span>
             {g.title || "Цель сбора"}: {fmt(raised, cur)} из {fmt(g.goal, cur)}
             {g.deadline && <DonateDaysLeft deadline={g.deadline} />}

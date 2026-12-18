@@ -900,7 +900,10 @@
             var days = g.deadline ? Math.ceil((new Date(g.deadline + "T00:00:00").getTime() - Date.now()) / 864e5) : 0;
             var left = days > 0 ? " · осталось " + days + " " + (days % 10 === 1 && days % 100 !== 11 ? "день" : days % 10 >= 2 && days % 10 <= 4 && (days % 100 < 12 || days % 100 > 14) ? "дня" : "дней") : "";
             $("cab-donate-goal").textContent = (g.title || "Цель сбора") + ": " + fmt(raised) + " из " + fmt(g.goal) + left;
-            if (typeof g.note === "string" && g.note) { $("cab-donate-note").textContent = g.note; $("cab-donate-note").hidden = false; }
+            // цель собрана — благодарность вместо просьбы, донатить можно и дальше
+            var done = raised >= g.goal, note = done && g.note_done ? "Цель собрана! " + g.note_done : g.note;
+            if (done) $("cab-donate-h").textContent = "Поддержать автора";
+            if (typeof note === "string" && note) { $("cab-donate-note").textContent = note; $("cab-donate-note").hidden = false; }
             var bar = $("cab-donate-bar"); bar.setAttribute("aria-valuenow", pct); bar.firstChild.style.width = pct + "%";
             var names = Array.isArray(g.thanks) ? g.thanks.filter(function (n) { return typeof n === "string" && n; }) : [];
             if (names.length) {

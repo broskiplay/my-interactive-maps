@@ -427,8 +427,9 @@ html[data-shell] body { padding: 0; }
     .bx-footer-row { justify-content: flex-start; }
 }
 @media (max-width: 560px) {
-    .bx-donate { width: 100%; }
-    .bx-donate-bar { margin-left: auto; }
+    /* полоса — под текстом на всю его ширину, чтобы не сжимать подпись */
+    .bx-donate { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; width: 100%; padding: 12px 14px; }
+    .bx-donate > .bx-donate-bar { grid-column: 2; width: 100%; }
     .bx-social { flex-wrap: wrap; }
 }
 

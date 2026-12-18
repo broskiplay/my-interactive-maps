@@ -2,7 +2,7 @@
 
 import type { Goal } from "@/lib/data";
 import { Heart } from "@/components/shell/icons";
-import { useGoal } from "@/components/shell/donate-goal";
+import { goalDone, useGoal } from "@/components/shell/donate-goal";
 import { DonateDaysLeft } from "@/components/shell/donate-days-left";
 
 const DONATE_URL = "https://www.donationalerts.com/r/broskiplay";
@@ -20,6 +20,7 @@ export function Supporters({ initial }: { initial: Goal | null }) {
   const cur = g.currency || "₽";
   const raised = Math.max(0, Number(g.raised) || 0);
   const pct = Math.min(100, Math.round((raised / g.goal) * 100));
+  const done = goalDone(g);
   return (
     <section className="bx-thanks" aria-labelledby="thanks-title" data-reveal="">
       <div className="bx-thanks-head">
@@ -49,10 +50,15 @@ export function Supporters({ initial }: { initial: Goal | null }) {
           <span className="bx-donate-bar" role="progressbar" aria-label="Собрано" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
             <i style={{ width: pct + "%" }}></i>
           </span>
+          {done && (
+            <span>
+              <b>Цель собрана!</b> {g.note_done}
+            </span>
+          )}
         </div>
         <a className="bx-btn bx-btn-primary" href={DONATE_URL} target="_blank" rel="noopener noreferrer">
           <Heart />
-          Поддержать
+          {done ? "Поддержать автора" : "Поддержать"}
         </a>
       </div>
       <p className="bx-thanks-note">Имя из доната появится здесь в течение часа. Не хотите в списке — подпишитесь «Аноним».</p>
