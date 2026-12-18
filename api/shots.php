@@ -3,12 +3,13 @@
 //   GET  ?g=<игра>                         → {"shots": {"<id метки>": "<адрес webp>"}} — принятые, для всех
 //   POST a=mine   token g                  → {"pending": [id меток], "blocked": bool, "intro": bool} — что игрок уже прислал; закрыл ли окошко о скриншотах
 //   POST a=intro  token                    → окошко о скриншотах закрыто, этому аккаунту больше не показывать
-//   POST a=send   token g marker ok=1 file → скриншот уходит в очередь на Яндекс Диске
+//   POST a=send   token g marker ok=1 file [replace=1] → скриншот уходит в очередь на Яндекс Диске; replace=1 — взамен неправильного изображения у метки, где оно уже есть
 //   только автор сайта:
 //   POST a=count  token                    → {"count": n}
 //   POST a=queue  token                    → {"items": [...], "disk": bool}
 //   POST a=image  token id                 → сам файл из очереди
-//   POST a=accept token id                 → снимок (он уже готов: WebP, UID замазан, водяной знак) — в /assets/, остальные скриншоты этой метки удаляются
+//   POST a=accept token id                 → снимок (он уже готов: WebP, UID замазан, водяной знак) — в /assets/, остальные скриншоты этой метки удаляются;
+//                                            замена (replace) встаёт правкой автора вместо прежнего изображения (таблица edits, как a=shot в api/markers.php)
 //   POST a=reject token id                 → файл удаляется с Диска
 //   POST a=block  token id                 → игрок больше не может присылать, все его файлы из очереди удаляются
 // Токен — вход Firebase (Google). База shots.sqlite и токен Диска лежат вне public_html. Совместимо с PHP 5.6.
@@ -59,22 +60,23 @@ try {
         if (post('ok') !== '1') fail(400, 'consent', 'Нужно разрешение на публикацию');
         list($tmp, $type, $bytes) = uploaded_shot();
         $marker = post('marker');
-        $found = free_marker($db, $g, $games[$g]['maps'], $marker);
-        if (!$found) fail(409, 'marker', 'У этой метки уже есть изображение');
+        $replace = post('replace') === '1';
+        $found = $replace ? replaceable_marker($db, $g, $games[$g]['maps'], $marker) : free_marker($db, $g, $games[$g]['maps'], $marker);
+        if (!$found) fail(409, 'marker', $replace ? 'У этой метки нельзя заменить изображение' : 'У этой метки уже есть изображение');
         list($map, $title) = $found;
         $perDay = $g . '/' . $map; // суточный лимит — у каждой карты свой
 
         $row = array('id' => bin2hex(openssl_random_pseudo_bytes(12)), 'g' => $g, 'type' => 'webp'); // в очередь идёт уже готовый снимок
         $day = (new DateTime('now', new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
         // место в суточном лимите и в очереди занимаем до загрузки, при неудаче — возвращаем
-        $no = locked($db, function () use ($db, $row, $g, $map, $perDay, $marker, $title, $uid, $bytes, $day) {
+        $no = locked($db, function () use ($db, $row, $g, $map, $perDay, $marker, $title, $uid, $bytes, $day, $replace) {
             drop($db, q($db, 'SELECT * FROM queue WHERE ready = 0 AND at < ?', array(time() - 900))->fetchAll()); // оборванные загрузки
-            if (q($db, 'SELECT 1 FROM shots WHERE g = ? AND marker = ?', array($g, $marker))->fetchColumn()) return array(409, 'marker', 'У этой метки уже есть изображение');
+            if (!$replace && q($db, 'SELECT 1 FROM shots WHERE g = ? AND marker = ?', array($g, $marker))->fetchColumn()) return array(409, 'marker', 'У этой метки уже есть изображение');
             if (q($db, 'SELECT 1 FROM queue WHERE g = ? AND marker = ? AND uid = ?', array($g, $marker, $uid))->fetchColumn()) return array(409, 'pending', 'Ваш скриншот этой метки уже на проверке');
             if ((int) q($db, 'SELECT n FROM days WHERE g = ? AND day = ?', array($perDay, $day))->fetchColumn() >= DAY_LIMIT) return array(429, 'limit', 'На сегодня приём скриншотов для этой карты закончен, попробуйте завтра');
             q($db, 'INSERT OR IGNORE INTO days (g, day) VALUES (?, ?)', array($perDay, $day));
             q($db, 'UPDATE days SET n = n + 1 WHERE g = ? AND day = ?', array($perDay, $day));
-            q($db, 'INSERT INTO queue (id, g, map, marker, title, uid, type, bytes, at, final) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)', array($row['id'], $g, $map, $marker, $title, $uid, $row['type'], $bytes, time()));
+            q($db, 'INSERT INTO queue (id, g, map, marker, title, uid, type, bytes, at, final, repl) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)', array($row['id'], $g, $map, $marker, $title, $uid, $row['type'], $bytes, time(), $replace ? 1 : 0));
             return null;
         });
         if ($no) fail($no[0], $no[1], $no[2]);
@@ -106,7 +108,7 @@ try {
     if ($a === 'count') reply(array('count' => (int) q($db, 'SELECT COUNT(*) FROM queue WHERE ready = 1')->fetchColumn()));
     if ($a === 'queue') {
         sweep($db, $disk);
-        $items = q($db, 'SELECT id, g, map, marker, title, uid, bytes, at FROM queue WHERE ready = 1 ORDER BY g, map, marker, at')->fetchAll();
+        $items = q($db, 'SELECT id, g, map, marker, title, uid, bytes, at, repl FROM queue WHERE ready = 1 ORDER BY g, map, marker, at')->fetchAll();
         foreach ($items as &$it) {
             $game = isset($games[$it['g']]) ? $games[$it['g']] : null;
             $map = $game && isset($game['maps'][$it['map']]) ? $game['maps'][$it['map']] : null;
@@ -134,15 +136,28 @@ try {
         $webp = $row['final'] ? $blob : shot_webp($blob, $row['type'], shot_uid_box($row['g']));
         if ($webp === null) fail(500, 'convert', 'Не получилось сжать скриншот');
         $name = publish_shot($public, $row['g'], $webp);
-        $done = locked($db, function () use ($db, $row, $name) {
+        $old = array();
+        $done = locked($db, function () use ($db, $row, $name, $games, &$old) {
             // заявку могли снять или метку заполнить из другой вкладки
             if (!q($db, 'SELECT 1 FROM queue WHERE id = ?', array($row['id']))->fetchColumn()) return false;
-            if (q($db, 'SELECT 1 FROM edits WHERE g = ? AND marker = ? AND file IS NOT NULL', array($row['g'], $row['marker']))->fetchColumn()) return false; // снимок поставил автор
-            if (!q($db, 'INSERT OR IGNORE INTO shots VALUES (?, ?, ?, ?, ?)', array($row['g'], $row['marker'], $name, $row['uid'], time()))->rowCount()) return false;
+            if ($row['repl']) {
+                // замена: снимок встаёт правкой автора вместо прежнего (данные карты не меняются), прежние принятые файлы и заявки метки не нужны
+                if (!isset($games[$row['g']]['maps'][$row['map']])) return false;
+                $f = basename($games[$row['g']]['maps'][$row['map']]['file']);
+                $old = q($db, 'SELECT file FROM edits WHERE g = ? AND f = ? AND marker = ? AND file IS NOT NULL', array($row['g'], $f, $row['marker']))->fetchAll(PDO::FETCH_COLUMN);
+                $old = array_merge($old, q($db, 'SELECT file FROM shots WHERE g = ? AND marker = ?', array($row['g'], $row['marker']))->fetchAll(PDO::FETCH_COLUMN));
+                q($db, 'DELETE FROM shots WHERE g = ? AND marker = ?', array($row['g'], $row['marker']));
+                q($db, 'INSERT OR IGNORE INTO edits (g, f, marker) VALUES (?, ?, ?)', array($row['g'], $f, $row['marker']));
+                q($db, 'UPDATE edits SET file = ?, at = ? WHERE g = ? AND f = ? AND marker = ?', array($name, time(), $row['g'], $f, $row['marker']));
+            } else {
+                if (q($db, 'SELECT 1 FROM edits WHERE g = ? AND marker = ? AND file IS NOT NULL', array($row['g'], $row['marker']))->fetchColumn()) return false; // снимок поставил автор
+                if (!q($db, 'INSERT OR IGNORE INTO shots VALUES (?, ?, ?, ?, ?)', array($row['g'], $row['marker'], $name, $row['uid'], time()))->rowCount()) return false;
+            }
             drop($db, q($db, 'SELECT * FROM queue WHERE g = ? AND marker = ?', array($row['g'], $row['marker']))->fetchAll());
             return true;
         });
-        if (!$done) { unpublish_shot($public, $row['g'], $name); fail(409, 'marker', 'У этой метки уже есть принятый скриншот'); }
+        if (!$done) { unpublish_shot($public, $row['g'], $name); fail(409, 'marker', $row['repl'] ? 'Эту метку уже обновили' : 'У этой метки уже есть принятый скриншот'); }
+        foreach ($old as $x) unpublish_shot($public, $row['g'], $x);
         sweep($db, $disk);
         reply(array('ok' => true, 'url' => SHOTS_URL . $row['g'] . '/' . $name, 'bytes' => strlen($webp)));
     }

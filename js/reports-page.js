@@ -88,6 +88,7 @@
         return d.toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     }
     const size = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " МБ" : Math.max(1, Math.round(n / 1024)) + " КБ";
+    const kindName = it => it.replace ? "Замена изображения" : KIND[it.kind];
     const author = it => it.kind === "shot" ? "игрок " + it.uid.slice(0, 6) + " · " + size(it.bytes) : it.uid ? "вошедший игрок" : "гость";
 
     // ---------- отрисовка ----------
@@ -106,7 +107,7 @@
         const it = g.items[0], art = catalog.art(it.game);
         return `<button type="button" class="rq-row" data-key="${esc(g.key)}" data-kind="${it.kind}"${g.key === sel ? ' aria-current="true"' : ""}>` +
             `<span class="rq-thumb">${art ? `<img src="${esc(art)}" alt="" loading="lazy" decoding="async">` : ""}</span>` +
-            `<span class="rq-row-text"><span class="rq-row-head"><b class="rq-kind">${KIND[it.kind]}${g.items.length > 1 ? " ×" + g.items.length : ""}</b><span>${esc(when(it.at))}</span></span>` +
+            `<span class="rq-row-text"><span class="rq-row-head"><b class="rq-kind">${kindName(it)}${g.items.length > 1 ? " ×" + g.items.length : ""}</b><span>${esc(when(it.at))}</span></span>` +
             `<b class="rq-row-title">${esc(it.title)}</b><span class="rq-row-place">${esc([it.gameTitle, it.place].filter(Boolean).join(" · "))}${tab === "all" ? " · " + STATE[it.state.tab].toLowerCase() : ""}</span></span></button>`;
     }
 
@@ -152,8 +153,9 @@
     function details(g, it) {
         const many = g.items.length > 1, st = it.state, acts = actionsOf(g);
         const more = acts.more.filter(a => a !== "open" || it.href);
-        return `<div class="rq-info"><p class="rq-meta"><b class="rq-kind">${KIND[it.kind]}</b> ${esc([when(it.at), author(it)].filter(Boolean).join(" · "))}</p>` +
+        return `<div class="rq-info"><p class="rq-meta"><b class="rq-kind">${kindName(it)}</b> ${esc([when(it.at), author(it)].filter(Boolean).join(" · "))}</p>` +
             `<h2>${esc(it.title)}</h2><p class="rq-sub">${esc([it.gameTitle, it.place, "id " + it.marker].filter(Boolean).join(" · "))}</p>` +
+            (it.replace ? `<p class="rq-sub">Игрок считает, что у метки неправильное изображение, и прислал своё. Сравните с тем, что на карте (M): «Принять» — прежнее изображение заменится этим.</p>` : "") +
             (it.text && !many ? `<p class="rq-text">${esc(it.text)}</p>` : "") +
             (it.kind === "move" && !many ? `<p class="rq-sub">Сейчас: ${esc(it.was)}<br>Предлагает игрок: ${esc(it.now)}</p>` : "") +
             (many && it.kind === "shot" ? `<p class="rq-sub">К этой метке скриншотов: ${g.items.length}. Выберите лучший в ленте под картинкой (клавиши ← → и 1–9): он будет принят, остальные удалятся.</p>` : "") +
@@ -362,7 +364,7 @@
 
     function shotAction(g, name) {
         const it = chosen(g);
-        if (name === "accept") hold(g, g.items, g.items.length > 1 ? "Скриншот принят, остальные удалены: " + (g.items.length - 1) : "Скриншот принят", () => shots.send("accept", it));
+        if (name === "accept") hold(g, g.items, g.items.length > 1 ? "Скриншот принят, остальные удалены: " + (g.items.length - 1) : it.replace ? "Изображение заменено" : "Скриншот принят", () => shots.send("accept", it));
         else if (name === "rejectall") hold(g, g.items, "Скриншоты отклонены: " + g.items.length, () => g.items.reduce((p, x) => p.then(() => shots.send("reject", x)), Promise.resolve()));
         else hold(g, [it], "Скриншот отклонён", () => shots.send("reject", it));
     }

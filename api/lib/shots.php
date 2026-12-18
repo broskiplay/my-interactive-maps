@@ -25,6 +25,8 @@ function db($private) {
     if (!in_array('map', $db->query('PRAGMA table_info(queue)')->fetchAll(PDO::FETCH_COLUMN, 1), true)) $db->exec('ALTER TABLE queue ADD COLUMN map TEXT NOT NULL DEFAULT \'silver-palace\'');
     // final = 1 — в очереди уже готовый WebP (UID замазан, водяной знак стоит); 0 — исходник из прежней версии
     if (!in_array('final', $db->query('PRAGMA table_info(queue)')->fetchAll(PDO::FETCH_COLUMN, 1), true)) $db->exec('ALTER TABLE queue ADD COLUMN final INTEGER NOT NULL DEFAULT 0');
+    // repl = 1 — скриншот взамен неправильного изображения у метки, где оно уже есть (принятый встаёт как правка автора)
+    if (!in_array('repl', $db->query('PRAGMA table_info(queue)')->fetchAll(PDO::FETCH_COLUMN, 1), true)) $db->exec('ALTER TABLE queue ADD COLUMN repl INTEGER NOT NULL DEFAULT 0');
     $db->exec('CREATE TABLE IF NOT EXISTS shots (g TEXT, marker TEXT, file TEXT, uid TEXT, at INTEGER, PRIMARY KEY (g, marker))');
     $db->exec('CREATE TABLE IF NOT EXISTS days (g TEXT, day TEXT, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (g, day))');
     $db->exec('CREATE TABLE IF NOT EXISTS blocked (uid TEXT PRIMARY KEY, at INTEGER)');
@@ -93,6 +95,26 @@ function free_marker($db, $g, $maps, $id) {
         $edit = q($db, 'SELECT title, file, deleted FROM edits WHERE g = ? AND f = ? AND marker = ?', array($g, basename($info['file']), $id))->fetch();
         if ($edit && ($edit['deleted'] || $edit['file'] !== null)) return null;
         return array((string) $map, $edit && $edit['title'] !== null ? $edit['title'] : marker_title($m));
+    }
+    return null;
+}
+
+/**
+ * Метка, у которой изображение есть и его можно заменить: array(карта, название, файл данных); null — метки нет, она снята,
+ * это метка автора (bp-…) или изображения у неё нет (тогда скриншот присылают обычным способом).
+ */
+function replaceable_marker($db, $g, $maps, $id) {
+    if (strpos($id, 'bp-') === 0) return null;
+    foreach ($maps as $map => $info) {
+        $m = find_marker($info['file'], $id);
+        if (!$m) continue;
+        $f = basename($info['file']);
+        $edit = q($db, 'SELECT title, file, deleted FROM edits WHERE g = ? AND f = ? AND marker = ?', array($g, $f, $id))->fetch();
+        if ($edit && $edit['deleted']) return null;
+        $has = !empty($m['img']) || !empty($m['imgs']) || ($edit && $edit['file'] !== null)
+            || q($db, 'SELECT 1 FROM shots WHERE g = ? AND marker = ?', array($g, $id))->fetchColumn();
+        if (!$has) return null;
+        return array((string) $map, $edit && $edit['title'] !== null ? $edit['title'] : marker_title($m), $f);
     }
     return null;
 }

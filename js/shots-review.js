@@ -27,7 +27,7 @@
             return {
                 key: "shot:" + s.id, id: s.id, kind: "shot", title: s.title || "Без названия",
                 game, gameTitle: game ? catalog.title(game) : s.place, place: game ? catalog.place(game, s.map) : "", map: s.map,
-                marker: s.marker, at: new Date(s.at * 1000), uid: s.uid, bytes: s.bytes, text: "", was: "", now: "",
+                marker: s.marker, at: new Date(s.at * 1000), uid: s.uid, bytes: s.bytes, replace: !!s.repl, text: "", was: "", now: "",
                 href: s.href + "?marker=" + encodeURIComponent(s.marker.replace("#", "-")), state: { tab: "new", note: "", date: "" }
             };
         };

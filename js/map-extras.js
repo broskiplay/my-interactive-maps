@@ -769,33 +769,92 @@
         }
     }
 
-    // «Сообщить об ошибке»: своё окошко с текстом вместо перехода в форму
+    // «Сообщить об ошибке»: своё окошко с текстом вместо перехода в форму.
+    // «Неправильное изображение» (если у метки оно есть и работает api/shots.php, js/user-shots.js) — по желанию со своим скриншотом:
+    // он уходит в очередь скриншотов, автор проверяет на /reports/, и принятый встаёт на место прежнего изображения.
     function reportError(id) {
         if (!context || !context.map()) return false;
         const m = context.marker(id);
         if (!m) return false;
         cancelSuggest();
         context.map().closePopup();
+        const US = window.UserShots, shots = US && US.current && US.current.canReplace(id) ? US.current : null;
         const bar = document.createElement("div");
         bar.className = "bp-suggest";
         bar.innerHTML = `<p class="bp-suggest-title">Ошибка в метке: <b>${esc(m.title || "метка")}</b></p>` +
+            (shots ? `<button type="button" class="bp-suggest-chip" aria-pressed="false">Неправильное изображение</button>` +
+                `<div class="bp-suggest-pic" hidden><p class="bp-suggest-hint">Если у вас есть свой скриншот этой метки, приложите его: автор проверит и заменит изображение.</p>` +
+                `<label class="bp-suggest-file"><input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"><img alt="Выбранный скриншот" hidden><b>Прикрепить скриншот</b></label>` +
+                `<label class="bp-suggest-ok" hidden><input type="checkbox"><span>Это мой скриншот, разрешаю опубликовать его на сайте. <a href="/privacy.html#screenshots" target="_blank" rel="noopener">Как он хранится</a></span></label>` +
+                `<p class="bp-suggest-login" hidden>Чтобы отправить скриншот, войдите через Google. <button type="button">Войти</button></p></div>` : "") +
             `<textarea class="bp-suggest-ta" rows="3" maxlength="1000" placeholder="Что не так? Например: неверное описание, ошибка в переводе, метки нет в игре"></textarea>` +
+            `<p class="bp-suggest-msg" role="status" aria-live="polite" hidden></p>` +
             `<div class="bp-suggest-actions"><button type="button" class="bp-suggest-send" disabled>Отправить</button><button type="button" class="bp-suggest-cancel">Отмена</button></div>`;
         document.body.appendChild(bar);
         suggestUi = { bar, layers: [], onClick: null };
-        const ta = bar.querySelector("textarea"), send = bar.querySelector(".bp-suggest-send");
+        const $ = s => bar.querySelector(s);
+        const ta = $("textarea"), send = $(".bp-suggest-send"), msg = $(".bp-suggest-msg");
+        let wrong = false, file = null, preview = "", busy = false, off = null, uploaded = false;
+        const say = (t, bad) => { msg.textContent = t; msg.hidden = !t; msg.classList.toggle("is-bad", !!bad); };
+        const update = () => {
+            if (shots) {
+                $(".bp-suggest-ok").hidden = !file;
+                $(".bp-suggest-login").hidden = !file || shots.signedIn();
+            }
+            const needOk = file ? shots.signedIn() && $(".bp-suggest-ok input").checked : true;
+            send.disabled = busy || !needOk || (wrong ? false : ta.value.trim().length < 3);
+        };
         ["keydown", "keypress", "keyup"].forEach(ev => ta.addEventListener(ev, e => e.stopPropagation()));
-        ta.addEventListener("input", () => { send.disabled = ta.value.trim().length < 3; });
+        ta.addEventListener("input", update);
         ta.addEventListener("keydown", e => { if (e.key === "Escape") cancelSuggest(); });
+        if (shots) {
+            const chip = $(".bp-suggest-chip"), input = $('input[type="file"]'), img = $(".bp-suggest-file img"), label = $(".bp-suggest-file b");
+            const setFile = f => {
+                if (preview) URL.revokeObjectURL(preview);
+                file = null; uploaded = false; preview = ""; img.hidden = true; label.textContent = "Прикрепить скриншот"; say("");
+                const bad = US.check(f);
+                if (bad) { say(bad, true); input.value = ""; }
+                else if (f) { file = f; preview = URL.createObjectURL(f); img.src = preview; img.hidden = false; label.textContent = "Выбрать другой"; }
+                update();
+            };
+            img.addEventListener("error", () => { if (file) { setFile(null); say("Файл не открывается как изображение", true); } });
+            input.addEventListener("change", () => setFile(input.files[0]));
+            $(".bp-suggest-ok input").addEventListener("change", update);
+            $(".bp-suggest-login button").addEventListener("click", () => shots.login());
+            chip.addEventListener("click", () => {
+                wrong = !wrong;
+                chip.setAttribute("aria-pressed", String(wrong));
+                $(".bp-suggest-pic").hidden = !wrong;
+                if (!wrong) setFile(null);
+                ta.placeholder = wrong ? "Комментарий (необязательно): что не так с изображением" : "Что не так? Например: неверное описание, ошибка в переводе, метки нет в игре";
+                update();
+            });
+            off = shots.onAuth(update);
+            bar.addEventListener("bp-suggest-close", () => { off(); if (preview) URL.revokeObjectURL(preview); });
+        }
         ta.focus();
-        bar.querySelector(".bp-suggest-cancel").addEventListener("click", cancelSuggest);
+        $(".bp-suggest-cancel").addEventListener("click", cancelSuggest);
         send.addEventListener("click", async () => {
-            const text = ta.value.trim();
-            if (text.length < 3) return;
-            const url = markerUrl(id), from = toLL(m.pos);
-            const conv = context.toData || ll5;
+            let text = ta.value.trim();
+            if (send.disabled || (!wrong && text.length < 3)) return;
+            if (wrong) text = "Неправильное изображение" + (file ? " (приложен скриншот)" : "") + (text ? ". " + text : "");
+            busy = true; update();
+            const url = markerUrl(id), from = toLL(m.pos), conv = context.toData || ll5;
+            if (file && !uploaded) {
+                // сначала скриншот: не прошёл — сообщение не уходит, игрок видит причину и может поправить
+                try {
+                    send.textContent = "Отправка…";
+                    await shots.replace(id, file, p => { send.textContent = p < 1 ? `Отправка… ${Math.round(p * 100)}%` : "Сохраняем…"; });
+                } catch (err) {
+                    busy = false; send.textContent = "Отправить"; update();
+                    say(err.message, true);
+                    return;
+                }
+                uploaded = true; // при повторе после сбоя сообщения скриншот второй раз не шлём
+            }
+            busy = false;
             const ok = await deliver({ kind: "error", markerId: id, title: m.title, url, text, from: ll5(from), fromData: fmtData(conv(from)) }, send);
-            if (ok !== false) cancelSuggest();
+            if (ok !== false) cancelSuggest(); else { send.textContent = "Отправить"; update(); }
         });
         return true;
     }
@@ -897,6 +956,7 @@
         const map = context && context.map();
         if (map && ui.onClick) { map.off("click", ui.onClick); map.getContainer().classList.remove("bp-picking"); }
         if (map) ui.layers.forEach(l => l.remove());
+        ui.bar.dispatchEvent(new Event("bp-suggest-close"));
         ui.bar.remove();
     }
     document.addEventListener("keydown", e => { if (e.key === "Escape" && suggestUi && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) cancelSuggest(); });

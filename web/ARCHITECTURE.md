@@ -282,6 +282,10 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   (оба вне public_html). Игры, карты и их адреса сервер берёт из `data/progress-maps.json` (исключения — `$CLOSED`).
   Новая игра: подключить `user-shots.css/js` и `UserShots.init` в её `app.js`; папка на Диске создаётся сама. Окошко о новой функции (`intro` в `user-shots.js`) — один раз до 00:00 21.12.2026 по Самаре: `bp_shots_intro` в браузере и таблица
   `intro` на сервере для вошедших. Нет PHP (GitHub Pages) — кнопки и окошка нет. Описано в `privacy.html#screenshots`.
+  «Неправильное изображение»: кнопка в окне «Сообщить об ошибке» (`reportError` в `js/map-extras.js`, только у метки с изображением, нужен
+  `UserShots.current.canReplace`) + по желанию свой скриншот (вход Google, согласие). Уходит `a=send … replace=1` (`queue.repl = 1`) и обычное
+  сообщение в `reports`; на `/reports/` карточка «Замена изображения». «Принять» кладёт снимок правкой автора в `edits.file` (как `a=shot` в
+  `api/markers.php`), прежние принятые файлы метки и заявки удаляются; метки автора `bp-…` не заменяются.
   UID замазывается, а водяной знак (`api/lib/watermark.png`) ставится сразу при отправке — `api/lib/shot-image.php`;
   место UID сервер знает только у Silver Palace (`shot_uid_box`).
 - **Правки меток на карте** — все игры, кроме CS2, только автору: пункты в меню «⋯» окна метки (`js/marker-edits.js`) —

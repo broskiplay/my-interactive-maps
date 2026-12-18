@@ -46,6 +46,7 @@
         let shots = null;          // id метки → адрес принятого скриншота; null — сервер недоступен, кнопок нет
         let pending = new Set();   // метки, к которым этот игрок уже прислал скриншот
         let blocked = false, user = null, opened = null; // opened — метка в открытом окне
+        const withImage = new Map(); // id метки → есть ли у неё изображение в окне (slot): только такие можно заменить
         const authListeners = [];
 
         async function call(data, onProgress) {
@@ -184,18 +185,36 @@
             if (m) openForm(m);
         });
 
-        return {
+        const api = {
             /** Принятый скриншот метки — массивом адресов, как снимки из игры. */
             of(id) { const url = shots && shots[id]; return url ? [url] : []; },
             /** Кнопка или статус в окне метки. Пусто, если у метки есть изображение или это личная метка игрока. */
             slot(m, hasImage) {
                 opened = m;
+                withImage.set(String(m.id), !!hasImage && !m.user && !/^bp-/.test(m.id));
                 if (!shots || hasImage || m.user || /^bp-/.test(m.id)) return ""; // bp-… — метка автора (js/marker-edits.js), снимок ставит он сам
                 if (pending.has(String(m.id))) return '<p class="us-status">Ваш скриншот на проверке</p>';
                 return `<button type="button" class="us-add" data-shot="${esc(m.id)}">${CAMERA}<span>Добавить скриншот</span></button>`;
+            },
+            /** «Неправильное изображение» (js/map-extras.js): можно ли прислать замену — у метки в окне есть изображение, сервер на связи, игрок не заблокирован. */
+            canReplace: id => !!shots && !blocked && withImage.get(String(id)) === true,
+            /** Вошёл ли игрок; onAuth(fn) — позвать при входе и выходе, вернуть функцию отписки. */
+            signedIn: () => !!user,
+            onAuth(fn) { authListeners.push(fn); return () => { const i = authListeners.indexOf(fn); if (i >= 0) authListeners.splice(i, 1); }; },
+            login() { const b = document.getElementById("auth-btn"); if (!user && b) b.click(); },
+            /** Прислать скриншот взамен неправильного изображения; ошибка — с текстом для игрока. */
+            async replace(id, file, onProgress) {
+                if (!user) throw new Error("Войдите через Google, чтобы прислать скриншот");
+                await call({ a: "send", marker: id, ok: "1", replace: "1", file }, onProgress);
+                pending.add(String(id));
             }
         };
+        window.UserShots.current = api;
+        return api;
     }
 
-    window.UserShots = { init };
+    /** Подходит ли файл для отправки: текст ошибки или пустая строка. */
+    const check = f => f && !TYPES.includes(f.type) ? "Подходят только PNG, JPG, JPEG и WebP" : f && f.size > MAX ? "Файл больше 20 МБ — выберите поменьше" : "";
+
+    window.UserShots = { init, check, current: null };
 })();
