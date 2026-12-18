@@ -10,6 +10,7 @@ const CATEGORIES = [
         {"key": "shop", "name": "Магазины и кафе", "icon": [192, 0], "color": "#3a4058", "track": false},
         {"key": "realty", "name": "Недвижимость", "icon": [896, 640], "color": "#6b5a8c", "about": "В это заведение можно вложить деньги и получать доход."},
         {"key": "plan", "name": "Планы помещений", "icon": [256, 0], "color": "#5a6bb8", "track": false, "about": "Откройте план: этажи здания или уровни канализации с метками, которые там находятся."},
+        {"key": "passage", "name": "Проходы", "icon": [128, 0], "color": "#2b8a99"},
         {"key": "vend", "name": "Торговые автоматы", "icon": [320, 0], "color": "#54607c", "track": false, "hidden": true, "about": "Автоматы Единой добывающей компании стоят по всему Хай-Пирсу."}
     ] },
     { title: "Бои", items: [
@@ -19,6 +20,7 @@ const CATEGORIES = [
         {"key": "tide", "name": "Прилив скверны", "icon": [448, 0], "color": "#7a3f8c"},
         {"key": "patrol", "name": "Совместный патруль", "icon": [512, 0], "color": "#3c58b8"},
         {"key": "response", "name": "Особое реагирование", "icon": [512, 0], "color": "#2b8a99"},
+        {"key": "challenge", "name": "Испытания", "icon": [512, 0], "color": "#8f43a8"},
         {"key": "nightmare", "name": "Коллективные кошмары", "icon": [576, 0], "color": "#5b3fa0"}
     ] },
     { title: "Мини-загадки", items: [
@@ -47,6 +49,7 @@ const CATEGORIES = [
     ] },
     { title: "Посылки и сплетни", items: [
         {"key": "package", "name": "Потерянная посылка", "icon": [832, 0], "color": "#a2703c", "about": "Верните посылку на почту «Воробей» и получите щедрую награду."},
+        {"key": "observation", "name": "Точки наблюдения", "icon": [896, 0], "color": "#2b8a99"},
         {"key": "gossip", "name": "Уличные сплетни", "icon": [896, 0], "color": "#4b5670", "hidden": true, "about": "Вывески, объявления и мелочи, которые можно осмотреть на улицах."}
     ] },
     { title: "Материалы", items: [
