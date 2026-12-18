@@ -702,7 +702,7 @@
 
     // ---------- Очередь правок: сообщения об ошибках и переносы меток уходят в Firestore (коллекция reports) ----------
     // Читает и разбирает их автор на странице /reports/. Если запись не удалась (нет сети, правила не настроены) —
-    // как раньше: текст копируется и открывается Google-форма (js/report-marker.js → BPReport.send).
+    // пользователю показывается просьба повторить позже (Google-форма больше не используется).
     const FB_CONFIG = {
         apiKey: "AIzaSyBZ29h18Z1k0gE4dAEca5JH8yePQgxhaII",
         authDomain: "broskiplaymaps.firebaseapp.com",
@@ -751,10 +751,9 @@
         } catch (e) { /* не критично */ }
     }
     const markerUrl = id => { const u = new URL(location.href); u.searchParams.set("marker", id); u.searchParams.delete("suggest"); u.hash = ""; return u.href; };
-    const gameTitle = () => document.title.replace(/^Интерактивная карта\s*/, "").replace(/\s*[—-]\s*BroskiPlay.*$/, "");
     const ll5 = p => ({ lat: +(+p.lat).toFixed(6), lng: +(+p.lng).toFixed(6) });
-    // отправить в очередь; при неудаче — Google-форма с тем же текстом
-    async function deliver(report, fallbackText, btn) {
+    // отправить в очередь; при неудаче — сообщение «повторите позже», окно остаётся открытым
+    async function deliver(report, btn) {
         const say = context && context.toast || notify;
         if (btn) { btn.disabled = true; btn.textContent = "Отправка…"; }
         if (rateLimited()) { say("Слишком много сообщений за час — попробуйте позже"); return false; }
@@ -763,10 +762,10 @@
             say("Спасибо! Сообщение отправлено автору. Принятые правки попадают в журнал исправлений");
             return true;
         } catch (err) {
-            console.warn("Очередь правок недоступна, открываю форму:", err);
-            const sent = window.BPReport ? window.BPReport.send(fallbackText) : false;
-            say(sent === "prefilled" ? "Форма открыта — проверьте и отправьте" : "Текст скопирован — вставьте его в открывшуюся форму");
-            return true;
+            console.warn("Очередь правок недоступна:", err);
+            say("Не удалось отправить сообщение. Проверьте интернет и попробуйте ещё раз");
+            if (btn) { btn.disabled = false; btn.textContent = "Отправить"; }
+            return false;
         }
     }
 
@@ -795,9 +794,8 @@
             if (text.length < 3) return;
             const url = markerUrl(id), from = toLL(m.pos);
             const conv = context.toData || ll5;
-            await deliver({ kind: "error", markerId: id, title: m.title, url, text, from: ll5(from), fromData: fmtData(conv(from)) },
-                "Игра: " + gameTitle() + "\nМетка: " + (m.title || "") + " (id " + id + ")\nСсылка: " + url + "\nЧто не так: " + text, send);
-            cancelSuggest();
+            const ok = await deliver({ kind: "error", markerId: id, title: m.title, url, text, from: ll5(from), fromData: fmtData(conv(from)) }, send);
+            if (ok !== false) cancelSuggest();
         });
         return true;
     }
@@ -851,12 +849,8 @@
         title: "Правка места", hint: "Нажмите на карте, где метка находится на самом деле", action: "Отправить", comment: true,
         async onSave({ m, from, to, data, comment, btn }) {
             const url = markerUrl(id);
-            const fmt = p => `${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}`;
             const fromData = fmtData((context.toData || ll5)(from)), toData = fmtData(data);
-            const text = "Предложение: перенести метку\nИгра: " + gameTitle() + "\nМетка: " + (m.title || "") + " (id " + id + ")\nСсылка: " + url +
-                "\nСейчас: " + fromData + "\nДолжно быть: " + toData + "\nКоординаты карты: " + fmt(from) + " → " + fmt(to) +
-                (comment ? "\nКомментарий: " + comment : "");
-            await deliver({ kind: "move", markerId: id, title: m.title, url, text: comment, from: ll5(from), to: ll5(to), fromData, toData }, text, btn);
+            return deliver({ kind: "move", markerId: id, title: m.title, url, text: comment, from: ll5(from), to: ll5(to), fromData, toData }, btn);
         }
     });
 

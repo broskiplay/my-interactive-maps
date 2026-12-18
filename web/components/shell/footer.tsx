@@ -1,7 +1,6 @@
 import { goal, TELEGRAM_URL } from "@/lib/data";
 import { DonateLink, DonateThanks } from "./donate-goal";
 
-const BUG_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdCjye5hjkhH_ed9R2IUjYKJ43S5MXFg2aUftj4Vu_rk2cv0w/viewform";
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 const SOCIAL: { href: string; label: string; d: string }[] = [
@@ -48,7 +47,7 @@ export function SiteFooter() {
           <button type="button" className="bx-link" data-about-open="">
             О проекте
           </button>
-          <a href={BUG_FORM} {...ext}>
+          <a href={TELEGRAM_URL} {...ext}>
             Поддержка
           </a>
           <a href="/fixes/">Исправления</a>
@@ -103,7 +102,7 @@ export function SiteFooter() {
         <h3>Нашли ошибку?</h3>
         <p>
           Нажмите «Сообщить об ошибке» в окне метки — принятые правки попадают в <a href="/fixes/">журнал исправлений</a>. Не нашли игру?{" "}
-          <a href="https://forms.gle/S1dA8ivejnYkdB1HA" {...ext}>
+          <a href={TELEGRAM_URL} {...ext}>
             Предложите её
           </a>
           . Код сайта —{" "}

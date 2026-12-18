@@ -1,20 +1,12 @@
 // Кнопки «Сообщить об ошибке» и «Неточное место?» в окне метки на всех картах.
 // С js/map-extras.js обе открывают своё окошко и отправляют сообщение в очередь правок (Firestore reports,
-// разбор на /reports/); «Неточное место?» даёт отметить правильное место на карте. Если очередь недоступна —
-// текст копируется и открывается Google-форма (BPReport.send).
+// разбор на /reports/); «Неточное место?» даёт отметить правильное место на карте.
 //
 // Окна меток у карт устроены по-разному, но везде есть заголовок <h3> и кнопка
 // «Отметить найденным» с data-id. Скрипт следит за появлением окон Leaflet и добавляет
-// в конец каждого кнопку, которая копирует данные метки и открывает Google-форму.
-//
-// Чтобы форма заполнялась сама: в Google Forms откройте «⋮ → Получить ссылку для
-// предварительного заполнения», впишите любой текст в поле для описания проблемы,
-// нажмите «Получить ссылку» и найдите в ней entry.XXXXXXXXX. Число подставьте в ENTRY_ID.
+// в конец каждого кнопки сообщения.
 (function () {
     "use strict";
-
-    var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdCjye5hjkhH_ed9R2IUjYKJ43S5MXFg2aUftj4Vu_rk2cv0w/viewform";
-    var ENTRY_ID = ""; // например "1234567890"; пусто — форма откроется без подстановки
 
     var style = document.createElement("style");
     style.textContent =
@@ -43,7 +35,7 @@
         btn.textContent = "Сообщить об ошибке";
         btn.dataset.id = doneBtn.dataset.id;
         btn.dataset.title = title.textContent.trim();
-        btn.title = "Открыть форму: неверное место, ошибка в переводе, пропущенная метка";
+        btn.title = "Неверное место, ошибка в переводе, пропущенная метка";
         if (window.MapExtras && window.MapExtras.canSuggest()) {
             var row = document.createElement("div");
             row.className = "bp-report-row";
@@ -59,16 +51,6 @@
         } else place.appendChild(btn);
         if (window.MapExtras && window.MapExtras.fitPopup) window.MapExtras.fitPopup(); // попап стал выше — вписать в карту
     }
-
-    // Открыть форму с текстом: при заданном ENTRY_ID — с подстановкой, иначе текст копируется в буфер обмена
-    function send(text) {
-        var target = FORM_URL;
-        if (ENTRY_ID) target += "?usp=pp_url&entry." + ENTRY_ID + "=" + encodeURIComponent(text);
-        try { navigator.clipboard.writeText(text); } catch (e) { /* без буфера обмена форма всё равно откроется */ }
-        window.open(target, "_blank", "noopener");
-        return ENTRY_ID ? "prefilled" : "copied";
-    }
-    window.BPReport = { send: send };
 
     var scheduled = false;
     new MutationObserver(function () {
@@ -89,16 +71,7 @@
             if (!window.MapExtras || !window.MapExtras.suggestMove(btn.dataset.id)) btn.textContent = "Не получилось — откройте метку ещё раз";
             return;
         }
-        // своё окошко с отправкой в очередь правок (js/map-extras.js); без него — как раньше, через форму
-        if (window.MapExtras && window.MapExtras.reportError && window.MapExtras.reportError(btn.dataset.id)) return;
-
-        var url = new URL(location.href);
-        url.searchParams.set("marker", btn.dataset.id);
-        url.hash = "";
-        var game = document.title.replace(/^Интерактивная карта\s*/, "").replace(/\s*[—-]\s*BroskiPlay.*$/, "");
-        var text = "Игра: " + game + "\nМетка: " + btn.dataset.title + " (id " + btn.dataset.id + ")\nСсылка: " + url.href + "\nЧто не так: ";
-
-        send(text);
-        btn.textContent = ENTRY_ID ? "Форма открыта" : "Данные скопированы — вставьте в форму";
+        // окошко с отправкой в очередь правок (js/map-extras.js)
+        if (!window.MapExtras || !window.MapExtras.reportError || !window.MapExtras.reportError(btn.dataset.id)) btn.textContent = "Не получилось — откройте метку ещё раз";
     }, true);
 })();

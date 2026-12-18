@@ -1009,7 +1009,7 @@ function renderGames() {
 
     // Баннер «Здесь могла бы быть ваша игра»: во всю ширину сетки под карточками, ведёт на форму с предложением игры
     container.insertAdjacentHTML('beforeend', `
-        <a class="game-suggest-banner" href="https://forms.gle/S1dA8ivejnYkdB1HA" target="_blank" rel="noopener noreferrer">
+        <a class="game-suggest-banner" href="https://t.me/broskiplay_ru" target="_blank" rel="noopener noreferrer">
             <span class="game-suggest-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
             <span class="game-suggest-copy">
                 <span class="game-suggest-title">Здесь могла бы быть ваша игра</span>
