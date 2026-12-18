@@ -1,5 +1,6 @@
 // Экран «Очередь правок» (/reports/), виден только автору: слева общий список сообщений и скриншотов, справа разбор.
 // Данные — js/reports-source.js (Firestore) и js/shots-review.js (api/shots.php), вид элементов у них одинаковый.
+// Заявки по одной метке (одного вида и состояния) собраны в одну карточку: все варианты видны сразу, выбранный — в рамке.
 // Отмена: решение по сообщению пишется сразу, «Отменить» возвращает прежнее состояние обратной записью. Удаление и решения
 // по скриншотам необратимы на сервере, поэтому уходят через HOLD мс (или сразу, если начали следующее действие или ушли со страницы).
 (function () {
@@ -17,6 +18,7 @@
     const KIND = { move: "Перенос", error: "Ошибка", shot: "Скриншот" };
     const PHRASES = ["Перенесено", "Название исправлено", "Метка добавлена", "Не подтвердилось"];
     const BUTTON = {
+        acceptonly: "Принять выбранное, остальные отклонить", rejectall: "Отклонить все", doneall: "Выполнено у всех",
         accept: "Принять", reject: "Отклонить", done: "Выполнено", declined: "Отказ", work: "Снова в работу", renew: "Вернуть в новые",
         open: "Открыть на карте", skip: "Пропустить", remove: "Удалить", block: "Заблокировать игрока"
     };
@@ -41,9 +43,10 @@
     const root = $("rq"), rows = $("rq-rows"), view = $("rq-view");
 
     let fb = null, catalog = null, source = null, shots = null, run = 0;
-    let items = [], tab = "new", kind = "all", game = "", query = "", sel = "";
+    let items = [], tab = "new", kind = "all", game = "", query = "", sel = "";   // sel — ключ карточки (группы заявок)
     let toast = null, held = null, frameTimer = 0;
-    const drafts = new Map();   // ключ → недописанный комментарий
+    const drafts = new Map();   // ключ карточки → недописанный комментарий
+    const picks = new Map();    // ключ карточки → ключ выбранного в ней варианта
 
     // ---------- каталог игр и карт ----------
     async function loadCatalog() {
@@ -64,8 +67,16 @@
     const inTab = it => tab === "all" || it.state.tab === tab;
     const inKind = it => kind === "all" || it.kind === kind;
     const found = it => !query || [it.title, it.marker, it.text, it.gameTitle, it.place].join("\n").toLowerCase().includes(query);
-    const visible = () => items.filter(it => inGame(it) && inTab(it) && inKind(it) && found(it));
-    const current = () => items.find(it => it.key === sel);
+    // Карточка — заявки одного вида по одной метке в одном состоянии (у скриншотов карта не важна: сервер принимает один на метку)
+    const gk = it => [it.kind, it.game, it.kind === "shot" ? "" : it.map, it.marker, it.state.tab].join("|");
+    const count = list => new Set(list.map(gk)).size;
+    function visible() {
+        const by = new Map();
+        items.filter(it => inGame(it) && inTab(it) && inKind(it) && found(it)).forEach(it => { const k = gk(it); if (!by.has(k)) by.set(k, []); by.get(k).push(it); });
+        return [...by].map(([key, list]) => ({ key, items: list }));
+    }
+    const group = () => visible().find(g => g.key === sel);
+    const chosen = g => g.items.find(x => x.key === picks.get(g.key)) || g.items[0];
     const isOpen = () => root.classList.contains("is-open");
 
     function when(d) {
@@ -84,18 +95,18 @@
 
     function renderFilters() {
         const pool = items.filter(inGame), inside = pool.filter(inTab);
-        $("rq-tabs").innerHTML = Object.keys(TABS).map(k => pill("tab", k, TABS[k], k === "all" ? pool.length : pool.filter(it => it.state.tab === k).length, k === tab)).join("");
-        $("rq-kinds").innerHTML = Object.keys(KINDS).map(k => pill("kind", k, KINDS[k], k === "all" ? inside.length : inside.filter(it => it.kind === k).length, k === kind)).join("");
+        $("rq-tabs").innerHTML = Object.keys(TABS).map(k => pill("tab", k, TABS[k], k === "all" ? count(pool) : count(pool.filter(it => it.state.tab === k)), k === tab)).join("");
+        $("rq-kinds").innerHTML = Object.keys(KINDS).map(k => pill("kind", k, KINDS[k], k === "all" ? count(inside) : count(inside.filter(it => it.kind === k)), k === kind)).join("");
         const keys = [...new Set(items.map(it => it.game))].sort((a, b) => catalog.title(a).localeCompare(catalog.title(b), "ru"));
         $("rq-game").hidden = keys.length < 2 && !game;
-        $("rq-game").innerHTML = '<option value="">Все игры</option>' + keys.map(k => `<option value="${esc(k)}"${k === game ? " selected" : ""}>${esc(catalog.title(k))} (${items.filter(it => it.game === k && inTab(it)).length})</option>`).join("");
+        $("rq-game").innerHTML = '<option value="">Все игры</option>' + keys.map(k => `<option value="${esc(k)}"${k === game ? " selected" : ""}>${esc(catalog.title(k))} (${count(items.filter(it => it.game === k && inTab(it)))})</option>`).join("");
     }
 
-    function row(it) {
-        const art = catalog.art(it.game);
-        return `<button type="button" class="rq-row" data-key="${esc(it.key)}" data-kind="${it.kind}"${it.key === sel ? ' aria-current="true"' : ""}>` +
+    function row(g) {
+        const it = g.items[0], art = catalog.art(it.game);
+        return `<button type="button" class="rq-row" data-key="${esc(g.key)}" data-kind="${it.kind}"${g.key === sel ? ' aria-current="true"' : ""}>` +
             `<span class="rq-thumb">${art ? `<img src="${esc(art)}" alt="" loading="lazy" decoding="async">` : ""}</span>` +
-            `<span class="rq-row-text"><span class="rq-row-head"><b class="rq-kind">${KIND[it.kind]}</b><span>${esc(when(it.at))}</span></span>` +
+            `<span class="rq-row-text"><span class="rq-row-head"><b class="rq-kind">${KIND[it.kind]}${g.items.length > 1 ? " ×" + g.items.length : ""}</b><span>${esc(when(it.at))}</span></span>` +
             `<b class="rq-row-title">${esc(it.title)}</b><span class="rq-row-place">${esc([it.gameTitle, it.place].filter(Boolean).join(" · "))}${tab === "all" ? " · " + STATE[it.state.tab].toLowerCase() : ""}</span></span></button>`;
     }
 
@@ -112,39 +123,75 @@
         if (focused) on.focus({ preventScroll: true });
     }
 
-    const actionsOf = it => ACTIONS[it.kind === "shot" ? "shot" : it.state.tab];
-    function button(act, i, main) {
+    // Что можно сделать с карточкой: у нескольких вариантов добавляются действия «для всех»
+    function actionsOf(g) {
+        const it = g.items[0], base = ACTIONS[it.kind === "shot" ? "shot" : it.state.tab], many = g.items.length > 1;
+        let more = base.more;
+        if (many && it.kind === "shot") more = ["open", "skip", "rejectall", "block"];
+        else if (many && it.state.tab === "new") more = ["acceptonly", "rejectall"].concat(more);
+        else if (many && it.state.tab === "work") more = ["doneall"].concat(more);
+        return { main: base.main, more };
+    }
+    function button(act, i, main, it) {
         const key = main ? ["A", "D"][i] : act === "open" ? "M" : "";
-        const cls = "rq-b rq-act-" + act + (main && !i ? " is-main" : "") + (act === "remove" || act === "block" ? " is-danger" : "");
+        const cls = "rq-b rq-act-" + act + (main && !i ? " is-main" : "") + (/^(remove|block|rejectall)$/.test(act) ? " is-danger" : "");
         return act === "open"
-            ? `<a class="${cls}" data-act="open" href="${esc(current().href)}" target="_blank" rel="noopener">${BUTTON.open} <kbd>M</kbd></a>`
+            ? `<a class="${cls}" data-act="open" href="${esc(it.href)}" target="_blank" rel="noopener">${BUTTON.open} <kbd>M</kbd></a>`
             : `<button type="button" class="${cls}" data-act="${act}">${BUTTON[act]}${key ? ` <kbd>${key}</kbd>` : ""}</button>`;
     }
 
-    function details(it) {
-        const twins = it.kind === "shot" ? items.filter(x => x.kind === "shot" && x.game === it.game && x.marker === it.marker).length - 1 : 0;
-        const st = it.state, acts = actionsOf(it);
+    // Варианты сообщений в карточке: у каждого свой текст и автор, выбранный — в рамке
+    function variants(g, it) {
+        return '<div class="rq-vars" role="group" aria-label="Варианты">' + g.items.map((x, i) =>
+            `<button type="button" class="rq-var" data-pick="${esc(x.key)}" aria-pressed="${x.key === it.key}">` +
+            `<span class="rq-var-head"><b>${i + 1}</b> ${esc([when(x.at), author(x)].filter(Boolean).join(" · "))}</span>` +
+            (x.text ? `<span class="rq-var-text">${esc(x.text)}</span>` : "") +
+            (x.kind === "move" ? `<span class="rq-sub">Сейчас: ${esc(x.was)}<br>Предлагает игрок: ${esc(x.now)}</span>` : "") + "</button>").join("") + "</div>";
+    }
+
+    function details(g, it) {
+        const many = g.items.length > 1, st = it.state, acts = actionsOf(g);
         const more = acts.more.filter(a => a !== "open" || it.href);
         return `<div class="rq-info"><p class="rq-meta"><b class="rq-kind">${KIND[it.kind]}</b> ${esc([when(it.at), author(it)].filter(Boolean).join(" · "))}</p>` +
             `<h2>${esc(it.title)}</h2><p class="rq-sub">${esc([it.gameTitle, it.place, "id " + it.marker].filter(Boolean).join(" · "))}</p>` +
-            (it.text ? `<p class="rq-text">${esc(it.text)}</p>` : "") +
-            (it.kind === "move" ? `<p class="rq-sub">Сейчас: ${esc(it.was)}<br>Предлагает игрок: ${esc(it.now)}</p>` : "") +
-            (twins > 0 ? `<p class="rq-sub">К этой метке есть ещё скриншоты: ${twins}. Примите лучший, остальные удалятся.</p>` : "") +
+            (it.text && !many ? `<p class="rq-text">${esc(it.text)}</p>` : "") +
+            (it.kind === "move" && !many ? `<p class="rq-sub">Сейчас: ${esc(it.was)}<br>Предлагает игрок: ${esc(it.now)}</p>` : "") +
+            (many && it.kind === "shot" ? `<p class="rq-sub">К этой метке скриншотов: ${g.items.length}. Выберите лучший в ленте под картинкой (клавиши ← → и 1–9): он будет принят, остальные удалятся.</p>` : "") +
+            (many && it.kind !== "shot" ? `<p class="rq-sub">Сообщений по этой метке: ${g.items.length}. Выберите нужное — кнопки действуют на выбранное.</p>${variants(g, it)}` : "") +
             (st.tab === "work" ? `<div class="rq-note"><label for="rq-note">Комментарий в журнал исправлений</label><div class="rq-phrases">${PHRASES.map(p => `<button type="button" class="rq-b" data-phrase="${p}">${p}</button>`).join("")}</div>` +
-                `<input class="rq-field" id="rq-note" maxlength="200" placeholder="Необязательно" autocomplete="off" value="${esc(drafts.get(it.key) || "")}"></div>` : "") +
+                `<input class="rq-field" id="rq-note" maxlength="200" placeholder="Необязательно" autocomplete="off" value="${esc(drafts.get(g.key) || "")}"></div>` : "") +
             (st.tab !== "new" && st.tab !== "work" ? `<p class="rq-sub">${STATE[st.tab]}${st.note ? " · в журнале: " + esc(st.note) : ""}</p>` : "") + "</div>" +
-            `<div class="rq-acts"><div class="rq-main">${acts.main.map((a, i) => button(a, i, true)).join("")}</div><div class="rq-more" id="rq-more">${more.map(a => button(a, 0, false)).join("")}</div></div>`;
+            `<div class="rq-acts"><div class="rq-main">${acts.main.map((a, i) => button(a, i, true, it)).join("")}</div><div class="rq-more" id="rq-more">${more.map(a => button(a, 0, false, it)).join("")}</div></div>`;
     }
 
-    function fillMedia(box, it) {
+    // Скриншоты: крупно выбранный, под ним лента всех (если их несколько). Лента и картинка размыты, пока не нажать «Показать»
+    function fillShots(box, g) {
+        const many = g.items.length > 1, tok = box._tok = {}, srcs = new Map(), errs = new Map();
+        box.classList.add("is-shot");
+        box.innerHTML = '<div class="rq-big"><img alt="Скриншот игрока" hidden><button type="button" class="rq-b rq-reveal" data-reveal disabled>Загрузка…</button></div>' +
+            (many ? '<div class="rq-strip">' + g.items.map((x, i) => `<button type="button" class="rq-shot" data-pick="${esc(x.key)}" aria-label="Скриншот ${i + 1} из ${g.items.length}"><img alt="" hidden><i>${i + 1}</i></button>`).join("") + "</div>" : "");
+        const big = box.querySelector(".rq-big img"), btn = box.querySelector(".rq-reveal"), tiles = [...box.querySelectorAll(".rq-shot")];
+        box._sync = key => {
+            tiles.forEach(t => t.setAttribute("aria-pressed", String(t.dataset.pick === key)));
+            const src = srcs.get(key);
+            big.hidden = !src;
+            if (src) big.src = src;
+            btn.disabled = !src;
+            btn.textContent = src ? (box.classList.contains("is-clear") ? "Скрыть" : "Показать скриншот") : errs.has(key) ? "Не загрузилось: " + errs.get(key) : "Загрузка…";
+        };
+        const now = () => box._tok === tok && box._sync(chosen(g).key);
+        g.items.forEach(x => shots.image(x).then(src => {
+            srcs.set(x.key, src);
+            const t = tiles.find(y => y.dataset.pick === x.key);
+            if (t) { const im = t.querySelector("img"); im.src = src; im.hidden = false; }
+            now();
+        }, e => { errs.set(x.key, errText(e)); now(); }));
+        now();
+    }
+
+    function fillMedia(box, g, it) {
         clearTimeout(frameTimer);
-        if (it.kind === "shot") {
-            box.innerHTML = '<img alt="Скриншот игрока" hidden><button type="button" class="rq-b rq-reveal" data-reveal disabled>Загрузка…</button>';
-            const img = box.querySelector("img"), btn = box.querySelector("button");
-            shots.image(it).then(src => { img.src = src; img.hidden = false; btn.disabled = false; btn.textContent = "Показать скриншот"; },
-                e => { btn.textContent = "Не загрузилось: " + errText(e); });
-            return;
-        }
+        if (it.kind === "shot") { fillShots(box, g); return; }
         if (!it.href) { box.innerHTML = '<p class="rq-empty">Карту показать нельзя: в сообщении нет верной ссылки</p>'; return; }
         box.innerHTML = it.kind === "move" ? '<p class="rq-legend"><span class="is-was">Сейчас на карте</span><span class="is-now">Предлагает игрок</span></p>' : "";
         // настоящая карта игры без меню; пауза — чтобы при быстром листании не запускать каждую
@@ -157,32 +204,39 @@
         }, 250);
     }
 
+    // Что в верхней части справа: при смене выбранного варианта перерисовываем только то, что от него зависит
+    const mediaKey = (g, it) => g.key + (it.kind === "shot" ? "|" + g.items.map(x => x.key).join() : it.kind === "move" ? "|" + it.key : "");
+
     function renderView(list) {
-        const it = current();
+        const g = list.find(x => x.key === sel);
         view.classList.remove("is-menu");
-        if (!it) {
+        if (!g) {
             clearTimeout(frameTimer);
-            view.dataset.key = "";
+            view.dataset.key = view.dataset.media = "";
             view.innerHTML = `<p class="rq-empty">${list.length ? "Выберите правку в списке" : "Выберите другую вкладку: тут правок нет"}</p>`;
             return;
         }
-        if (view.dataset.key !== it.key) {
-            view.dataset.key = it.key;
+        const it = chosen(g);
+        if (view.dataset.key !== g.key) {
+            view.dataset.key = g.key;
+            view.dataset.media = "";
             view.dataset.kind = it.kind;
             view.innerHTML = '<div class="rq-head"><button type="button" class="rq-b rq-ico" data-close aria-label="Назад к списку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="rq-pos"></span>' +
                 '<button type="button" class="rq-b rq-ico" data-menu aria-label="Другие действия" aria-expanded="false" aria-controls="rq-more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div><div class="rq-media"></div><div class="rq-body"></div>';
             view.scrollTop = 0;
-            fillMedia(view.querySelector(".rq-media"), it);
         }
-        view.querySelector(".rq-pos").textContent = list.includes(it) ? list.indexOf(it) + 1 + " из " + list.length : "";
+        const box = view.querySelector(".rq-media"), mk = mediaKey(g, it);
+        if (view.dataset.media !== mk) { view.dataset.media = mk; fillMedia(box, g, it); }
+        if (box._sync) box._sync(it.key);
+        view.querySelector(".rq-pos").textContent = list.includes(g) ? list.indexOf(g) + 1 + " из " + list.length : "";
         view.querySelector("[data-menu]").setAttribute("aria-expanded", "false");
-        view.querySelector(".rq-body").innerHTML = details(it);
+        view.querySelector(".rq-body").innerHTML = details(g, it);
     }
 
     function render() {
         const list = visible();
         // на компьютере справа всегда что-то открыто; на телефоне — только то, что выбрали
-        if (!list.some(it => it.key === sel)) sel = !phone.matches && list.length ? list[0].key : "";
+        if (!list.some(g => g.key === sel)) sel = !phone.matches && list.length ? list[0].key : "";
         renderFilters();
         renderList(list);
         if (phone.matches && !sel && isOpen()) closeView();
@@ -213,8 +267,16 @@
     phone.addEventListener("change", () => { closeView(); if (catalog) render(); });
 
     function step(d) {
-        const list = visible(), i = list.findIndex(it => it.key === sel), next = list[i + d];
+        const list = visible(), i = list.findIndex(g => g.key === sel), next = list[i + d];
         if (next) openView(next.key);
+    }
+    function pick(d, index) {   // выбрать вариант в открытой карточке: сдвиг d или номер index
+        const g = group();
+        if (!g || g.items.length < 2) return;
+        const n = g.items.length, to = index != null ? index : (g.items.indexOf(chosen(g)) + d + n) % n;
+        if (!g.items[to]) return;
+        picks.set(g.key, g.items[to].key);
+        renderView(visible());
     }
 
     // ---------- подпись с «Отменить» ----------
@@ -233,18 +295,19 @@
     }
 
     // ---------- решения ----------
-    // Изменить список и сразу открыть следующую правку
-    function advance(it, change) {
-        const before = visible(), i = before.indexOf(it);
+    // Изменить список: если в карточке остались варианты — остаёмся в ней, иначе открываем следующую
+    function advance(g, change) {
+        const before = visible(), i = before.findIndex(x => x.key === g.key);
         change();
-        const after = new Set(visible());
-        const next = before.slice(i + 1).find(x => after.has(x)) || before.slice(0, Math.max(i, 0)).reverse().find(x => after.has(x));
-        sel = next ? next.key : after.has(it) ? it.key : "";
+        const after = new Set(visible().map(x => x.key));
+        const next = before.slice(i + 1).find(x => after.has(x.key)) || before.slice(0, Math.max(i, 0)).reverse().find(x => after.has(x.key));
+        sel = after.has(g.key) ? g.key : next ? next.key : "";
         render();
     }
     function comeBack(it) {   // показать возвращённую правку, даже если её прячут фильтры
-        if (!visible().includes(it)) { tab = it.state.tab; kind = "all"; game = ""; query = ""; $("rq-q").value = ""; }
-        openView(it.key);
+        if (!visible().some(g => g.items.includes(it))) { tab = it.state.tab; kind = "all"; game = ""; query = ""; $("rq-q").value = ""; }
+        picks.set(gk(it), it.key);
+        openView(gk(it));
     }
     const byTime = (a, b) => (b.at || 0) - (a.at || 0);
 
@@ -256,23 +319,28 @@
             say("Не сохранилось: " + errText(e) + (/permission/i.test(errText(e)) ? " — проверьте правила Firestore для коллекции fixes" : ""));
         });
     }
-    function decide(it, act) {
+    // pairs — пары [заявка, действие]: одно решение или сразу несколько («остальные отклонить», «у всех»)
+    function decide(g, pairs, label) {
         flush();
-        const [next, text] = DECISION[act], from = it.state;
-        const closed = next === "done" || next === "declined", logged = /^(work|done|declined)$/.test(from.tab);
-        const to = { tab: next, note: closed ? (drafts.get(it.key) || "").trim().slice(0, 200) : "", date: logged ? from.date : source.today() };
-        advance(it, () => { it.state = to; });
-        save(it, from, to);
-        say(text, () => { it.state = from; save(it, to, from); comeBack(it); });
+        const moves = pairs.map(([it, act]) => {
+            const next = DECISION[act][0], from = it.state, closed = next === "done" || next === "declined", logged = /^(work|done|declined)$/.test(from.tab);
+            return { it, from, to: { tab: next, note: closed ? (drafts.get(g.key) || "").trim().slice(0, 200) : "", date: logged ? from.date : source.today() } };
+        });
+        advance(g, () => moves.forEach(m => { m.it.state = m.to; }));
+        moves.forEach(m => save(m.it, m.from, m.to));
+        say(label || DECISION[pairs[0][1]][1] + (moves.length > 1 ? ": " + moves.length : ""), () => {
+            moves.forEach(m => { m.it.state = m.from; save(m.it, m.to, m.from); });
+            comeBack(moves[0].it);
+        });
     }
 
     // Необратимое: сначала убираем с экрана, на сервер отправляем позже
-    function hold(it, gone, text, send) {
+    function hold(g, gone, text, send) {
         flush();
-        advance(it, () => { items = items.filter(x => !gone.includes(x)); });
+        advance(g, () => { items = items.filter(x => !gone.includes(x)); });
         const restore = () => { items = items.concat(gone.filter(x => !items.some(y => y.key === x.key))).sort(byTime); };
         const mine = held = { send, restore, timer: setTimeout(flush, HOLD) };
-        say(text, () => { if (held !== mine) return; clearTimeout(mine.timer); held = null; restore(); comeBack(it); });
+        say(text, () => { if (held !== mine) return; clearTimeout(mine.timer); held = null; restore(); comeBack(gone[0]); });
     }
     function flush() {
         if (!held) return Promise.resolve();
@@ -292,28 +360,34 @@
     addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
 
-    function shotAction(it, act) {
-        const same = x => x.kind === "shot" && (act === "accept" ? x.game === it.game && x.marker === it.marker : x.key === it.key);
-        hold(it, items.filter(same), act === "accept" ? "Скриншот принят" : "Скриншот отклонён", () => shots.send(act, it));
+    function shotAction(g, name) {
+        const it = chosen(g);
+        if (name === "accept") hold(g, g.items, g.items.length > 1 ? "Скриншот принят, остальные удалены: " + (g.items.length - 1) : "Скриншот принят", () => shots.send("accept", it));
+        else if (name === "rejectall") hold(g, g.items, "Скриншоты отклонены: " + g.items.length, () => g.items.reduce((p, x) => p.then(() => shots.send("reject", x)), Promise.resolve()));
+        else hold(g, [it], "Скриншот отклонён", () => shots.send("reject", it));
     }
-    async function block(it) {
+    async function block(g, it) {
         if (!confirm("Заблокировать игрока? Он больше не сможет присылать скриншоты, все его файлы в очереди удалятся.")) return;
         await flush();
         try {
             await shots.send("block", it);
-            advance(it, () => { items = items.filter(x => x.kind !== "shot" || x.uid !== it.uid); });
+            advance(g, () => { items = items.filter(x => x.kind !== "shot" || x.uid !== it.uid); });
             say("Игрок заблокирован, его скриншоты удалены");
         } catch (e) { say("Не получилось: " + errText(e)); }
     }
     function act(name) {
-        const it = current();
-        if (!it) return;
+        const g = group();
+        if (!g) return;
+        const it = chosen(g), others = g.items.filter(x => x !== it);
         if (name === "skip") step(1);
         else if (name === "open") { if (it.href) window.open(it.href, "_blank", "noopener"); }
-        else if (name === "block") block(it);
-        else if (name === "remove") hold(it, [it], "Сообщение удалено", () => source.remove(it));
-        else if (it.kind === "shot") shotAction(it, name);
-        else decide(it, name);
+        else if (name === "block") block(g, it);
+        else if (name === "remove") hold(g, [it], "Сообщение удалено", () => source.remove(it));
+        else if (it.kind === "shot") shotAction(g, name);
+        else if (name === "rejectall") decide(g, g.items.map(x => [x, "reject"]));
+        else if (name === "doneall") decide(g, g.items.map(x => [x, "done"]));
+        else if (name === "acceptonly") decide(g, [[it, "accept"]].concat(others.map(x => [x, "reject"])), "Принято выбранное, остальные отклонены: " + others.length);
+        else decide(g, [[it, name]]);
     }
 
     function copyWork() {
@@ -342,19 +416,20 @@
         if (dots) dots.setAttribute("aria-expanded", String(menu));
         if (!b) return;
         if (b.hasAttribute("data-close")) closeView();
+        else if (b.dataset.pick) { picks.set(sel, b.dataset.pick); renderView(visible()); }
         else if (b.dataset.phrase) { const n = $("rq-note"); n.value = b.dataset.phrase; drafts.set(sel, n.value); }
-        else if (b.hasAttribute("data-reveal")) b.textContent = b.parentNode.classList.toggle("is-clear") ? "Скрыть" : "Показать скриншот";
+        else if (b.hasAttribute("data-reveal")) b.textContent = view.querySelector(".rq-media").classList.toggle("is-clear") ? "Скрыть" : "Показать скриншот";
         else if (b.dataset.act && b.dataset.act !== "open") act(b.dataset.act);
     });
     // Клавиши по положению, а не по букве: работают и в русской раскладке
     document.addEventListener("keydown", e => {
         if ($("rq-app").hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat && !/^Arrow/.test(e.code)) return;
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
-        const it = current(), main = it ? actionsOf(it).main : [];
+        const g = group(), main = g ? actionsOf(g).main : [];
         const todo = {
             KeyA: () => main[0] && act(main[0]), KeyD: () => main[1] && act(main[1]), KeyM: () => act("open"), KeyZ: undo,
-            ArrowDown: () => step(1), ArrowUp: () => step(-1), Slash: () => $("rq-q").focus(), Escape: closeView
-        }[e.code];
+            ArrowDown: () => step(1), ArrowUp: () => step(-1), ArrowLeft: () => pick(-1), ArrowRight: () => pick(1), Slash: () => $("rq-q").focus(), Escape: closeView
+        }[e.code] || (/^Digit[1-9]$/.test(e.code) && (() => pick(0, +e.code.slice(5) - 1)));
         if (!todo) return;
         e.preventDefault();
         todo();

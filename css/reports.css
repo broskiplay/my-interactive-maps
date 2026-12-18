@@ -73,10 +73,21 @@
 .rq-view { grid-column: 2; padding: 18px; }
 .rq-head { display: none; }
 .rq-media { position: relative; display: grid; place-items: center; height: clamp(320px, 46vh, 460px); overflow: hidden; border-radius: 16px; background: var(--rq-deep); }
-.rq-media :is(iframe, img) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
-.rq-media img { object-fit: contain; filter: blur(22px); transform: scale(1.1); }
+.rq-media > iframe, .rq-big > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
+.rq-big > img { object-fit: contain; filter: blur(22px); transform: scale(1.1); }
 .rq-media.is-clear { height: auto; min-height: 240px; }
-.rq-media.is-clear img { position: static; height: auto; max-height: 80vh; filter: none; transform: none; }
+.rq-media.is-clear .rq-big > img { position: static; height: auto; max-height: 80vh; filter: none; transform: none; }
+/* скриншоты: крупно выбранный и лента всех под ним */
+.rq-media.is-shot { display: flex; flex-direction: column; place-items: stretch; }
+.rq-big { position: relative; overflow: hidden; flex: 1 1 auto; display: grid; place-items: center; min-height: 0; width: 100%; }
+.rq-strip { flex: none; display: flex; gap: 8px; padding: 8px; overflow-x: auto; border-top: 1px solid var(--rq-line); background: var(--rq-panel); scrollbar-width: thin; }
+.rq .rq-shot { position: relative; flex: none; width: 104px; height: 68px; min-height: 0; padding: 0; overflow: hidden; border: 2px solid var(--rq-btn-line); border-radius: 10px; background: var(--rq-deep); box-shadow: none; cursor: pointer; }
+.rq .rq-shot:hover { border-color: var(--rq-cyan); }
+.rq .rq-shot[aria-pressed="true"] { border-color: var(--rq-lime); }
+.rq-shot img { display: block; width: 100%; height: 100%; object-fit: cover; filter: blur(8px); transform: scale(1.15); }
+.rq-media.is-clear .rq-shot img { filter: none; transform: none; }
+.rq-shot i { position: absolute; left: 4px; top: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--rq-deep); font: 700 12px/20px Manrope, sans-serif; font-style: normal; text-align: center; }
+.rq .rq-shot[aria-pressed="true"] i { background: var(--rq-lime); color: var(--rq-deep); }
 .rq .rq-reveal { position: absolute; z-index: 1; left: 50%; bottom: 18px; max-width: calc(100% - 24px); background: var(--rq-deep); transform: translateX(-50%); white-space: normal; }
 .rq .rq-legend { position: absolute; z-index: 1; left: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 .rq-legend span { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 8px; background: var(--rq-deep); font-size: 12px; font-weight: 700; }
@@ -88,6 +99,15 @@
 .rq h2 { font-size: 24px; }
 .rq-text { font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rq-sub { overflow-wrap: anywhere; }
+/* варианты сообщений в одной карточке */
+.rq-vars { display: grid; gap: 8px; }
+.rq .rq-var { display: grid; gap: 4px; width: 100%; min-height: 0; padding: 12px 14px; border: 2px solid var(--rq-btn-line); border-radius: 14px; background: var(--rq-btn); box-shadow: none; color: inherit; font: 500 15px/1.45 Manrope, sans-serif; text-align: left; letter-spacing: normal; text-transform: none; cursor: pointer; }
+.rq .rq-var:hover { border-color: var(--rq-cyan); }
+.rq .rq-var[aria-pressed="true"] { border-color: var(--rq-lime); background: color-mix(in srgb, var(--rq-lime) 8%, var(--rq-btn)); }
+.rq-var-head { color: var(--sp-muted); font-size: 13px; }
+.rq-var-head b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 4px; border-radius: 6px; background: var(--rq-deep); color: var(--sp-text); font-size: 12px; }
+.rq-var[aria-pressed="true"] .rq-var-head b { background: var(--rq-lime); color: var(--rq-deep); }
+.rq-var-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rq-note { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--rq-deep); }
 .rq-note label { font-size: 14px; font-weight: 700; }
 .rq .rq-note .rq-field { width: 100%; background: var(--rq-panel); }
