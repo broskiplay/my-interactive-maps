@@ -85,7 +85,11 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/beget && chmod 600 ~/.ssh/beget
           echo 'vpuzyr28.beget.tech ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBS2Y/pxLPI+sfj4b1EgMBEHQeCVjPaO6TyTHWatb3dU' > ~/.ssh/known_hosts
           SSH="ssh -i $HOME/.ssh/beget -o BatchMode=yes -o IdentitiesOnly=yes -o LogLevel=ERROR"
-          rsync -az --delete --chmod=D755,F644 --filter='P assets/' --filter='P .htaccess' -e "$SSH" _site/ vpuzyr28@vpuzyr28.beget.tech:broskiplay.ru/public_html/
+          # Что ещё живёт только на сервере — список keep.txt рядом с public_html. Не прочитался — выкладку останавливаем, иначе --delete сотрёт эти файлы.
+          KEEP=$($SSH vpuzyr28@vpuzyr28.beget.tech 'cat broskiplay.ru/keep.txt')
+          [ -n "$KEEP" ] || { echo "::error::пустой keep.txt на сервере"; exit 1; }
+          ARGS=(); while read -r p; do echo "::add-mask::$p"; ARGS+=("--filter=P $p"); done <<< "$KEEP"
+          rsync -az --delete --chmod=D755,F644 --filter='P assets/' --filter='P .htaccess' "${ARGS[@]}" -e "$SSH" _site/ vpuzyr28@vpuzyr28.beget.tech:broskiplay.ru/public_html/
           # Для поисковиков один адрес на страницу: www → без www, /index.html → /, папка без «/» → сразу https с «/»
           # (сам Apache уводил её на http:// — лишний редирект). Остальное (http→https) делает nginx Beget.
           $SSH vpuzyr28@vpuzyr28.beget.tech "cat > broskiplay.ru/public_html/.htaccess" <<'HTACCESS'
