@@ -29,12 +29,10 @@ html[data-game] .bp-card-wrap .bp-card-img {
 html[data-game] .bp-card-wrap .bp-card-img:not(:only-child) { width: 84%; }
 html[data-game] .bp-card-wrap .bp-card-zoom { position: absolute; right: 6px; bottom: 6px; }
 
-/* ---------- «Закрыть» и «Ссылка» — в правом верхнем углу; увеличение — поверх снимка ---------- */
+/* ---------- «Закрыть» — в правом верхнем углу; увеличение — поверх снимка ---------- */
 html[data-game] .bp-card-wrap a.leaflet-popup-close-button { top: 8px; right: 8px; z-index: 2; font-size: 20px; }
-/* общие правила крестика (css/map-ux.css, ui-system.css) не должны раздувать его рядом со «Ссылкой» */
+/* общие правила крестика (css/map-ux.css, ui-system.css) не должны его раздувать */
 html[data-game] .bp-card-wrap.leaflet-popup a.leaflet-popup-close-button { top: 8px; right: 8px; width: var(--control-height); height: var(--control-height); min-width: 0; min-height: 0; border-radius: var(--radius-md); }
-html[data-game] .bp-card-wrap .bp-card-link { position: absolute; top: 8px; right: calc(var(--control-height) + 12px); z-index: 1; }
-html[data-game] .bp-card-wrap .ms-nav + .bp-card .bp-card-link { right: 8px; }
 html[data-game] .bp-card-wrap .bp-card-zoom { background: color-mix(in srgb, var(--sp-base) 80%, transparent); }
 /* стопка меток «‹ 1 из 3 ›» — строкой над окном, слева от крестика */
 html[data-game] .bp-card-wrap .ms-nav { flex: none; margin: 8px calc(var(--control-height) + 14px) 0 8px; }
@@ -81,10 +79,10 @@ html[data-game] .bp-card-wrap .bp-card-links > :is(a, button):not([hidden]) {
     color: var(--sp-accent); font: 600 13px/1.25 var(--font-ui); text-align: left; text-decoration: none; cursor: pointer;
 }
 .bp-card-note { font-size: 13px; line-height: 1.4; color: var(--sp-muted); }
-/* Справа вверху стоят кнопки — строка категории их обходит */
+/* Справа вверху стоит крестик — строка категории его обходит */
 html[data-game] .bp-card-wrap .bp-card .bp-pop-body { padding-top: 8px; }
-html[data-game] .bp-card-wrap .bp-card .bp-card-cat { gap: 8px; min-height: var(--control-height); padding-right: calc(2 * var(--control-height) + 6px); }
-html[data-game] .bp-card-wrap .ms-nav + .bp-card .bp-card-cat { padding-right: calc(var(--control-height) + 4px); }
+html[data-game] .bp-card-wrap .bp-card .bp-card-cat { gap: 8px; min-height: var(--control-height); padding-right: calc(var(--control-height) + 4px); }
+html[data-game] .bp-card-wrap .ms-nav + .bp-card .bp-card-cat { padding-right: 0; }
 
 /* Вкладки */
 .bp-card-cat > .bp-card-category { color: var(--sp-accent); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
@@ -115,26 +113,40 @@ html[data-game] .bp-card-wrap .bp-card .bp-pop-foot:has(.bp-report-row) { paddin
 html[data-game] .bp-card-wrap .bp-card .bp-pop-foot { position: relative; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 10px; container-type: inline-size; }
 .bp-card-wrap .bp-card .bp-marks { display: contents; }
 html[data-game] .bp-card-wrap .bp-card .bp-card-done {
-    flex: 1 1 0; width: auto; min-width: 0; height: var(--control-height); min-height: 0; margin: 0; padding: 0 12px;
+    flex: 1 1 0; width: auto; min-width: 0; height: var(--control-height); min-height: 0; margin: 0; padding: 0 6px;
     display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: var(--radius-md);
     background: var(--sp-accent); color: var(--sp-base); box-shadow: none; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: none; white-space: normal; cursor: pointer;
 }
 html[data-game] .bp-card-wrap .bp-card .bp-card-done.is-done { background: transparent; color: var(--sp-accent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sp-accent) 55%, transparent); }
-/* подписи флажков остаются для чтения с экрана, видно только значок */
-html[data-game] .bp-card-wrap.leaflet-popup .bp-flag { position: relative; min-height: 0; font-size: 0; }
-html[data-game] .bp-card-wrap .bp-flag > span { display: none; }
-.bp-card-wrap .bp-flag::before {
-    content: ""; position: absolute; inset: 0; margin: auto; width: 17px; height: 17px; background: var(--flag, currentColor);
+/* второстепенные действия — отдельные кнопки-значки: флажки, заметка, ссылка, «⋯»; подписи остаются для чтения с экрана */
+html[data-game] .bp-card-wrap .bp-card .bp-pop-foot :is(.bp-flag, .bp-note-add, .bp-card-link, .bp-card-more) {
+    position: relative; flex: none; display: grid; place-items: center; width: var(--control-height); height: var(--control-height); min-width: 0; min-height: 0; margin: 0; padding: 0;
+    border: 1px solid color-mix(in srgb, var(--sp-text) 14%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--sp-text) 6%, transparent); color: var(--sp-text); box-shadow: none; font-size: 0; cursor: pointer;
+}
+html[data-game] .bp-card-wrap .bp-card .bp-pop-foot .bp-card-more[hidden] { display: none; }
+html[data-game] .bp-card-wrap .bp-card .bp-pop-foot :is(.bp-card-link, .bp-card-more) svg { width: 17px; height: 17px; }
+html[data-game] .bp-card-wrap .bp-flag > span, .bp-card-wrap .bp-note-add > span { display: none; }
+.bp-card-wrap :is(.bp-flag, .bp-note-add)::before {
+    content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; background: var(--flag, currentColor);
     -webkit-mask: var(--pc-icon) center / contain no-repeat; mask: var(--pc-icon) center / contain no-repeat;
 }
-.bp-card-wrap .bp-flag[data-flag="star"] { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.700l5.900-.8z'/%3E%3C/svg%3E"); }
+.bp-card-wrap .bp-flag[data-flag="star"] { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z'/%3E%3C/svg%3E"); }
 .bp-card-wrap .bp-flag[data-flag="later"] { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E"); }
-html[data-game] .bp-card-wrap .bp-flag.is-on { background: color-mix(in srgb, var(--flag) 24%, var(--sp-btn)); border-color: var(--flag); box-shadow: none; }
+.bp-card-wrap .bp-note-add { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E"); }
+.bp-card-wrap .bp-flag[data-flag="star"].is-on { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z'/%3E%3C/svg%3E"); }
+html[data-game] .bp-card-wrap .bp-card .bp-pop-foot .bp-flag.is-on { background: color-mix(in srgb, var(--flag) 22%, transparent); border-color: var(--flag); }
 
-@container (max-width: 290px) {
-    html[data-game] .bp-card-wrap .bp-card .bp-card-done { padding-inline: 5px; gap: 4px; }
+/* узкое окно: значки чуть уже, чтобы подпись главной кнопки осталась в одну строку */
+@container (max-width: 340px) {
+    html[data-game] .bp-card-wrap .bp-card .bp-pop-foot { column-gap: 4px; }
+    html[data-game] .bp-card-wrap .bp-card .bp-pop-foot :is(.bp-flag, .bp-note-add, .bp-card-link, .bp-card-more) { width: 36px; }
+    html[data-game] .bp-card-wrap .bp-card .bp-card-done { padding-inline: 2px; }
     .bp-card-wrap .bp-card-done svg { display: none; }
 }
+/* с кнопкой «⋯» главной остаётся меньше места */
+html[data-game] .bp-card-wrap .bp-card .bp-pop-foot:has(.bp-card-more:not([hidden])) { column-gap: 4px; }
+html[data-game] .bp-card-wrap .bp-card .bp-card-done:has(~ .bp-card-more:not([hidden])) { padding-inline: 2px; }
+.bp-card-wrap .bp-card-done:has(~ .bp-card-more:not([hidden])) svg { display: none; }
 @container (max-width: 250px) {
     .bp-card-wrap .bp-report svg { display: none; }
     .bp-card-wrap .bp-pop-foot .bp-report { flex: 1; justify-content: center; }
@@ -143,12 +155,6 @@ html[data-game] .bp-card-wrap .bp-flag.is-on { background: color-mix(in srgb, va
 /* заметка: пустая — значок рядом с флажками; написанная и редактор — строкой над кнопками */
 html[data-game] .bp-card-wrap .bp-pop-foot .bp-note:not(.is-empty) { order: -1; flex: 1 1 100%; min-width: 0; max-height: 40vh; overflow-y: auto; padding: 6px 8px; }
 html[data-game] .bp-card-wrap .bp-pop-foot .bp-note.is-empty { flex: none; display: flex; }
-html[data-game] .bp-card-wrap .bp-pop-foot .bp-note .bp-note-add {
-    position: relative; flex: none; width: var(--control-height); height: var(--control-height); min-height: 0; margin: 0; padding: 0; gap: 0;
-    border: 1px solid var(--sp-edge); border-radius: var(--radius-md); background: var(--sp-btn); box-shadow: none; color: var(--sp-text); font-size: 0; cursor: pointer;
-}
-html[data-game] .bp-card-wrap .bp-pop-foot .bp-note .bp-note-add span { font-size: 17px; }
-
 html[data-game] .bp-card-wrap.leaflet-popup .bp-pop-foot .bp-note .bp-note-edit { min-height: 0; margin: 0; padding: 0 2px; border: 0; background: none; box-shadow: none; font-size: 12px; line-height: 20px; }
 html[data-game] .bp-card-wrap.leaflet-popup .bp-pop-foot .bp-note .bp-note-head { margin-bottom: 2px; }
 
@@ -169,11 +175,28 @@ html[data-game] .bp-card-wrap .bp-card-menu :is([class*="-del-btn"], .is-danger)
 
 @media (hover: hover) and (pointer: fine) {
     html[data-game] .bp-card-wrap :is(.bp-card-btn, .bp-flag, a.leaflet-popup-close-button):hover { border-color: var(--sp-accent); box-shadow: none; transform: none; }
+    /* !important — против общего «приподнимания» и свечения кнопок (css/ui-system.css, селектор с id) */
+    html[data-game] .bp-card-wrap .bp-card .bp-pop-foot :is(.bp-flag, .bp-note-add, .bp-card-link, .bp-card-more):hover { border-color: var(--flag, var(--sp-accent)); background: color-mix(in srgb, var(--flag, var(--sp-accent)) 16%, transparent); transform: none !important; box-shadow: none !important; }
+    html[data-game] .bp-card-wrap .bp-card .bp-pop-foot :is(.bp-note-add, .bp-card-link, .bp-card-more):hover { color: var(--sp-accent); }
     html[data-game] .bp-card-wrap .bp-card .bp-card-done:hover { transform: none; filter: brightness(1.08); }
     html[data-game] .bp-card-wrap .bp-card .bp-card-done:not(.is-done):hover { background: var(--sp-accent); }
     html[data-game] .bp-card-wrap .bp-card-menu button:hover { background: color-mix(in srgb, var(--sp-accent) 16%, transparent); box-shadow: none; transform: none; }
     html[data-game] .bp-card-wrap :is(.bp-card-expand, .bp-card-links > a, .bp-card-links > button):hover { box-shadow: none; transform: none; text-decoration: underline; text-underline-offset: 3px; }
 }
+
+/* ---------- ПК: окно крупнее (ширина — CARD_W в js/bp-map.js; условие обратно BELOW_MQ там же) ---------- */
+@media (min-width: 641px) and (pointer: fine), (min-width: 641px) and (min-height: 501px) {
+    html[data-game] .bp-card-wrap .bp-card .bp-pop-body { gap: 8px; padding: 12px 14px 4px; }
+    html[data-game] .bp-card-wrap .leaflet-popup-scrolled .bp-card .bp-pop-body { padding-bottom: 14px; }
+    html[data-game] .bp-card-wrap .bp-card .bp-card-media { height: clamp(96px, 26vh, 212px); }
+    html[data-game] .bp-card-wrap .bp-card h3 { font-size: 22px; }
+    html[data-game] .bp-card-wrap .bp-card .bp-card-cat h3 { font-size: 21px; }
+    html[data-game] .bp-card-wrap .bp-card .bp-card-text { font-size: 15px; }
+    html[data-game] .bp-card-wrap .bp-card .bp-card-category { font-size: 12px; }
+    html[data-game] .bp-card-wrap .bp-card .bp-pop-foot { row-gap: 8px; padding: 10px 12px 12px; }
+    html[data-game] .bp-card-wrap .bp-card .bp-card-done { font-size: 13px; }
+}
+@media (min-width: 641px) and (pointer: fine) { html[data-game] .bp-card-wrap { --control-height: 38px; } }
 
 /* ---------- Смартфон: окно прижато к низу карты (js/bp-map.js → режим dock), метка видна над ним ---------- */
 .leaflet-popup.bp-dock { margin: 0; }

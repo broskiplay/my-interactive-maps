@@ -84,7 +84,6 @@
                 `<button type="button" class="bp-card-expand" data-expand="${mid}" aria-expanded="${open}"><span>${open ? "Свернуть" : "Читать полностью"}</span>${ICON.down}</button>` : "";
         const label = done || doneText !== "Найдено" ? doneText : "Отметить найденным";
         return `<div class="${pfx}-popup bp-card bp-pop-root">` +
-            `<button type="button" class="bp-card-btn bp-card-link" data-copy="${mid}" aria-label="Скопировать ссылку на метку" title="Скопировать ссылку на метку">${ICON.link}</button>` +
             `<div class="bp-pop-body">` +
             (sameName(cat.name, title) ? `<div class="bp-card-cat">${icon}${head}</div>` : `<div class="bp-card-cat">${icon}<span class="bp-card-category">${esc(cat.name)}</span></div>${head}`) +
             (tags ? `<div class="bp-card-tags">${tags}</div>` : "") +
@@ -95,6 +94,7 @@
             (extra || "") + (links ? `<div class="bp-card-links">${links}</div>` : "") + `</div>` +
             `<div class="bp-pop-foot"><button type="button" class="${pfx}-done-btn bp-card-done${done ? " is-done" : ""}" data-id="${mid}" aria-pressed="${!!done}" title="${done ? "Снять отметку" : "Отметить: " + doneText.toLowerCase()}">${ICON.check}<span>${esc(label)}</span></button>` +
             (marks ? `<div class="bp-marks">${marks.flags}${marks.note}</div>` : "") +
+            `<button type="button" class="bp-card-btn bp-card-link" data-copy="${mid}" aria-label="Скопировать ссылку на метку" title="Скопировать ссылку на метку">${ICON.link}</button>` +
             `<button type="button" class="bp-card-btn bp-card-more"${own || window.BPOwner ? "" : " hidden"} aria-label="Ещё" title="Ещё" aria-expanded="false">${ICON.more}</button>` +
             `<div class="bp-card-menu" hidden>${own ? `<button type="button" class="${pfx}-del-btn" data-id="${mid}">Удалить свою метку</button>` : ""}</div></div></div>`;
     }
@@ -106,7 +106,7 @@
         const before = h.style.fontSize;
         h.style.fontSize = "";
         h.style.overflowWrap = "normal";
-        let size = 17;
+        let size = parseFloat(getComputedStyle(h).fontSize);
         while (h.scrollWidth > h.clientWidth && size > 13) h.style.fontSize = --size + "px";
         h.classList.toggle("is-hyphen", h.scrollWidth > h.clientWidth);
         h.style.overflowWrap = "";

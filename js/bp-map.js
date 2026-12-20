@@ -76,7 +76,8 @@
     const BELOW_TOP = 18;
     const SIDE_GAP = 22; // отступ окна сбоку от метки
     const POPUP_W = 400;
-    const CARD_W = 304;  // ширина окна-карточки (css/popup-card.css) на ПК
+    const CARD_W = 380;  // ширина окна-карточки (css/popup-card.css) на ПК; на телефоне боком — SIDE_W
+    const SIDE_W = 304;
     const DOCK_RIGHT = 64; // телефон на боку: справа от окна-карточки остаётся кнопка «во весь экран»
     const DOCK_PIN = 72; // сколько места над окном-карточкой остаётся метке на смартфоне
     const popupWidth = mapW => Math.max(240, Math.min(POPUP_W, mapW - 40));
@@ -531,7 +532,7 @@
                 const s = this._contentNode.style, size = M.getSize();
                 let minW = 50, maxW = this.opts.maxWidth || 300, maxH = this.opts.maxHeight;
                 if (this.wide()) {
-                    minW = maxW = !this.card ? popupWidth(size.x) : this.docked() && !this.dockSide() ? size.x - 23 : Math.min(CARD_W, size.x - 40);
+                    minW = maxW = !this.card ? popupWidth(size.x) : this.docked() && !this.dockSide() ? size.x - 23 : Math.min(this.docked() ? SIDE_W : CARD_W, size.x - 40);
                     const cap = this.docked() ? Math.max(200, size.y - 8 - (this.dockSide() ? 10 : Math.max(8, topInset()) + DOCK_PIN))
                         : this.beside() ? Math.max(200, size.y - topInset() - 8 - 44)
                         // телефон (как у MapGenie): окно целиком между шапкой и низом экрана — метка над ним, текст прокручивается, кнопки внизу
@@ -541,9 +542,10 @@
                 } else if (this.customMax !== undefined) maxH = this.customMax;
                 s.width = ""; s.whiteSpace = "nowrap";
                 const w = clamp(this._contentNode.offsetWidth, minW, maxW);
-                s.width = (w + 1) + "px"; s.whiteSpace = ""; s.height = "";
+                s.width = (w + 1) + "px"; s.whiteSpace = ""; s.maxHeight = "";
                 const h = this.natH = this._contentNode.offsetHeight, scrolled = !!maxH && h > maxH;
-                if (scrolled) s.height = maxH + "px";
+                // именно max-height: если содержимое потом станет короче (снимок не загрузился и убран), окно ужмётся следом
+                if (scrolled) s.maxHeight = maxH + "px";
                 this._contentNode.classList.toggle("leaflet-popup-scrolled", scrolled);
                 this.width = this._container.offsetWidth;
                 this.padX = this.wide() && w < POPUP_W ? 12 : 30;
@@ -709,7 +711,10 @@
                 p._ro = new ResizeObserver(() => {
                     const h = p._contentNode.offsetHeight;
                     if (popup !== p || Math.abs(h - lastH) < 2) return;
-                    lastH = h; p.fitUntil = Date.now() + 1500; p.fit();
+                    const less = h < lastH;
+                    lastH = h; p.fitUntil = Date.now() + 1500;
+                    if (less) p.place(); // окно под меткой и внизу экрана держится за верх — переставляем по новой высоте
+                    p.fit();
                 });
                 p._ro.observe(p._contentNode);
             }
