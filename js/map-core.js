@@ -127,7 +127,12 @@ const saveLocate = () => { if (typeof settings !== "undefined") settings.touch()
 function locateCategory(key) {
     const add = !locateCats.has(key);
     add ? (locateCats.add(key), locateSaved.add(key)) : (locateCats.delete(key), locateSaved.delete(key));
-    if (add && state.hidden.has(key)) { state.hidden.delete(key); applyVisibility(); }
+    if (add && state.hidden.has(key)) {
+        const solo = soloState(); // подсветка скрытой категории показывает её, но режим «Только» не прерывает
+        state.hidden.delete(key);
+        if (solo) saveSolo(solo.key, solo.prev);
+        applyVisibility();
+    }
     renderFilters();
     redrawPins();
     if (add) fitCategory(key);
@@ -146,9 +151,45 @@ function pruneLocate(total) {
     if (state.loaded) for (const k of [...locateCats]) if (!total[k]) locateCats.delete(k);
 }
 
+// ---------- «Только / Вернуть»: на карте одна категория, прежний набор фильтров запоминается ----------
+// Единая логика для кнопки в строке, двойного нажатия, выбора категории в поиске (js/map-ux.js) и ссылки ?cat=.
+// Запись bp_sb_solo:<папка игры> = { key, prev, now }: prev — скрытые категории до входа в режим (при переходе
+// между категориями остаётся первоначальный), now — набор, который поставил режим. Игрок изменил фильтры сам —
+// now не совпадает с state.hidden, и режим считается выключенным. Переживает перезагрузку вместе с фильтрами.
+const soloKey = () => "bp_sb_solo:" + MAP_HOME.split("/").filter(Boolean).pop();
+const hiddenSig = () => [...state.hidden].sort().join("|");
+function soloState() {
+    const s = LS.read(soloKey(), null);
+    return s && CAT_BY_KEY[s.key] && Array.isArray(s.prev) && s.now === hiddenSig() ? s : null;
+}
+function saveSolo(key, prev) { LS.write(soloKey(), { key, prev, now: hiddenSig() }); }
+function dropSolo() { try { localStorage.removeItem(soloKey()); } catch (e) { /* localStorage недоступен */ } }
+
+function isolateCategory(key) {
+    const solo = soloState(), prev = solo ? solo.prev : [...state.hidden];
+    state.hidden = new Set(Object.keys(CAT_BY_KEY).filter(k => k !== key));
+    saveSolo(key, prev);
+    renderFilters();
+    applyVisibility();
+}
+
+function leaveSolo() {
+    const solo = soloState();
+    if (!solo) return;
+    state.hidden = new Set(solo.prev.filter(k => CAT_BY_KEY[k]));
+    dropSolo();
+    renderFilters();
+    applyVisibility();
+}
+
+function toggleSolo(key) {
+    const solo = soloState();
+    if (solo && solo.key === key) leaveSolo(); else isolateCategory(key);
+}
+
 const locateClearBtn = () => locateCats.size ? `<button type="button" class="locate-clear">Сбросить подсветку (${locateCats.size})</button>` : "";
 
-const locateBtn = (c, total) => `<button type="button" class="filter-locate${locateCats.has(c.key) ? " is-on" : ""}" data-locate="${c.key}" aria-pressed="${locateCats.has(c.key)}" title="Подсветить на карте" aria-label="Подсветить на карте: ${escapeHtml(c.name)}"${total[c.key] ? "" : " disabled"}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>`;
+const locateBtn = (c, total) => `<button type="button" class="filter-locate${locateCats.has(c.key) ? " is-on" : ""}" data-locate="${c.key}" aria-pressed="${locateCats.has(c.key)}" title="${locateCats.has(c.key) ? "Снять подсветку" : "Подсветить на карте"}" aria-label="Подсветить на карте: ${escapeHtml(c.name)}"${total[c.key] ? "" : " disabled"}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>`;
 
 // В Firefox ускоренный canvas может молча не рисовать часть содержимого (на Android — тайлы и метки остаются
 // пустыми). willReadFrequently включает программный canvas (CPU) — он рисует надёжно.
@@ -237,6 +278,7 @@ function applyFoundVisibility() {
 }
 
 function setAll(visible) {
+    dropSolo();
     state.hidden = visible ? new Set() : new Set(Object.keys(CAT_BY_KEY));
     renderFilters();
     applyVisibility();
@@ -300,7 +342,7 @@ function urlMapId() {
 
 // Ссылка на категорию: ?cat=<ключ> — на карте остаётся только она, вид приближается к её меткам.
 // Сюда ведут статические страницы категорий /<игра>/c/<ключ>/ (scripts/category_pages.py).
-// Выбор попадает в обычные настройки фильтров: «Показать все» возвращает остальные категории.
+// Это тот же режим «Только»: «Вернуть» в строке категории возвращает прежний набор фильтров.
 // Если в ссылке есть ?marker=, приоритет у метки. Вызывать после buildMarkers() и renderFilters().
 //
 // Гайды сняты с сайта 2026-11-12 (архив: github.com/broskiplay/guides-games). Кто ушёл из режима гайда, не закрыв его,
@@ -320,9 +362,7 @@ function applyUrlCategory() {
     const q = new URLSearchParams(location.search), key = q.get("cat");
     guideRestorePrev();
     if (!key || q.get("marker") || !CAT_BY_KEY[key]) return false;
-    state.hidden = new Set(Object.keys(CAT_BY_KEY).filter(k => k !== key));
-    renderFilters();
-    applyVisibility();
+    isolateCategory(key);
     if (typeof fitCategory === "function") fitCategory(key);
     return true;
 }

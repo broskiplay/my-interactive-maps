@@ -1,0 +1,182 @@
+/* Боковая панель карты: группы категорий прямо на фоне панели, строка «иконка · название · найдено/всего · лупа · Только».
+   Подключается последней в <игра>-map/index.html. Действует на панель с атрибутом data-bp-cards (его ставит
+   web/components/map/map-sidebar.ts; у CS2 своя панель — атрибута нет). Цвета — только токены игры: --sp-* (css/spatial.css)
+   и --bx-* (css/shell.css: те же, что у шапки и меню страницы), своих цветов по играм здесь нет.
+   Логика — js/map-ux.js (decorateRow, sbDecorate), js/map-core.js (soloState/toggleSolo, locateCategory). */
+
+html.bp-sb[data-game] #sidebar[data-bp-cards] {
+    --sb-pad: 8px;      /* поля панели и промежуток между блоками */
+    --sb-ctl: 36px;     /* высота полей и кнопок */
+    --sb-row: 32px;     /* строка категории */
+    --sb-loc: 30px;     /* колонка лупы */
+    --sb-only: 62px;    /* колонка «Только / Вернуть» и кнопка группы */
+    background: var(--bx-bg); border-right: 1px solid var(--bx-line); box-sizing: border-box; box-shadow: none; scrollbar-gutter: auto; /* прокрутка — у .scroll-body */
+
+    > .scroll-body { gap: var(--sb-pad); padding: 6px 0 0; background: none; }
+    /* полоса прокрутки — только во время прокрутки (js/map-ux.js → autoHideScrollbar) */
+    > .scroll-body:not(.is-scrolling) { scrollbar-color: transparent transparent; }
+    > .scroll-body:not(.is-scrolling)::-webkit-scrollbar-thumb { background: transparent; }
+    /* дети .section встают в общую колонку: один промежуток между всеми блоками */
+    .section { display: contents; }
+    .section > *, .bp-nav, .bp-sb-maps, .bp-sb-active { margin: 0 var(--sb-pad); }
+
+    /* ---------- верх: логотип, «Карта | База данных», карта и область ---------- */
+    .sidebar-header { padding: 0 calc(var(--sb-pad) + 6px); }
+    .header-top-row { height: 36px; }
+    .header-top-row:has(.bp-wm.has-top) { height: 42px; }
+    .bp-sb-logo { border-radius: 0; } /* скругление с overflow: hidden срезало первую букву */
+    .bp-wm { text-align: left; }
+    .bp-wm-main { text-shadow: none; }
+    .bp-nav, .bp-sb-maps, .bp-sb-active { padding: 0; }
+    .bp-seg { background: var(--sp-well); padding: 3px; border-radius: var(--radius-lg); }
+    .bp-seg :is(a, span) { min-height: 30px; padding-block: 0; }
+    .bp-seg [aria-current="page"] { color: var(--sp-accent); }
+    .bp-sb-field:not([hidden], .bp-sb-none) { grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 0; }
+    .bp-sb-maps #zone-block:not([hidden], .bp-sb-none) { display: grid; }
+    .bp-sb-field > :not(.bp-sb-label) { grid-column: 2; min-width: 0; }
+    .bp-sb-field > .bp-sb-label { grid-column: 1; grid-row: 1; padding-left: 6px; font-size: 12px; letter-spacing: 0; text-transform: none; }
+    .bp-sb-maps select { height: var(--sb-ctl); min-height: var(--sb-ctl); border: 0; font-size: 13.5px; }
+
+    /* ---------- прогресс ---------- */
+    .progress-card { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 9px 12px 11px; border-radius: var(--radius-xl); box-shadow: var(--sp-card-sh); }
+    .progress-track { order: 2; flex: 0 0 100%; overflow: hidden; background: color-mix(in srgb, var(--sp-text) 12%, var(--sp-sunk)); }
+    .progress-track > span { display: block; height: 100%; background: var(--sp-accent); box-shadow: none; }
+    .region-progress { border-radius: var(--radius-lg); transform: none; }
+
+    /* ---------- действия ---------- */
+    .bp-sb-actions > button, .bp-sb-actions .bp-more-btn, .bp-sb-actions .add-marker-btn:not(.active) { height: var(--sb-ctl); min-height: var(--sb-ctl); border-radius: var(--radius-md); }
+    .bp-sb-actions > button { padding: 2px 6px; font-size: 12.5px; }
+    .bp-sb-actions .add-marker-btn:not(.active), .bp-sb-actions .bp-more { flex: 0 0 var(--sb-ctl); width: var(--sb-ctl); min-width: 0; }
+    .bp-sb-actions .bp-more-btn { width: var(--sb-ctl); min-width: 0; }
+    .bp-sb-actions:not(:has(.bp-act-row))::after { flex-basis: calc(2 * var(--sb-ctl) + 6px); }
+    .bp-sb-more { border-radius: var(--radius-lg); }
+    .bp-sb-more > summary { min-height: var(--sb-ctl); }
+
+    /* ---------- группа: без подложки, прямо на фоне панели ---------- */
+    .filters-list { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--sb-pad); margin: 0; padding: 0 var(--sb-pad); }
+    .filter-group { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+    :is(.filter-group, .filter-row)[hidden] { display: none !important; }
+    .filter-group-head { gap: 4px; margin: 0; padding: 0; border: 0; min-height: 32px; }
+    .filter-group-title {
+        flex: 1 1 0; min-width: 0; min-height: 32px; margin: 0; padding: 0; display: flex; align-items: center; gap: 4px; opacity: 1;
+        color: var(--sp-accent); font-size: 14px; font-weight: 600; line-height: 1.2; letter-spacing: .01em; text-transform: none; text-shadow: none;
+    }
+    .bp-gcol { flex: 0 0 24px; width: 24px; height: 28px; }
+    .bp-gname { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .filter-group-title .filter-hint { flex: none; margin: 0; color: var(--sp-muted); font: 500 11.5px/1 var(--font-ui); letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .group-toggle {
+        display: inline-flex !important; /* css/map-ux.css прятал кнопку группы во всех играх */
+        flex: 0 0 var(--sb-only); width: var(--sb-only); margin-right: 4px; min-height: 28px; height: 28px; margin-block: 0; margin-left: 0; padding: 0; align-items: center; justify-content: center;
+        border: 0; border-radius: var(--radius-sm); background: none; box-shadow: none; transform: none;
+        color: var(--bx-muted); font: 600 12px/1 var(--font-ui); letter-spacing: 0; text-transform: none; cursor: pointer; transition: color .2s, background .2s;
+    }
+    .group-toggle:hover { color: var(--sp-accent); background: var(--sp-btn); transform: none; box-shadow: none; }
+
+    /* ---------- строка категории ---------- */
+    .filter-row {
+        position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--sb-loc) var(--sb-only); align-items: center; gap: 0 2px;
+        min-height: var(--sb-row); margin: 0 0 1px; padding: 0 4px 0 0; border-radius: var(--radius-md); transition: background .15s;
+    }
+    .filter-row:last-child { margin-bottom: 0; }
+    .filter-item {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; width: auto; min-width: 0; min-height: var(--sb-row); height: 100%; margin: 0; padding: 0 2px 0 6px;
+        border: 0; border-radius: var(--radius-md); background: none; box-shadow: none; opacity: 1; filter: none;
+        color: var(--sp-text); font: 500 13.5px/1.2 var(--font-ui); text-align: left;
+    }
+    .filter-item:hover { background: none; box-shadow: none; color: var(--sp-text); }
+    .filter-name { flex: 1 1 0; display: flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; }
+    .bp-cname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* значок категории — без подложки и круга, в одинаковом поле 24 px: шрифт, SVG, маска, спрайт */
+    .filter-name > i { flex: 0 0 24px; width: 24px; height: 24px; margin: 0; border-radius: 0; background-color: transparent !important; box-shadow: none !important; display: inline-grid; place-items: center; font-size: 18px; line-height: 1; }
+    .filter-name > i.tg-gi { border-radius: 50%; } /* Tainted Grail: чёрный круг — часть игрового значка, остаётся */
+    .filter-name > i > :is(svg, [class$="-glyph"]) { max-width: 20px; max-height: 20px; }
+    .filter-count { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--sp-muted); font: 500 12px/1 var(--font-ui); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+    /* выключена — приглушена, но читается */
+    .filter-item.disabled { opacity: 1; filter: none; color: var(--sp-muted); }
+    .filter-item.disabled .filter-name { text-decoration: none; }
+    .filter-item.disabled :is(.bp-cname, .filter-count) { opacity: .72; }
+    .filter-item.disabled .filter-name > i { filter: grayscale(1); opacity: .5; }
+    /* всё найдено */
+    .filter-row.is-full .filter-count { color: var(--sp-accent); }
+    .filter-row.is-full .filter-count::before {
+        content: ""; width: 12px; height: 12px; background: currentColor;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+    /* лупа */
+    .filter-locate {
+        justify-self: center; display: grid; place-items: center; width: 28px; height: 28px; min-width: 0; min-height: 0; flex: none; padding: 0; border: 0; border-radius: 50%;
+        background: none; box-shadow: none; color: var(--sp-muted); opacity: 1; transform: none; transition: color .2s, background .2s, box-shadow .2s;
+    }
+    .filter-locate svg { width: 16px; height: 16px; }
+    .filter-locate:hover { color: var(--sp-accent); background: var(--sp-btn); }
+    .filter-locate.is-on, .filter-locate.is-on:hover { color: var(--sp-base); background: var(--sp-accent); box-shadow: 0 0 10px color-mix(in srgb, var(--sp-accent) 45%, transparent); }
+
+    /* «Только / Вернуть» */
+    .bp-only {
+        display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 24px; min-width: 0; min-height: 0; flex: none; padding: 0; border: 0; border-radius: var(--radius-sm);
+        background: var(--sp-btn); box-shadow: var(--sp-hairline); color: var(--bx-muted); font: 600 11.5px/1 var(--font-ui); letter-spacing: 0; transform: none; cursor: pointer; transition: color .2s, background .2s, box-shadow .2s;
+    }
+    .bp-only:hover { color: var(--sp-accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sp-accent) 45%, transparent); transform: none; }
+    .bp-only:active { background: var(--sp-well); box-shadow: var(--sp-press); }
+    .bp-only.is-on, .bp-only.is-on:hover { background: var(--sp-accent); color: var(--sp-base); box-shadow: none; }
+
+    /* подсвеченная строка — как выбранный пункт меню страницы (.bx-rail-item.is-active): тонировка и полоска слева */
+    .filter-row:has(> .filter-locate.is-on) { background: color-mix(in srgb, var(--sp-accent) 13%, transparent); }
+    .filter-row:has(> .filter-locate.is-on)::before { content: ""; position: absolute; z-index: 1; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: var(--sp-accent); }
+
+    :is(.filter-item, .filter-locate, .bp-only, .group-toggle, .bp-gcol):focus-visible { outline: 2px solid var(--sp-accent); outline-offset: -1px; }
+
+    .filters-note { display: none; } /* «двойной клик — показать только её»: рядом кнопка «Только» */
+    :is(.bp-credit, .bp-about) { margin-inline: var(--sb-pad); }
+    .scroll-body > :last-child:not(.sidebar-collapse-mobile) { margin-bottom: 12px; }
+    /* «Добавить / Предложить метку на карту» (js/marker-edits.js): во всю ширину, но с полями панели */
+    .section > .add-marker-btn { box-sizing: border-box; width: calc(100% - 2 * var(--sb-pad)); height: var(--sb-ctl); min-height: var(--sb-ctl); padding-block: 0; border-radius: var(--radius-md); font-size: 12.5px; }
+    .marks-filter { padding: 0; }
+    .marks-filter .mf-chip { min-height: var(--sb-ctl); padding: 4px 12px; }
+
+    /* ---------- кнопки панели: фон есть, подпись приглушённая; включённая — цвет игры ---------- */
+    :is(.bp-sb-actions > button, .bp-more-btn, .add-marker-btn, .marks-filter .mf-chip) { background: var(--sp-btn); box-shadow: var(--sp-btn-sh); color: var(--bx-muted); }
+    :is(.bp-sb-actions > button, .bp-more-btn, .add-marker-btn, .marks-filter .mf-chip:not(:disabled)):hover { color: var(--sp-text); }
+    :is(.bp-sb-actions > button[aria-pressed="true"], .bp-more-btn[aria-expanded="true"], .add-marker-btn.active, .marks-filter .mf-chip.is-on) {
+        background: color-mix(in srgb, var(--sp-accent) 12%, var(--bx-bg)); color: var(--sp-accent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sp-accent) 50%, transparent);
+    }
+    :is(.bp-sb-actions > button[aria-pressed="true"], .bp-more-btn[aria-expanded="true"], .add-marker-btn.active, .marks-filter .mf-chip.is-on):hover { color: var(--sp-accent); }
+    .marks-filter .mf-chip:disabled { opacity: .45; box-shadow: none; }
+    .marks-filter .mf-chip.is-on > span { color: var(--flag, var(--sp-accent)); }
+}
+
+/* панель 380 px (экран до 1440): кегль на полшага меньше, чтобы длинные названия помещались целиком */
+@media (pointer: fine) and (max-width: 1439px) {
+    html.bp-sb[data-game] #sidebar[data-bp-cards] .filter-item { font-size: 13px; }
+}
+@media (hover: hover) and (pointer: fine) {
+    html.bp-sb[data-game] #sidebar[data-bp-cards] .filter-row:not(:has(> .filter-locate.is-on)):hover { background: color-mix(in srgb, var(--sp-text) 7%, transparent); }
+}
+
+/* палец: строка 36 px, поля и кнопки 44 px; название видно целиком — длинное переносится по словам, строка при этом растёт */
+@media (pointer: coarse) {
+    html.bp-sb[data-game] #sidebar[data-bp-cards] {
+        --sb-ctl: 44px; --sb-row: 36px; --sb-loc: 38px; --sb-only: 56px;
+
+        .bp-seg :is(a, span) { min-height: 40px; }
+        .filter-row { gap: 0; margin-bottom: 0; padding-right: 2px; }
+        .filter-item { font-size: 13.5px; gap: 4px; padding: 2px 0 2px 4px; }
+        .filter-name { gap: 7px; }
+        :is(.bp-cname, .bp-gname) { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }
+        /* «всё найдено» — галочка на значке: рядом с числом она отнимала место у названия */
+        .filter-row.is-full .filter-count::before { position: absolute; left: 18px; top: calc(50% + 2px); width: 13px; height: 13px; color: var(--sp-accent); filter: drop-shadow(0 0 1px var(--sp-base)) drop-shadow(0 0 1px var(--sp-base)); }
+        .filter-locate { width: 38px; height: 36px; background-clip: content-box; padding: 3px 4px; }
+        .filter-locate.is-on, .filter-locate.is-on:hover { box-shadow: none; }
+        .filter-locate svg { width: 18px; height: 18px; }
+        /* кнопка на вид 28 px, зона касания — вся высота строки */
+        .bp-only { position: relative; height: 28px; font-size: 12px; }
+        .bp-only::after { content: ""; position: absolute; inset: -4px 0; }
+        .filter-group-head, .filter-group-title { min-height: 40px; }
+        .bp-gcol { flex-basis: 32px; width: 32px; height: 40px; margin: 0; }
+        .group-toggle { flex-basis: 62px; width: 62px; height: 40px; min-height: 40px; margin-right: 0; }
+        .bp-sb-maps select { font-size: 16px; } /* меньше 16 px iOS увеличивает страницу при вводе */
+    }
+}

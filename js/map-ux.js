@@ -1,5 +1,5 @@
 // Удобство карт (общий модуль для всех игр; стили — css/map-ux.css). Подключается ПОСЛЕ js/app.js игры.
-//   2) фильтры: кнопка «Только эта» у каждой категории и «Сбросить фильтры»;
+//   2) фильтры: строки и группы категорий, кнопка «Только / Вернуть» (логика — soloState/toggleSolo в js/map-core.js);
 //   3) переключатель «Карта | База данных», кнопка «← К записи» после «На карте» из базы.
 // Модуль работает поверх движка игры и ничего в нём не ломает: нужных функций нет — соответствующая часть просто не включается.
 (function () {
@@ -14,7 +14,7 @@
     };
 
     // ======================================================================
-    // 2. Фильтры: «Только эта» и пресеты
+    // 2. Фильтры: группы, «Только / Вернуть», активные ограничения
     // ======================================================================
     function cats() { try { return typeof CATEGORIES !== "undefined" ? CATEGORIES : null; } catch (e) { return null; } }
     function eng() { // движок игры: состояние и функции перерисовки (если они есть)
@@ -24,68 +24,18 @@
             return { st: state, by: CAT_BY_KEY, groups: cats() };
         } catch (e) { return null; }
     }
-    function visibleKeys(E) { return Object.keys(E.by).filter(function (k) { return !E.st.hidden.has(k); }); }
     function apply(E, hiddenSet) { E.st.hidden = hiddenSet; renderFilters(); applyVisibility(); }
-    function onlyKey(E) { var v = visibleKeys(E); return v.length === 1 ? v[0] : null; }
+    function soloOn() { var s = soloState(); return s ? s.key : null; }
 
-    var ONLY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>';
     function decorate() {
-        var box = document.getElementById("filters-container");
         var E = eng();
-        try { sbDecorate(); } catch (e) { /* компактная панель не должна ломать фильтры */ }
-        if (!box || !E) return;
-        var only = onlyKey(E);
-        [].forEach.call(box.querySelectorAll(".filter-row"), function (row) {
-            var item = row.querySelector(".filter-item");
-            if (!item) return;
-            var b = row.querySelector(".bp-only");
-            if (!b) {
-                b = document.createElement("button");
-                b.type = "button"; b.className = "bp-only";
-                b.innerHTML = ONLY_SVG;
-                row.appendChild(b);
-            }
-            var name = (item.querySelector(".filter-name") || item).textContent.trim();
-            var on = only === item.dataset.cat;
-            b.classList.toggle("is-on", on);
-            b.setAttribute("aria-pressed", String(on));
-            b.title = on ? "Показать все категории" : "Показать только эту категорию";
-            b.setAttribute("aria-label", (on ? "Показать все категории" : "Показать только: ") + (on ? "" : name));
-        });
-        renderPresets(E);
-        try { sbDecorate(); } catch (e) { /* см. выше */ }
+        try { sbDecorate(E); } catch (e) { /* панель не должна ломать фильтры */ }
+        if (E) renderPresets(E);
     }
 
-    // --- место бывшей «Сбросить фильтры» (кнопка убрана) ---
-    var presetBox = null;
-    // фильтры изменены: скрыты категории, включено «Скрыть найденные» или подсветка
-    // набор по умолчанию: категории с hidden: true и DEFAULT_HIDDEN игры (если есть)
-    function defaultHidden(E) {
-        var out = new Set();
-        (E.groups || []).forEach(function (g) { g.items.forEach(function (c) { if (c.hidden) out.add(c.key); }); });
-        try { if (typeof DEFAULT_HIDDEN !== "undefined") Array.from(DEFAULT_HIDDEN).forEach(function (k) { out.add(k); }); } catch (e) { /* нет списка */ }
-        out.forEach(function (k) { if (!E.by[k]) out.delete(k); });
-        return out;
-    }
-    function filtersChanged(E) {
-        var hf = document.getElementById("hide-found-btn");
-        return !same(Array.from(E.st.hidden), Array.from(defaultHidden(E))) || !!E.st.hideFound || (hf && hf.getAttribute("aria-pressed") === "true") || !!document.querySelector("#filters-container .locate-clear");
-    }
     // особые ограничения игры: уровень существ, источники предмета (Dimraeth)
     function levelOn() { var c = document.getElementById("lv-clear"); return c && !c.hidden ? c : null; }
-    function focusOn() { var b = document.getElementById("focus-banner"); return b && !b.hidden ? b : null; }
-    function resetFilters(E) {
-        var lv = levelOn(), fo = focusOn();
-        if (lv) lv.click();
-        if (fo) { var fcb = document.getElementById("focus-clear"); if (fcb) fcb.click(); }
-        var hf = document.getElementById("hide-found-btn");
-        if (E.st.hideFound || (hf && hf.getAttribute("aria-pressed") === "true")) hf.click();
-        var lc = document.querySelector("#filters-container .locate-clear");
-        if (lc) lc.click();
-        apply(E, defaultHidden(E));
-    }
-    function same(a, b) { if (a.length !== b.length) return false; var s = new Set(b); return a.every(function (k) { return s.has(k); }); }
-    // активные фильтры одной строкой: что ограничено + «Сбросить» (видно и при закрытых «Дополнительных фильтрах»)
+    // активные фильтры одной строкой: каждое ограничение снимается своим чипом (видно и при закрытых «Дополнительных фильтрах»)
     // чип ограничения — кнопка: нажатие снимает именно это ограничение
     function chip(t, act) {
         var b = document.createElement("button");
@@ -96,44 +46,28 @@
         b.appendChild(l); b.appendChild(x);
         return b;
     }
-    function present(E) {
-        return [].map.call(document.querySelectorAll("#filters-container .filter-row:not([hidden]) .filter-item"), function (x) { return x.dataset.cat; });
-    }
-    function dropRestriction(E, act) {
-        var def = defaultHidden(E), h;
-        if (act === "only") { apply(E, def); return; }
-        if (act === "extra") { h = new Set(E.st.hidden); present(E).forEach(function (k) { if (!def.has(k)) h.delete(k); }); apply(E, h); return; }
-        if (act === "unhid") { h = new Set(E.st.hidden); present(E).forEach(function (k) { if (def.has(k)) h.add(k); }); apply(E, h); return; }
-        if (act === "found") { var hf = document.getElementById("hide-found-btn"); if (hf) hf.click(); return; }
-        if (act === "locate") { var lc = document.querySelector("#filters-container .locate-clear"); if (lc) lc.click(); return; }
+    function dropRestriction(act) {
+        if (act === "solo") leaveSolo();
         if (act === "level") { var lv = levelOn(); if (lv) lv.click(); }
     }
     function renderActive(E, row) {
-        var chips = row.querySelector(".bp-sb-chips");
-        var def = defaultHidden(E), extra = 0, shown = 0, total = 0;
-        var unhid = 0;
-        present(E).forEach(function (k) { total++; if (!E.st.hidden.has(k)) { shown++; if (def.has(k)) unhid++; } else if (!def.has(k)) extra++; });
-        var list = [];
-        var only = onlyKey(E);
-        // чипа «Только: …» нет — режим снимается повторным двойным нажатием или кнопкой в строке категории
-        // «Скрыто категорий» и «Включены скрытые по умолчанию» не показываем
-        var lv = levelOn();
-        if (lv) {
+        var chips = row.querySelector(".bp-sb-chips"), list = [], solo = soloOn();
+        // «Только» снимается кнопкой «Вернуть» в строке категории; чип — лишь когда этой строки на текущей карте игры нет
+        if (solo && document.querySelector("#filters-container .filter-item") && !document.querySelector('#filters-container .filter-row:not([hidden]) .filter-item[data-cat="' + CSS.escape(solo) + '"]')) {
+            list.push(["Только: " + E.by[solo].name, "solo"]);
+        }
+        if (levelOn()) {
             var lo = (document.getElementById("lv-lo") || {}).value, hi = (document.getElementById("lv-hi") || {}).value;
             list.push(["Уровень " + (lo || "1") + "–" + (hi || "∞"), "level"]);
         }
-        var changed = list.length > 0; // кнопки «Сбросить фильтры» нет — каждое ограничение снимается своим чипом
         chips.textContent = "";
         list.forEach(function (t) { chips.appendChild(chip(t[0], t[1])); });
-        row.classList.toggle("is-on", changed);
+        row.classList.toggle("is-on", list.length > 0);
         if (!row.__bp) {
             row.__bp = true;
             row.addEventListener("click", function (e) {
-                var E2 = eng();
-                if (!E2) return;
                 var c = e.target.closest(".bp-chip-on");
-                if (c) { dropRestriction(E2, c.dataset.act); setTimeout(decorate, 0); return; }
-                if (e.target.closest(".bp-chip-reset")) resetFilters(E2);
+                if (c) { dropRestriction(c.dataset.act); setTimeout(decorate, 0); }
             });
             // особые фильтры меняются вне renderFilters — пересчитаем строку после их ввода
             ["lv-lo", "lv-hi", "lv-clear", "focus-clear"].forEach(function (id) {
@@ -145,51 +79,29 @@
         }
     }
     function renderPresets(E) {
-        var box = document.getElementById("filters-container");
-        if (!box || !E.groups) return;
         var row = document.querySelector("#sidebar .bp-sb-active");
-        if (row) { renderActive(E, row); return; }
-        if (!presetBox) {
-            presetBox = document.createElement("div");
-            presetBox.className = "bp-presets";
-            presetBox.setAttribute("role", "group");
-            presetBox.setAttribute("aria-label", "Быстрые наборы категорий");
-            box.parentNode.insertBefore(presetBox, box);
-            presetBox.addEventListener("click", function (e) {
-                var b = e.target.closest(".bp-chip");
-                var E2 = eng();
-                if (!b || !E2) return;
-                if (b.dataset.id === "reset") resetFilters(E2);
-            });
-        }
-        presetBox.hidden = true; // «Сбросить фильтры» убрана
-        presetBox.innerHTML = "";
+        if (row) renderActive(E, row);
     }
 
     var fc = document.getElementById("filters-container");
     if (fc) {
         fc.addEventListener("click", function (e) {
-            var gt = e.target.closest(".bp-gt");
+            var E = eng();
+            if (!E) return;
+            // видимость группы — одна логика для всех игр: включено всё → «Скрыть», иначе → «Включить» (сворачивания не касается)
+            var gt = e.target.closest(".group-toggle");
             if (gt) {
                 e.stopPropagation();
-                var Eg = eng();
-                if (!Eg) return;
-                var keys = [].map.call(gt.closest(".filter-group").querySelectorAll(".filter-row:not([hidden]) .filter-item"), function (x) { return x.dataset.cat; });
-                var anyShown = keys.some(function (k) { return !Eg.st.hidden.has(k); });
-                var next = new Set(Eg.st.hidden);
-                keys.forEach(function (k) { if (anyShown) next.add(k); else next.delete(k); });
-                apply(Eg, next);
+                var keys = groupKeys(gt.closest(".filter-group")), off = keys.every(function (k) { return !E.st.hidden.has(k); });
+                var next = new Set(E.st.hidden);
+                keys.forEach(function (k) { if (off) next.add(k); else next.delete(k); });
+                apply(E, next);
                 return;
             }
             var b = e.target.closest(".bp-only");
             if (!b) return;
             e.stopPropagation();
-            var E = eng();
-            var item = b.closest(".filter-row").querySelector(".filter-item");
-            if (!E || !item) return;
-            var key = item.dataset.cat;
-            if (onlyKey(E) === key) apply(E, new Set());
-            else apply(E, new Set(Object.keys(E.by).filter(function (k) { return k !== key; })));
+            toggleSolo(b.closest(".filter-row").querySelector(".filter-item").dataset.cat);
         }, true);
         // renderFilters вызывает движок игры; оборачиваем его, чтобы кнопки появлялись сразу, без «мигания»
         if (typeof window.renderFilters === "function" && !window.renderFilters.__bp) {
@@ -260,59 +172,86 @@
         var m = (($(".filter-count", row) || {}).textContent || "").match(/(\d+)\s*\/\s*(\d+)/);
         return m ? [+m[1], +m[2]] : null;
     }
-    function sbDecorate() {
+    function groupKeys(g) {
+        return [].map.call(g.querySelectorAll(".filter-row:not([hidden]) .filter-item"), function (x) { return x.dataset.cat; });
+    }
+    function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
+    // строка: [иконка][название][найдено/всего][лупа][«Только»]; лупу рисует движок (map-core.js), «Только» — здесь
+    function decorateRow(row, solo) {
+        var c = rowCount(row), it = $(".filter-item", row);
+        row.hidden = !!c && c[1] === 0; // категорий, которых нет на текущей карте, не показываем — во всех играх одинаково
+        if (!it) return;
+        row.classList.toggle("is-full", !!c && c[1] > 0 && c[0] >= c[1]);
+        it.setAttribute("aria-pressed", String(!it.classList.contains("disabled")));
+        var fn = $(".filter-name", it), name = (fn || it).textContent.trim();
+        if (fn && !$(".bp-cname", fn)) { // название — своим элементом: обрезается многоточием, значок и счётчик стоят на месте
+            var cn = document.createElement("span");
+            cn.className = "bp-cname";
+            [].slice.call(fn.childNodes).forEach(function (n) { if (n.nodeName !== "I") cn.appendChild(n); });
+            fn.appendChild(cn);
+        }
+        if (!it.title) it.title = name + " — двойное нажатие: только эта категория";
+        var b = $(".bp-only", row);
+        if (!b) {
+            b = document.createElement("button");
+            b.type = "button"; b.className = "bp-only";
+            row.appendChild(b);
+        }
+        var on = solo === it.dataset.cat;
+        row.classList.toggle("is-solo", on);
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", String(on));
+        setText(b, on ? "Вернуть" : "Только");
+        b.title = on ? "Вернуть прежний набор категорий" : "Показать только эту категорию";
+        b.setAttribute("aria-label", on ? "Вернуть прежний набор категорий" : "Только: " + name);
+    }
+    function sbDecorate(E) {
         var box = document.getElementById("filters-container");
         if (!box) return;
-        var closed = collapsedSet();
-        // категории, которых нет на текущей карте (0 меток), не показываем — во всех играх одинаково
-        [].forEach.call(box.querySelectorAll(".filter-row"), function (row) {
-            var c = rowCount(row);
-            row.hidden = !!c && c[1] === 0;
-        });
+        var closed = collapsedSet(), solo = E ? soloOn() : null;
+        [].forEach.call(box.querySelectorAll(".filter-row"), function (row) { decorateRow(row, solo); });
         [].forEach.call(box.querySelectorAll(".filter-group"), function (g) {
             var t = g.querySelector(".filter-group-title");
             if (!t) return;
             var rows = [].filter.call(g.querySelectorAll(".filter-row"), function (r) { return !r.hidden; });
             g.hidden = !rows.length;
-            // счётчик группы «найдено/всего» — сумма видимых строк (одинаково во всех играх)
-            var sum = rows.reduce(function (a, r) { var c = rowCount(r) || [0, 0]; return [a[0] + c[0], a[1] + c[1]]; }, [0, 0]);
-            var hint = t.querySelector(".filter-hint");
-            if (!hint) { hint = document.createElement("span"); hint.className = "filter-hint"; t.appendChild(document.createTextNode(" ")); t.appendChild(hint); }
-            if (hint.textContent !== sum[0] + "/" + sum[1]) hint.textContent = sum[0] + "/" + sum[1];
-            // видимость группы: у игр без своей кнопки — общая (.bp-gt)
-            if (!g.querySelector(".group-toggle")) {
-                if (!t.parentNode.classList.contains("filter-group-head")) { // строка заголовка как у остальных игр
+            var name = groupName(g);
+            // заголовок: [стрелка][название][включено из всего][Скрыть/Включить]; у игр без своей кнопки — общая (.bp-gt)
+            var gt = g.querySelector(".group-toggle");
+            if (!gt) {
+                if (!t.parentNode.classList.contains("filter-group-head")) {
                     var hd = document.createElement("div");
                     hd.className = "filter-group-head";
                     t.parentNode.insertBefore(hd, t);
                     hd.appendChild(t);
                 }
-                var gt = document.createElement("button");
+                gt = document.createElement("button");
                 gt.type = "button"; gt.className = "group-toggle bp-gt";
                 t.insertAdjacentElement("afterend", gt);
             }
-            var own = g.querySelector(".bp-gt");
-            if (own) {
-                var E = eng(), shown = E && rows.some(function (r) { var it = $(".filter-item", r); return it && !E.st.hidden.has(it.dataset.cat); });
-                own.textContent = shown ? "скрыть" : "показать";
-            }
-            var name = groupName(g);
+            var hint = t.querySelector(".filter-hint");
+            if (!hint) { hint = document.createElement("span"); hint.className = "filter-hint"; t.appendChild(hint); }
             var b = t.querySelector(".bp-gcol");
-            if (!b) {
+            if (!b) { // название — своим элементом: длинное обрезается, счётчик и кнопка остаются на месте
+                var nm = document.createElement("span");
+                nm.className = "bp-gname"; nm.textContent = name; nm.title = name;
+                [].slice.call(t.childNodes).forEach(function (n) { if (n !== hint) n.remove(); });
                 b = document.createElement("button");
                 b.type = "button"; b.className = "bp-gcol"; b.innerHTML = chev();
-                t.insertBefore(b, t.firstChild);
+                t.insertBefore(nm, t.firstChild);
+                t.insertBefore(b, nm);
             }
+            var on = rows.filter(function (r) { var it = $(".filter-item", r); return it && !it.classList.contains("disabled"); }).length;
+            var sum = rows.reduce(function (a, r) { var c = rowCount(r) || [0, 0]; return [a[0] + c[0], a[1] + c[1]]; }, [0, 0]);
+            setText(hint, on + " из " + rows.length);
+            hint.title = "Включено категорий: " + on + " из " + rows.length + ". Найдено меток: " + sum[0] + " из " + sum[1];
+            var all = on === rows.length;
+            setText(gt, all ? "Скрыть" : "Включить");
+            gt.setAttribute("aria-label", (all ? "Скрыть группу: " : "Включить всю группу: ") + name);
             var shut = closed.has(name);
             g.classList.toggle("is-collapsed", shut);
             b.setAttribute("aria-expanded", String(!shut));
             b.setAttribute("aria-label", (shut ? "Развернуть группу: " : "Свернуть группу: ") + name);
-        });
-        [].forEach.call(box.querySelectorAll(".filter-row"), function (row) {
-            [].forEach.call(row.querySelectorAll(":scope > .filter-locate, :scope > .bp-only"), function (x) { x.classList.add("bp-ra"); });
-            var it = row.querySelector(".filter-item");
-            if (it && !it.title) it.title = "Двойное нажатие — только эта категория";
-            var old = row.querySelector(".bp-rm"); if (old) old.remove();
         });
     }
     // зоны/области (кнопки .zone-btn движка) → компактный выпадающий список; выбор нажимает исходную кнопку
@@ -350,6 +289,21 @@
         sw.parentNode.insertBefore(sel, sw.nextSibling);
     }
 
+    // полоса прокрутки видна, пока список крутят или курсор у правого края, и через секунду гаснет (цвет — css/map-sidebar.css);
+    // место под неё не меняется, строки не сдвигаются
+    function autoHideScrollbar(body) {
+        var timer = 0;
+        function show() {
+            body.classList.add("is-scrolling");
+            clearTimeout(timer);
+            timer = setTimeout(function () { body.classList.remove("is-scrolling"); }, 1000);
+        }
+        body.addEventListener("scroll", show, { passive: true });
+        body.addEventListener("pointermove", function (e) {
+            if (e.pointerType === "mouse" && body.getBoundingClientRect().right - e.clientX < 16) show();
+        }, { passive: true });
+    }
+
     (function compactSidebar() {
         document.documentElement.classList.add("bp-sb");
         if (/[?&]sb=2col\b/.test(location.search)) document.documentElement.classList.add("bp-sb-2col"); // тест двух колонок (460 px)
@@ -362,6 +316,7 @@
             while (sidebar.firstChild) body.appendChild(sidebar.firstChild);
             sidebar.appendChild(body);
         }
+        autoHideScrollbar(body);
         var section = $(".section", body);
         var search = $(".search-wrap", body);
         // подпись под логотипом («Интерактивная карта» и т. п.) не нужна: заголовок страницы уже это говорит
@@ -402,18 +357,12 @@
         var card = $(".progress-card", body);
         if (card) {
             card.classList.add("bp-sb-prog");
-            // строка и пояснение уже есть, если панель собрана шаблоном (web/components/map/map-sidebar.ts)
-            var line = $(".bp-prog-line", card), note = $(".bp-prog-note", card);
+            // строка уже есть, если панель собрана шаблоном (web/components/map/map-sidebar.ts)
+            var line = $(".bp-prog-line", card);
             if (!line) {
                 line = document.createElement("div");
                 line.className = "bp-prog-line";
                 card.insertBefore(line, card.firstChild);
-            }
-            if (!note) {
-                note = document.createElement("div");
-                note.className = "bp-prog-note";
-                note.hidden = true;
-                card.appendChild(note);
             }
             var cnt = $("#progress-count", card), val = $("#progress-value", card);
             var num = function (x) { return x.replace(/[\s ]/g, ""); };
@@ -424,11 +373,9 @@
                 line.textContent = m ? "Найдено " + num(m[1]) + " / " + num(m[2]) + (pct ? " · " + pct : "") : (t || ("Найдено " + pct));
                 // пояснение из скобок («без заданий и служб») — иначе общий итог не сходится со счётчиками категорий
                 var ex = t.match(/\(([^)]+)\)/);
-                var nt = t ? "В подсчёте: эта карта, " + (ex ? ex[1].trim() : "все категории") + "." : "";
+                var nt = t ? "эта карта, " + (ex ? ex[1].trim() : "все категории") : "";
                 if (!t) return; // счётчик ещё пуст: заготовка держит высоту до данных игры
-                if (note.textContent !== nt) note.textContent = nt;
-                note.hidden = !nt;
-                card.title = t;
+                card.title = "В подсчёте: " + nt + ". Найдено " + t;
             };
             upd();
             if (window.MutationObserver) {
@@ -460,11 +407,7 @@
         }
         var hf = $("#hide-found-btn", body);
         if (hf) {
-            var label = function () {
-                var on = hf.getAttribute("aria-pressed") === "true" || /показать/i.test(hf.textContent);
-                var want = on ? "Показать найденные" : "Скрыть найденные";
-                if (hf.textContent !== want) hf.textContent = want;
-            };
+            var label = function () { setText(hf, hf.getAttribute("aria-pressed") === "true" ? "Показать найденные" : "Скрыть найденные"); };
             label();
             if (window.MutationObserver) new MutationObserver(label).observe(hf, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
         }
@@ -480,11 +423,10 @@
                     var set = collapsedSet();
                     if (set.has(name)) set.delete(name); else set.add(name);
                     store.set(groupsKey(), JSON.stringify([].concat(Array.from(set))));
-                    sbDecorate();
-                    return;
+                    sbDecorate(eng());
                 }
             });
-            // двойное нажатие по строке — «только эта категория» (повторно — показать все).
+            // двойное нажатие по строке — то же, что кнопка «Только / Вернуть».
             // Один обработчик для мыши и касания; свой dblclick движков игр гасим, чтобы не было двух разных действий.
             var lastTap = { key: "", t: 0 };
             window.addEventListener("dblclick", function (e) {
@@ -499,12 +441,10 @@
                 setTimeout(function () { // после второго переключения движком (состояние вернулось к исходному)
                     var E = eng();
                     if (!E || !E.by[key]) return;
-                    if (onlyKey(E) === key) apply(E, new Set());
-                    else apply(E, new Set(Object.keys(E.by).filter(function (k) { return k !== key; })));
-                    decorate();
+                    toggleSolo(key);
                 }, 0);
             }, true);
-            sbDecorate();
+            sbDecorate(eng());
         }
 
         // поиск по названиям категорий: совпавшие категории — первыми в выпадающем списке
@@ -539,7 +479,7 @@
                 if (!E) return;
                 input.value = "";
                 input.dispatchEvent(new Event("input", { bubbles: true }));
-                apply(E, new Set(Object.keys(E.by).filter(function (k) { return k !== b.dataset.cat; })));
+                isolateCategory(b.dataset.cat);
                 var row = document.querySelector('#filters-container .filter-item[data-cat="' + b.dataset.cat + '"]');
                 // поиск в шапке работает и при свёрнутой панели: показываем метки категории на карте, строку — только в открытой панели
                 if (typeof collapseOverMap === "function") collapseOverMap();

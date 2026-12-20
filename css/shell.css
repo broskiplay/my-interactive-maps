@@ -46,12 +46,12 @@
 }
 
 /* ---------- каркас в палитре открытой игры: карта и база игры (<html data-game="…">) ----------
-   Шапка, левое меню (на телефоне — нижняя панель), подвал и окна берут цвета из палитры игры --sp-* (css/spatial.css,
+   Шапка, левое меню (на телефоне — нижняя панель), подвал, окна и боковая панель карты ([data-bp-cards]) берут цвета из палитры игры --sp-* (css/spatial.css,
    а для базы — её уточнения в css/db.css). Новая игра со строкой в spatial.css подхватится сама.
    Токены задаём на самих блоках каркаса, а не на :root: базовые --bg-*, --text-*, --accent-* использует и страница карты,
    а css/ui-system.css красит ими кнопки, поиск и вход в шапке.
    Тот же каркас внутри блока data-sp-scope="<игра>" — образец в справочнике /design/ (раздел «Палитры карт»). */
-:is(:root[data-game], [data-sp-scope]:not([data-sp-scope="home"])) :is(.bx-top, .bx-rail, .bx-footer, .bx-dialog) {
+:is(:root[data-game], [data-sp-scope]:not([data-sp-scope="home"])) :is(.bx-top, .bx-rail, .bx-footer, .bx-dialog, [data-bp-cards]) {
     --bg-base: var(--sp-base);
     --bg-surface: color-mix(in srgb, var(--sp-tint) 6%, var(--sp-base));
     --bg-elevated: color-mix(in srgb, var(--sp-tint) 10%, var(--sp-base));
@@ -91,7 +91,7 @@
     color-scheme: dark;
 }
 /* свиток — светлая бумага только у Oblivion; Skyrim (карта и база) — тёмная палитра меню игры */
-:is(:root[data-game="oblivion"], [data-sp-scope="oblivion"]) :is(.bx-top, .bx-rail, .bx-footer, .bx-dialog) { color-scheme: light; }
+:is(:root[data-game="oblivion"], [data-sp-scope="oblivion"]) :is(.bx-top, .bx-rail, .bx-footer, .bx-dialog, [data-bp-cards]) { color-scheme: light; }
 /* надпись BROSKIPLAY — фирменные лайм и циан в любой палитре; на светлой бумаге свитков — тёмные оттенки */
 :is(:root[data-game], [data-sp-scope]:not([data-sp-scope="home"])) .bx-brand-name span:first-child { color: #c7ff3f; } /* sp-ok: фирменный цвет логотипа */
 :is(:root[data-game], [data-sp-scope]:not([data-sp-scope="home"])) .bx-brand-name span + span { color: #54dcff; } /* sp-ok: фирменный цвет логотипа */

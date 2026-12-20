@@ -10,7 +10,7 @@
     <link rel="icon" href="../favicon.ico" sizes="any">
     <link rel="stylesheet" href="../fonts/fonts.css?v=4">
     <link rel="stylesheet" href="../css/spatial.css?v=dark2">
-    <link rel="stylesheet" href="../css/shell.css?v=dark3">
+    <link rel="stylesheet" href="../css/shell.css?v=dark4">
     <link rel="stylesheet" href="../css/home-neo.css?v=bg4">
     <link rel="stylesheet" href="../css/ui-system.css?v=dark6">
     <!-- тема у сайта одна — тёмная (светлую и переключатель убрали 2026-11-19); data-theme="dark" стоит на <html> -->
@@ -121,9 +121,9 @@
         .ds-phone-list { display: grid; gap: 8px; padding: 12px 12px 0; }
         .ds-phone-list span { display: flex; justify-content: space-between; min-height: 44px; align-items: center; padding: 0 14px; border-radius: var(--radius-lg); background: var(--sp-card); font-size: 14px; }
         .ds-phone-list small { color: var(--sp-muted); font-variant-numeric: tabular-nums; }
-        /* «Боковая панель карты»: макет общего шаблона (web/components/map/map-sidebar.ts) в палитре игры; настоящие стили — css/map-ux.css §5/5б */
+        /* «Боковая панель карты»: макет общего шаблона (web/components/map/map-sidebar.ts) в палитре игры; настоящие стили — css/map-sidebar.css, css/map-ux.css §5/5б */
         .ds-sb-wrap { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 22px; align-items: start; }
-        .ds-sb { display: grid; gap: 10px; align-content: start; max-height: 680px; overflow-y: auto; padding: 8px 16px 16px; border-radius: var(--bx-r); background: var(--sp-base); color: var(--sp-text); box-shadow: 0 0 0 1px var(--sp-edge); font-family: var(--bx-font); }
+        .ds-sb { display: grid; gap: 8px; align-content: start; max-height: 680px; overflow-y: auto; padding: 8px 8px 12px; border-radius: var(--bx-r); background: var(--sp-base); color: var(--sp-text); box-shadow: 0 0 0 1px var(--sp-edge); font-family: var(--bx-font); }
         .ds-sb svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .ds-sb-logo { display: flex; align-items: center; height: 48px; font: 800 20px/1.1 var(--bx-font-display); color: var(--sp-text); text-decoration: none; }
         .ds-sb-seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-full); background: var(--sp-sunk, var(--sp-base)); box-shadow: inset 0 0 0 1px var(--sp-edge); }
@@ -133,26 +133,28 @@
         .ds-sb-label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--sp-muted); font: 600 11px/1.2 var(--bx-font); letter-spacing: .08em; text-transform: uppercase; }
         .ds-sb .sp-field { width: 100%; min-height: 44px; }
         .ds-sb-search { position: sticky; top: -8px; z-index: 1; padding: 4px 0; background: var(--sp-base); }
-        .ds-sb-prog { display: grid; gap: 6px; padding: 8px 12px; border-radius: 12px; background: var(--sp-card); }
+        .ds-sb-prog { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 9px 12px 11px; border-radius: var(--radius-xl); background: var(--sp-card); box-shadow: var(--sp-card-sh); }
         .ds-sb-prog b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-        .ds-sb-prog .sp-track { height: 4px; }
-        .ds-sb-prog small { color: var(--sp-muted); font-size: 11.5px; }
+        .ds-sb-prog .sp-track { flex: 0 0 100%; height: 4px; }
+        .ds-sb-prog small { margin-left: auto; color: var(--sp-muted); font-size: 11.5px; }
         .ds-sb-act { display: flex; gap: 6px; }
-        .ds-sb-act .sp-btn { flex: 1 1 0; min-width: 0; height: 40px; min-height: 40px; padding: 6px 8px; font-size: 12.5px; line-height: 1.15; }
-        .ds-sb-act .ds-sq { flex: 0 0 40px; padding: 0; font-size: 18px; }
-        .ds-sb-sets { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-        .ds-sb-sets .sp-chip { flex: none; min-height: 30px; padding: 4px 12px; font-size: 12px; white-space: nowrap; }
-        .ds-sb-sets .sp-chip:first-child { color: var(--sp-accent); }
-        .ds-sb-group { display: grid; gap: 4px; }
-        .ds-sb-gh { display: flex; align-items: center; gap: 6px; padding: 6px 0 2px; font-size: 13px; font-weight: 700; }
-        .ds-sb-gh small { margin-left: auto; color: var(--sp-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+        .ds-sb-act .sp-btn { flex: 1 1 0; min-width: 0; height: 36px; min-height: 36px; padding: 2px 4px; border-radius: var(--radius-md); font-size: 12px; line-height: 1.15; }
+        .ds-sb-act .ds-sq { flex: 0 0 36px; padding: 0; font-size: 18px; }
+        .ds-sb-group { padding: 0; }
+        .ds-sb-gh { display: flex; align-items: center; gap: 8px; min-height: 32px; padding-left: 6px; color: var(--sp-accent); font-size: 14px; font-weight: 600; }
+        .ds-sb-gh small { margin-left: auto; color: var(--sp-muted); font-size: 11.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+        .ds-sb-gh em { width: 66px; color: var(--sp-muted); font: 600 12px/1 var(--bx-font); text-align: center; }
         .ds-sb-gh.is-collapsed svg { transform: rotate(-90deg); }
-        .ds-sb-row { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 5px 6px 5px 10px; border-radius: var(--radius-lg); background: var(--sp-card); font-size: 13.5px; }
-        .ds-sb-row i { width: 18px; height: 18px; flex: none; border-radius: 50%; background: var(--sp-accent); }
+        .ds-sb-row { position: relative; display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 1px; padding: 0 4px 0 6px; border-radius: var(--radius-md); font-size: 13.5px; }
+        .ds-sb-row i { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 4px solid transparent; box-sizing: border-box; background: var(--sp-accent) padding-box; }
         .ds-sb-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .ds-sb-row small { color: var(--sp-muted); font-variant-numeric: tabular-nums; }
-        .ds-sb-row b { width: 28px; text-align: center; color: var(--sp-muted); opacity: .55; }
-        .ds-sb-row.is-off { opacity: .45; }
+        .ds-sb-row small { color: var(--sp-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+        .ds-sb-row b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--sp-muted); }
+        .ds-sb-row em { display: grid; place-items: center; width: 62px; height: 24px; border-radius: var(--radius-sm); background: var(--sp-btn); box-shadow: var(--sp-hairline); color: var(--sp-muted); font: 600 11.5px/1 var(--bx-font); }
+        .ds-sb-row.is-lit { background: color-mix(in srgb, var(--sp-accent) 13%, transparent); }
+        .ds-sb-row.is-lit::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: var(--sp-accent); }
+        .ds-sb-row.is-lit b { background: var(--sp-accent); color: var(--sp-base); }
+        .ds-sb-row.is-off :is(i, span, small) { opacity: .5; }
         .ds-sb-about { padding: 10px 12px; border-radius: 12px; background: var(--sp-card); color: var(--sp-muted); font-size: 13px; font-weight: 600; }
         .ds-sb-legend { counter-reset: sb; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: var(--bx-muted); font-size: 14px; }
         .ds-sb-legend li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
@@ -544,14 +546,14 @@ React: &lt;Button variant="primary | secondary | ghost | icon"&gt; (web/componen
                     Надпись BROSKIPLAY остаётся фирменной: лайм и циан, на бумаге свитков — тёмные оттенки.</p>
                 <div class="ds-picks" id="shellPicks" role="group" aria-label="Палитра каркаса"></div>
                 <div class="ds-shellgame" id="shellGame" data-sp-scope="witcher3"></div>
-                <pre>css/shell.css: html[data-game] (и блок data-sp-scope="&lt;игра&gt;") → токены --bx-* и базовые --bg-*/--text-*/--accent-* на .bx-top, .bx-rail, .bx-footer, .bx-dialog
+                <pre>css/shell.css: html[data-game] (и блок data-sp-scope="&lt;игра&gt;") → токены --bx-* и базовые --bg-*/--text-*/--accent-* на .bx-top, .bx-rail, .bx-footer, .bx-dialog и панели карты [data-bp-cards]
 считаются из --sp-base / --sp-text / --sp-muted / --sp-accent / --sp-tint игры; база игры — с уточнениями палитры из css/db.css
 новая игра — только строка в css/spatial.css, каркас подхватит её сам</pre>
             </div>
             <div class="ds-panel ds-wide" id="sidebar-tpl">
                 <h3>Боковая панель карты — шаблон для новой игры</h3>
-                <p>Одна панель на все 13 игр: порядок, подписи и геометрию задаёт сборка (<code>web/lib/sidebar.ts</code> → <code>web/components/map/map-sidebar.ts</code>),
-                    стили — <code>css/map-ux.css</code> §5 и §5б. Игра даёт только логотип, свои элементы управления и категории — в палитре <code>data-game</code>.
+                <p>Одна панель на все карты (у CS2 — своя): порядок, подписи и геометрию задаёт сборка (<code>web/lib/sidebar.ts</code> → <code>web/components/map/map-sidebar.ts</code>),
+                    стили — <code>css/map-sidebar.css</code> (группы, строки) и <code>css/map-ux.css</code> §5/5б, цвета — те же <code>--bx-*</code>, что у шапки и меню. Игра даёт только логотип, свои элементы управления и категории — в палитре <code>data-game</code>.
                     Ширина 380 px (от 1440 px — 420), прокручивается только <code>.scroll-body</code>, поиск меток — в шапке сайта.</p>
                 <div class="ds-picks" id="sbPicks" role="group" aria-label="Палитра панели"></div>
                 <div class="ds-sb-wrap">
@@ -560,27 +562,27 @@ React: &lt;Button variant="primary | secondary | ghost | icon"&gt; (web/componen
                         <div class="ds-sb-seg"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>Карта</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>База данных</span></div>
                         <div class="ds-sb-field"><p class="ds-sb-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>Карта</p><select class="sp-field" aria-label="Карта"><option>Мир</option><option>Подземелья</option></select></div>
                         <div class="ds-sb-field"><p class="ds-sb-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Область</p><select class="sp-field" aria-label="Область"><option>Вся карта</option><option>Север</option></select></div>
-                        <div class="ds-sb-prog"><b>Найдено 312 / 1 140 · 27%</b><span class="sp-track"><i style="width: 27%"></i></span><small>В подсчёте: эта карта, все категории</small></div>
+                        <div class="ds-sb-prog"><b>Найдено 312 / 1 140 · 27%</b><span class="sp-track"><i style="width: 27%"></i></span></div>
                         <div class="ds-sb-act"><button class="sp-btn" type="button">Скрыть все</button><button class="sp-btn" type="button">Скрыть найденные</button><button class="sp-btn ds-sq" type="button" aria-label="Добавить свою метку">＋</button><button class="sp-btn ds-sq" type="button" aria-label="Ещё: экспорт, импорт">⋯</button></div>
-                        <div class="ds-sb-sets"><button class="sp-chip" type="button">Сбросить фильтры</button><button class="sp-chip" type="button">Коллекции</button><button class="sp-chip" type="button">Сундуки</button><button class="sp-chip" type="button">Задания</button></div>
                         <div class="ds-sb-group">
-                            <div class="ds-sb-gh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Локации<small>40 / 128</small></div>
-                            <div class="ds-sb-row"><i></i><span>Город</span><small>4 / 9</small><b>⋯</b></div>
-                            <div class="ds-sb-row"><i></i><span>Подземелье</span><small>12 / 47</small><b>⋯</b></div>
-                            <div class="ds-sb-row is-off"><i></i><span>Торговец</span><small>24 / 72</small><b>⋯</b></div>
+                            <div class="ds-sb-gh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Локации<small>3 из 4</small><em>Включить</em></div>
+                            <div class="ds-sb-row"><i></i><span>Город</span><small>✓ 9/9</small><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></b><em>Только</em></div>
+                            <div class="ds-sb-row is-lit"><i></i><span>Подземелье</span><small>12/47</small><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></b><em>Только</em></div>
+                            <div class="ds-sb-row is-off"><i></i><span>Торговец</span><small>24/72</small><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></b><em>Только</em></div>
+                            <div class="ds-sb-row"><i></i><span>Пещера</span><small>4/30</small><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></b><em>Только</em></div>
                         </div>
-                        <div class="ds-sb-group"><div class="ds-sb-gh is-collapsed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Коллекционные предметы<small>88 / 310</small></div></div>
+                        <div class="ds-sb-group"><div class="ds-sb-gh is-collapsed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Коллекционные предметы<small>5 из 5</small><em>Скрыть</em></div></div>
                         <div class="ds-sb-about">О карте</div>
                     </div>
                     <ol class="ds-sb-legend">
-                        <li><span><strong>Логотип</strong> — одна ссылка «к началу карты» на <code>/&lt;игра&gt;-map/</code>, строка 48 px: картинка высотой 40 px или текст <code>.logo-main</code> (Unbounded). Крошек и подзаголовков нет.</span></li>
+                        <li><span><strong>Логотип</strong> — одна ссылка «к началу карты» на <code>/&lt;игра&gt;-map/</code>, строка 36 px (42 с подзаголовком): название текстом, <code>.bp-wm</code>. Крошек и подзаголовков нет.</span></li>
                         <li><span><strong>«Карта | База данных»</strong> — появляется сам, если есть <code>data/db/&lt;игра&gt;</code>; 32 px, на сенсорных 44.</span></li>
-                        <li><span><strong>«Карта» и «Область»</strong> — выпадающие списки 44 px с подписью-значком. Поле без выбора (одна карта, нет областей) скрыто.</span></li>
-                        <li><span><strong>Поиск</strong> — не в панели, а в шапке сайта вместо поиска игр (<code>.bx-search.bx-marks</code>), на телефоне — по лупе; первыми в списке — совпавшие категории. Особая возможность игры — подсказкой под полем (<code>.search-hint</code>).</span></li>
-                        <li><span><strong>Прогресс</strong> — одной строкой «Найдено N / M · P%», полоса 4 px и пояснение, что в подсчёте.</span></li>
-                        <li><span><strong>Действия</strong> — одна строка 40 px (44 на сенсорных): «Показать/Скрыть все», «Скрыть найденные», «＋» своя метка, «⋯» экспорт и импорт.</span></li>
-                        <li><span><strong>Наборы</strong> — чипы в одну строку с прокруткой, «Сбросить фильтры» первым и акцентом игры. Особые фильтры игры — в «Дополнительные фильтры».</span></li>
-                        <li><span><strong>Категории</strong> — группы сворачиваются (счётчик — сумма видимых строк); строка 36 px: значок → название → найдено/всего → «⋯» (подсветить, только эта). Выключенная — бледнее. Пустые на этой карте скрыты.</span></li>
+                        <li><span><strong>«Карта» и «Область»</strong> — выпадающие списки 36 px (44 на сенсорных), подпись слева. Поле без выбора (одна карта, нет областей) скрыто.</span></li>
+                        <li><span><strong>Поиск меток</strong> — в шапке сайта (<code>.bx-search.bx-marks</code>), на телефоне — по лупе. Первыми в списке — совпавшие категории; в панели поиска нет.</span></li>
+                        <li><span><strong>Прогресс</strong> — «Найдено N / M · P%» и полоса 4 px; что в подсчёте — в подсказке.</span></li>
+                        <li><span><strong>Действия</strong> — одна строка 36 px (44 на сенсорных): «Показать/Скрыть все» (одна кнопка), «Скрыть найденные», «＋» своя метка, «⋯» экспорт и импорт. Особые фильтры игры — в «Дополнительные фильтры».</span></li>
+                        <li><span><strong>Группа</strong> — прямо на фоне панели, без подложки: стрелка, название, включено из всего, «Скрыть»/«Включить». Промежуток 8 px.</span></li>
+                        <li><span><strong>Строка</strong> — 32 px (36 на сенсорных, название целиком): значок → название → найдено/всего → лупа → «Только/Вернуть». Выключенная — приглушена, найденная целиком — галочка, подсвеченная — оттенок акцента и полоска слева. Пустые на этой карте скрыты.</span></li>
                         <li><span><strong>Внизу</strong> — подпись источника (<code>.bp-credit</code>) и «О карте» (генерируется).</span></li>
                     </ol>
                 </div>

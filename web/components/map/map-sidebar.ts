@@ -2,7 +2,7 @@ import type { Sidebar } from "@/lib/sidebar";
 
 /**
  * Общая боковая панель всех карт. Порядок: логотип → «Карта | База данных» → карта и область → прогресс →
- * действия → дополнительные фильтры → активные фильтры и сброс → категории → «О карте». Поиск меток — в шапке (marker-search.tsx).
+ * действия → дополнительные фильтры → активные фильтры → категории → «О карте». Поиск меток — в шапке (marker-search.tsx).
  * Игра даёт только данные и свои элементы: их id и разметка не меняются (их ищут js/app.js, js/map-extras.js,
  * js/map-ux.js), а прямые потомки .section/.scroll-body остаются прямыми — поэтому слоты собираются строкой, без обёрток.
  * Поведение (подсчёт, «Показать/скрыть все», сворачивание групп, двойное нажатие строки, активные фильтры) — js/map-ux.js и js/map-extras.js.
@@ -86,14 +86,13 @@ function fields(sb: Sidebar) {
   return `<div class="bp-sb-maps">${out.join("")}</div>`;
 }
 
-// прогресс и кнопки сразу в компактном виде js/map-ux.js (compactSidebar): строка и пояснение — пустые заготовки
+// прогресс и кнопки сразу в компактном виде js/map-ux.js (compactSidebar): строка — пустая заготовка
 // под текст скрипта, чтобы панель не меняла высоту после загрузки движка (CLS)
 function progress(html: string) {
   if (!html) return "";
   return html
     .replace(/^<div class="progress-card"/, '<div class="progress-card bp-sb-prog"')
-    .replace(/^(<[^>]*>)/, '$1<div class="bp-prog-line">&nbsp;</div>')
-    .replace(/<\/div>\s*$/, '<div class="bp-prog-note">&nbsp;</div></div>');
+    .replace(/^(<[^>]*>)/, '$1<div class="bp-prog-line">&nbsp;</div>');
 }
 
 function section(sb: Sidebar) {
@@ -109,7 +108,9 @@ function active(sb: Sidebar) {
 
 /** Готовая разметка #sidebar: вставляется в body страницы на место исходной панели игры (DOM вокруг не меняется). */
 export function sidebarHtml(sb: Sidebar, folder: string, db: string | null): string {
+  // группы и строки «лупа · Только» (css/map-sidebar.css); у CS2 своя панель — выбор гранат без категорий движка
+  const cards = folder !== "cs2-map";
   const html = [header(sb, folder), tabs(db), fields(sb), section(sb), active(sb), sb.categories, ...sb.footer].join("\n");
-  const open = sb.open.replace(/^<div\b/, '<div data-bp-sb="2"');
+  const open = sb.open.replace(/^<div\b/, cards ? '<div data-bp-sb="2" data-bp-cards' : '<div data-bp-sb="2"');
   return `${open}<div class="scroll-body">${html}</div></div>`;
 }
