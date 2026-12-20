@@ -186,9 +186,11 @@
             shown = s;
             dispatchEvent(new Event("bp-cloud-state"));
         }
+        var EMBED = document.documentElement.classList.contains("bp-embed");
         function warn(e) {
             if (state() === "saved") return;
             flushSrv(true);   // пока человек читает вопрос браузера, правка обычно успевает сохраниться
+            if (EMBED) return;  // карта внутри /reports/: не спрашиваем при уходе со страницы очереди, неотправленное ждёт в localStorage
             e.preventDefault();
             e.returnValue = "";
         }

@@ -131,7 +131,8 @@ function cloudState() {
     if (cloud.unsynced) return navigator.onLine !== false && Date.now() - cloud.unsynced < 15000 ? "saving" : "offline";
     return window.BPCloud ? BPCloud.state() : "";
 }
-function warnUnsynced(e) { e.preventDefault(); e.returnValue = ""; }
+// встроенная в /reports/ карта (?embed=1) не спрашивает: правки ждут в localStorage до следующего захода на карту
+function warnUnsynced(e) { if (document.documentElement.classList.contains("bp-embed")) return; e.preventDefault(); e.returnValue = ""; }
 function showCloudState() {
     const s = cloudState(), btn = document.getElementById("auth-btn");
     window[s && cloud.unsynced ? "addEventListener" : "removeEventListener"]("beforeunload", warnUnsynced); // о своей очереди предупреждает js/cloud-store.js

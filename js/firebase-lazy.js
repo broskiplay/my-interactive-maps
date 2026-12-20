@@ -9,7 +9,7 @@
     "use strict";
     var SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
     var SIGNED_IN_KEY = "bp_signed_in";
-    var CLOUD_JS = "/js/cloud-store.js?v=2";
+    var CLOUD_JS = "/js/cloud-store.js?v=3";
     var promise = null, starter = null;
 
     function loadScript(src) {
