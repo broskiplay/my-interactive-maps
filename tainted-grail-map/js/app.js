@@ -184,6 +184,7 @@ function counts() {
 
 // общий прогресс — как на остальных картах: свои метки игрока не считаются
 function renderProgress() {
+    marks.refresh();
     const own = state.markers.filter(x => !x.user);
     const total = own.length, found = own.reduce((n, x) => n + (state.found.has(String(x.id)) ? 1 : 0), 0);
     const pct = total ? Math.round(found / total * 100) : 0;

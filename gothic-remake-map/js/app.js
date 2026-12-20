@@ -152,6 +152,7 @@ function counts() {
 }
 
 function renderProgress() {
+    marks.refresh();
     const total = state.markers.length;
     const found = state.markers.reduce((n, m) => n + (state.found.has(String(m.id)) ? 1 : 0), 0);
     const pct = total ? Math.round(found / total * 100) : 0;

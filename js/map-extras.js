@@ -177,7 +177,6 @@
             get: id => load()[String(id)] || "",
             set(id, v) { const all = load(), c = cleanVal(v); if (c) all[String(id)] = c; else delete all[String(id)]; save(); },
             all: () => ({ ...load() }),
-            count: () => Object.keys(load()).length,
             snapshot(was) { base = JSON.stringify(was ? clean(was) : load()); },
             base: () => base ? JSON.parse(base) : {},
             // obj — значение из облака (undefined: поля в документе ещё нет — оставляем своё); true — облако надо обновить
@@ -301,8 +300,13 @@
         // ---- фильтр в сайдбаре ----
         function renderFilter() {
             if (!filterBox) return;
-            const fl = flags.all(), n = { star: 0, later: 0, note: notes.count() };
-            Object.values(fl).forEach(f => { n[f]++; });
+            // считаем только метки, которые есть на карте: отметки снятых меток хранятся (метку могут вернуть), но не показываются
+            const n = { star: 0, later: 0, note: 0 };
+            (markers ? markers() : []).forEach(m => {
+                const f = flags.get(m.id);
+                if (f) n[f]++;
+                if (notes.get(m.id)) n.note++;
+            });
             filterBox.hidden = !filter.size && !n.star && !n.later && !n.note;
             const chip = (k, glyph, name, color) => `<button type="button" class="mf-chip${filter.has(k) ? " is-on" : ""}" data-mf="${k}" aria-pressed="${filter.has(k)}"${color ? ` style="--flag:${color}"` : ""}${n[k] || filter.has(k) ? "" : " disabled"}><span aria-hidden="true">${glyph}</span>${name}<b>${n[k]}</b></button>`;
             filterBox.innerHTML = `<p class="mf-label">${filter.size ? "Показаны только мои отметки" : "Мои отметки"}</p><div class="mf-chips">` +
@@ -332,6 +336,8 @@
                 if (anchor) anchor.insertAdjacentElement("afterend", filterBox);
                 renderFilter();
             },
+            // список меток изменился (загрузка, удаление, правки автора) — вызывает renderProgress карты
+            refresh() { catCache = null; renderFilter(); },
             cloudFields: () => ({ notes: notes.all(), flags: flags.all() }),
             exportFields: () => ({ notes: notes.all(), flags: flags.all() }),
             // точка отсчёта для правок до первой синхронизации; was — сохранённая прошлым визитом (cloudBase в js/map-core.js)

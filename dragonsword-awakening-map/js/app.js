@@ -473,6 +473,7 @@ function counts() {
 const tracked = m => CAT_BY_KEY[m.cat] && CAT_BY_KEY[m.cat].track !== false;
 
 function renderProgress() {
+    marks.refresh();
     const list = state.markers.filter(tracked);
     const total = list.length;
     const found = list.reduce((n, m) => n + (state.found.has(String(m.id)) ? 1 : 0), 0);

@@ -220,6 +220,7 @@ function counts() {
 }
 
 function renderProgress() {
+    marks.refresh();
     const tracked = state.markers.filter(isTracked);
     const found = tracked.reduce((n, m) => n + (state.found.has(String(m.id)) ? 1 : 0), 0);
     const total = tracked.length;
