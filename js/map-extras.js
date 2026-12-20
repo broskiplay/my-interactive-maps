@@ -310,7 +310,7 @@
         };
 
         const api = {
-            html: id => `<div class="bp-marks">${flagsHtml(id)}${noteHtml(id)}</div>`,
+            html: id => ({ flags: flagsHtml(id), note: noteHtml(id) }),
             note: id => notes.get(id),
             flag: id => flags.get(id),
             pass,

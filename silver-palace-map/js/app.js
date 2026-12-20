@@ -253,7 +253,7 @@ function popupHtml(m) {
         cat: { name: c.name, color: c.color, icon: iconSvg(m.glyph || c.icon) },
         links: m.plan && !m.under && !m.floor && plans && plans.has(m.plan) ? `<button type="button" class="cp-plan-btn" data-plan="${m.plan}">Открыть план</button>` : "",
         shots,
-        text: m.desc ? renderDesc(m.desc) : "", extra: loot + (c.about && !m.user ? `<div class="bp-card-note">${escapeHtml(c.about)}</div>` : "") + userShots.slot(m, shots.length > 0),
+        text: m.desc ? renderDesc(m.desc) : "", loot, extra: (c.about && !m.user ? `<div class="bp-card-note">${escapeHtml(c.about)}</div>` : "") + userShots.slot(m, shots.length > 0),
         marks: marks.html(m.id), done: state.found.has(String(m.id)), own: m.user
     });
 }

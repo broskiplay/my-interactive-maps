@@ -16,6 +16,16 @@
         ".bp-report-row{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin-top:8px}.bp-report-row .bp-report{margin:0}";
     document.head.appendChild(style);
 
+    function icon(button, path) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        const shape = document.createElementNS(svg.namespaceURI, "path");
+        shape.setAttribute("d", path);
+        svg.appendChild(shape);
+        button.prepend(svg);
+    }
+
     function decorate(content) {
         // у стопки меток первым идёт переключатель «‹ 1 из 3 ›» (js/marker-stack.js) — берём сам блок метки с заголовком
         var popup = null;
@@ -24,11 +34,11 @@
         }
         if (!popup || popup.querySelector(".bp-report")) return;
         if (popup.querySelector('[class*="-del-btn"]')) return; // своя метка пользователя
-        var doneBtn = popup.querySelector("button[data-id]");
+        var doneBtn = popup.querySelector(".bp-card-done") || popup.querySelector("button[data-id]");
         var title = popup.querySelector("h3");
         if (!doneBtn || !title) return;
 
-        var place = popup.querySelector(".bp-card-menu") || popup; // окно «фото-шапка» (js/popup-card.js) — в меню «⋯»
+        var place = popup.querySelector(".bp-pop-foot") || popup;
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "bp-report";
@@ -45,6 +55,10 @@
             move.textContent = "Неточное место?";
             move.dataset.id = doneBtn.dataset.id;
             move.title = "Показать на карте, где метка находится на самом деле";
+            if (popup.classList.contains("bp-card")) {
+                icon(btn, "M5 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0");
+                icon(move, "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0");
+            }
             row.appendChild(btn);
             row.appendChild(move);
             place.appendChild(row);
