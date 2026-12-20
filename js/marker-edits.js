@@ -9,11 +9,11 @@
 //   js/map-boot.js   — load(адрес файла меток) вместе с данными, затем apply(данные) перед prepare карты;
 //   js/popup-card.js — fillMenu(меню «⋯», id) при открытии меню: пункты видит только автор (window.BPOwner, js/admin-reports.js).
 //   js/user-shots.js — shots(): принятые скриншоты игроков, они лежат в том же снимке.
-// Открытая карта узнаёт о новых правках сама: раз в 5 минут, пока вкладка на экране, запрашивает index.js снимка (обычно ответ 304)
+// Открытая карта узнаёт о новых правках сама: раз в минуту, пока вкладка на экране, запрашивает index.js снимка (обычно ответ 304)
 // и только при новом номере — файл своей игры. Автор видит свою правку сразу, из ответа сервера. Нет сервера — карта работает по своим данным.
 (function () {
     "use strict";
-    const API = "/api/markers.php", STATIC = "/assets/user-assets/edits/", POLL = 300000, MAX = 20 * 1024 * 1024, TYPES = ["image/png", "image/jpeg", "image/webp"];
+    const API = "/api/markers.php", STATIC = "/assets/user-assets/edits/", POLL = 60000, MAX = 20 * 1024 * 1024, TYPES = ["image/png", "image/jpeg", "image/webp"];
     const game = (location.pathname.match(/\/([a-z0-9-]+)-map\//) || [])[1] || "";
     const UID_CORNER = game === "silver-palace"; // место UID известно: сервер замажет его и без рамки (shot_uid_box в api/lib/shot-image.php)
     const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -184,7 +184,7 @@
         clearTimeout(planned);
         planned = setTimeout(poll, Math.max(1000, checked + POLL - Date.now()));
     }
-    // Скрытая вкладка не спрашивает вовсе, вернувшаяся на экран — только если прошло 5 минут
+    // Скрытая вкладка не спрашивает вовсе, вернувшаяся на экран — только если прошла минута
     async function poll() {
         if (document.hidden || asking) return;
         if (Date.now() - checked >= POLL) {
@@ -276,7 +276,7 @@
                 if (desc !== was.desc) set.desc = desc;
                 if (Object.keys(set).length === 1) return;
                 await send(m.id, set);
-                say("Метка изменена — у всех обновится в течение 5 минут");
+                say("Метка изменена — у всех обновится в течение минуты");
             }
         });
         dlg.querySelector('[name="title"]').value = was.title;
@@ -294,7 +294,7 @@
                 const cat = sel.value;
                 if (cat === m.cat) return;
                 await send(m.id, { a: "cat", cat });
-                say("Категория изменена — у всех обновится в течение 5 минут");
+                say("Категория изменена — у всех обновится в течение минуты");
             }
         });
         const sel = dlg.querySelector('[name="cat"]');
@@ -309,7 +309,7 @@
             async onSave() {
                 if (sel.value === was) return;
                 await send(m.id, { a: "level", lvl: sel.value });
-                say("Уровень изменён — у всех обновится в течение 5 минут");
+                say("Уровень изменён — у всех обновится в течение минуты");
             }
         });
         const sel = dlg.querySelector('[name="lvl"]');
@@ -320,7 +320,7 @@
         title: "Перенос метки", hint: "Нажмите на карте, куда поставить метку", action: "Перенести сюда", level: true,
         async onSave({ data, level }) {
             const p = "x" in data ? [data.x, data.y] : [data.lat, data.lng];
-            try { await send(m.id, { a: "move", a1: p[0], b1: p[1] }); if (level) await send(m.id, { a: "level", lvl: level.value }); say("Метка перенесена — у всех обновится в течение 5 минут"); return true; } catch (e) { say(e.message); return false; }
+            try { await send(m.id, { a: "move", a1: p[0], b1: p[1] }); if (level) await send(m.id, { a: "level", lvl: level.value }); say("Метка перенесена — у всех обновится в течение минуты"); return true; } catch (e) { say(e.message); return false; }
         }
     });
 
@@ -337,7 +337,7 @@
                 if (hide.checked && !point && !UID_CORNER) throw new Error("Нажмите на снимке, где написан UID, или снимите галочку");
                 const uid = !hide.checked ? "none" : point ? point.map(v => v.toFixed(4)).join(",") : "";
                 await send(m.id, { a: "shot", uid, file: blob });
-                say("Скриншот обновлён — у всех появится в течение 5 минут");
+                say("Скриншот обновлён — у всех появится в течение минуты");
             }
         });
         const input = dlg.querySelector('input[type="file"]'), hide = dlg.querySelector('input[type="checkbox"]'), img = dlg.querySelector(".us-frame img"), box = dlg.querySelector(".us-frame i");
@@ -524,7 +524,7 @@
                 }
                 if (blob) Object.assign(set, { file: blob, uid: UID_CORNER ? "" : "none" });
                 await send(null, set);
-                say("Метка добавлена — у всех появится в течение 5 минут");
+                say("Метка добавлена — у всех появится в течение минуты");
             }
         });
         const sel = dlg.querySelector('[name="cat"]'), box = dlg.querySelector(".me-cat"), grid = dlg.querySelector(".me-icons"), color = dlg.querySelector('[name="cat_color"]');
