@@ -41,6 +41,17 @@
         if (!KEEP && t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) setTimeout(resetPageZoom, 60);
     });
 
+    // Escape при открытой картинке закрывает только её: окно метки и открытый этаж остаются. Ловим на window в фазе захвата,
+    // раньше обработчиков app.js и map-extras.js, — они увидели бы, что картинки уже нет, и закрыли бы окно.
+    window.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        var lb = document.querySelector('body > [id$="-lightbox"]');
+        if (!lb) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        lb.remove();
+    }, true);
+
     // --- 2. Зум картинки
     function setup(lb) {
         var img = lb.querySelector("img");

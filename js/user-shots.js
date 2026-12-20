@@ -11,37 +11,6 @@
     const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
 
-    // Окошко о новой функции: один раз на браузер, а у вошедшего — на аккаунт (отметка хранится и на сервере, a=intro)
-    const INTRO_KEY = "bp_shots_intro";
-    const INTRO_END = Date.parse("2026-12-21T00:00:00+04:00"); // полночь по Самаре
-    const intro = {
-        dlg: null,
-        seen() { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch (e) { return false; } },
-        remember() { try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) { /* нет доступа: покажется в следующий раз */ } },
-        show(onSeen) {
-            if (Date.now() >= INTRO_END || this.dlg || this.seen() || document.body.dataset.announcement || document.documentElement.classList.contains("bp-embed")) return;
-            // ждём, пока уйдёт загрузочный экран и закроется другое окно
-            if (document.hidden || document.getElementById("map-loader") || document.querySelector("dialog[open]")) { setTimeout(() => this.show(onSeen), 800); return; }
-            const dlg = this.dlg = document.createElement("dialog");
-            dlg.className = "us-dlg us-intro";
-            dlg.setAttribute("aria-labelledby", "us-intro-title");
-            dlg.innerHTML = `<div class="us-form"><button type="button" class="us-close" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` +
-                `<span class="us-badge">${CAMERA}</span><h2 id="us-intro-title">Теперь к меткам можно добавлять скриншоты!</h2>` +
-                `<p>Эта функция появилась благодаря донатеру. Спасибо!</p>` +
-                `<p>Меток на картах тысячи, и я один не успеваю снять их все. Помогите, пожалуйста: откройте метку без картинки и нажмите «Добавить скриншот». После проверки его увидят все игроки.</p>` +
-                `<div class="us-actions"><button type="button" class="us-btn is-main" autofocus>Круто!</button></div></div>`;
-            dlg.addEventListener("keydown", e => e.stopPropagation());
-            dlg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => dlg.close()));
-            const expiry = setTimeout(() => dlg.close(), INTRO_END - Date.now());
-            dlg.addEventListener("close", () => { clearTimeout(expiry); dlg.remove(); this.dlg = null; });
-            document.body.appendChild(dlg);
-            dlg.showModal();
-            document.body.dataset.announcement = "shots";
-            this.remember();
-            onSeen();
-        }
-    };
-
     function init({ game, marker, refresh, toast }) {
         let shots = null;          // id метки → адрес принятого скриншота; null — сервер недоступен, кнопок нет
         let pending = new Set();   // метки, к которым этот игрок уже прислал скриншот
@@ -69,28 +38,15 @@
 
         async function loadMine() {
             const who = user;
-            let closedBefore = false, known = true;   // known — сервер ответил, видел ли аккаунт окошко
             pending = new Set(); blocked = false;
             if (who) {
                 try {
                     const r = await call({ a: "mine" });
                     if (user !== who) return;
-                    pending = new Set(r.pending.map(String)); blocked = r.blocked; closedBefore = r.intro;
-                } catch (e) { known = false; /* статус не узнали — повторную отправку отклонит сервер */ }
+                    pending = new Set(r.pending.map(String)); blocked = r.blocked;
+                } catch (e) { /* статус не узнали — повторную отправку отклонит сервер */ }
             }
             redraw();
-            if (user !== who || !known || Date.now() >= INTRO_END) return;
-            if (closedBefore) { intro.remember(); if (intro.dlg) intro.dlg.close(); }
-            else if (intro.seen()) introSeen();     // увидел как гость, потом вошёл
-            else if (!blocked) intro.show(introSeen);
-        }
-
-        const introSeen = () => { if (user) call({ a: "intro" }).catch(() => { /* отправится при следующем входе */ }); };
-        // Гостю показываем сразу; кто уже входил — ждём, что ответит сервер (loadMine)
-        function introForGuest() {
-            const lazy = window.BPFirebase;
-            if (!lazy) intro.show(introSeen);
-            else lazy.hasSavedSession().then(saved => { if (!saved) intro.show(introSeen); });
         }
 
         // Входом на карте управляет её app.js (кнопка в шапке), здесь только слушаем, кто вошёл
@@ -106,7 +62,7 @@
 
         fetch(`${API}?g=${encodeURIComponent(game)}`, { credentials: "omit" })
             .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))
-            .then(r => { if (!r.shots) return; shots = r.shots; watchAuth(); introForGuest(); redraw(); })
+            .then(r => { if (!r.shots) return; shots = r.shots; watchAuth(); redraw(); })
             .catch(() => { /* сервера нет — карта работает без кнопки */ });
 
         function openForm(m) {

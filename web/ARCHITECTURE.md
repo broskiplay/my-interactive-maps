@@ -190,7 +190,7 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | `js/map-boot.js` | Запуск данных карты для всех игр: `MapBoot.start({map, manifest, files, addTiles, prepare})` — параллельная загрузка с повторами, ошибки, «открыть без подложки»; работает и без экрана; накладывает правки автора (`js/marker-edits.js`, §7) |
 | `js/map-loader.js`, `css/map-loader.css` | Загрузочный экран: настоящий взвешенный прогресс, статусы, обрыв связи, закрытие. Про игру не знает; цвет игры — `--c`/`--bg` по `data-game` в CSS |
 | `js/nm-pin.js` | Общий рисунок спрайтов пинов |
-| `js/map-plans.js`, `css/map-plans.css` | Планы помещений поверх карты (Silver Palace): `MapPlans.init({map, plans, base, onChange})` → `open(id,{floor,fit})`/`close`; картинка этажа — `map.addImageOverlay` (`bp-map.js`) с затемнением, плашка с этажами и «← На карту», Esc. Уровни меток: `levels/levelOf/text/reveal/shows/caption`, открытый план — `MapPlans.current` (§7). Подземная метка (`under`) получает значок «вниз» (`badges → {under}`, `MapExtras.badgeSprite("under")`, слой s=2 в `bp-map.js`) |
+| `js/map-plans.js`, `css/map-plans.css` | Планы помещений поверх карты (Silver Palace): `MapPlans.init({map, plans, base, onChange, busy})`; выход — клик по карте мимо нарисованного этажа или Escape (кнопки «На карту» нет) → `open(id,{floor,fit})`/`close`; картинка этажа — `map.addImageOverlay` (`bp-map.js`) с затемнением, плашка с этажами и «← На карту», Esc. Уровни меток: `levels/levelOf/text/reveal/shows/caption`, открытый план — `MapPlans.current` (§7). Подземная метка (`under`) получает значок «вниз» (`badges → {under}`, `MapExtras.badgeSprite("under")`, слой s=2 в `bp-map.js`) |
 | `js/map-extras.js` | Прогресс по картам/регионам, синхронизация настроек, заметки и флажки, горячие клавиши, история посещений, сообщения об ошибках |
 | `js/map-ux.js` | Дополнительные фильтры, пресеты и переходы карта ↔ база; подключается после игрового `app.js` |
 | `js/map-layers.js` | Сетка координат, подписи регионов, тепловая карта; событие `bp:map` |
@@ -280,8 +280,7 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   ≤1920 px в `/assets/user-assets/popups/<игра>/` (эту папку rsync при публикации не трогает), прочие заявки метки
   удаляются. Очередь, принятые и блокировки — `~/broskiplay.ru/shots.sqlite`, токен Диска — `~/broskiplay.ru/yadisk.token`
   (оба вне public_html). Игры, карты и их адреса сервер берёт из `data/progress-maps.json` (исключения — `$CLOSED`).
-  Новая игра: подключить `user-shots.css/js` и `UserShots.init` в её `app.js`; папка на Диске создаётся сама. Окошко о новой функции (`intro` в `user-shots.js`) — один раз до 00:00 21.12.2026 по Самаре: `bp_shots_intro` в браузере и таблица
-  `intro` на сервере для вошедших. Нет PHP (GitHub Pages) — кнопки и окошка нет. Описано в `privacy.html#screenshots`.
+  Новая игра: подключить `user-shots.css/js` и `UserShots.init` в её `app.js`; папка на Диске создаётся сама. Нет PHP (GitHub Pages) — кнопки нет. Описано в `privacy.html#screenshots`.
   «Неправильное изображение»: кнопка в окне «Сообщить об ошибке» (`reportError` в `js/map-extras.js`, только у метки с изображением, нужен
   `UserShots.current.canReplace`) + по желанию свой скриншот (вход Google, согласие). Уходит `a=send … replace=1` (`queue.repl = 1`) и обычное
   сообщение в `reports`; на `/reports/` карточка «Замена изображения». «Принять» кладёт снимок правкой автора в `edits.file` (как `a=shot` в

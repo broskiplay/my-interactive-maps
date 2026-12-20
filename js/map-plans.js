@@ -1,6 +1,7 @@
 // Планы помещений и подземелий поверх карты (Silver Palace): картинка этажа с подложкой-затемнением, переключатель этажей, выход.
 // План: { id, name, under, start, floors: [{ name, img, b: [[s, w], [n, e]] }] }. Этажи — в порядке сверху вниз (как в игре).
-// MapPlans.init({ map, plans, base, onChange }) → { get, has, active, open(id, { floor, fit }), close, shows(m), reveal(m), caption(m), levels, level, levelOf, text }
+// Выход — нажатием по карте мимо этажа или Escape. busy() → true: нажатие сейчас занято другим (ставят метку), этаж не закрывать.
+// MapPlans.init({ map, plans, base, onChange, busy }) → { get, has, active, open(id, { floor, fit }), close, shows(m), reveal(m), caption(m), levels, level, levelOf, text }
 // Уровень метки — строка «<id плана>:<этаж>», "0" — улица, "" — под землёй, а на каком уровне, неизвестно. У метки это поля plan, floor, under.
 // Открытый модуль виден общим (js/marker-edits.js, js/map-extras.js) как MapPlans.current — на картах без планов его нет.
 // open без fit (клик по подземной метке) камеру не двигает; с fit (кнопка «Открыть план») вписывает план и при выходе возвращает прежний вид.
@@ -15,15 +16,14 @@
         const map = o.map, plans = new Map((o.plans || []).map(p => [p.id, p]));
         const overlay = map.addImageOverlay({ dim: 0.82, dimColor: "#05070f" });
         const baseMax = map.getMaxZoom ? map.getMaxZoom() : null;
-        let cur = null, floor = 0, saved = null, token = 0;
+        let cur = null, floor = 0, saved = null, token = 0, mask = null; // mask — прозрачность картинки этажа, что на экране
 
         const bar = document.createElement("div");
         bar.className = "bp-plan";
         bar.hidden = true;
-        bar.innerHTML = `<div class="bp-plan-head"><b class="bp-plan-name"></b><button type="button" class="bp-plan-exit">← На карту</button></div><div class="bp-plan-floors" role="tablist" aria-label="Этажи"></div>`;
+        bar.innerHTML = `<div class="bp-plan-head"><b class="bp-plan-name"></b></div><div class="bp-plan-floors" role="tablist" aria-label="Этажи"></div>`;
         (map.getContainer ? map.getContainer().parentElement : document.body).appendChild(bar);
         const nameEl = bar.querySelector(".bp-plan-name"), floorsEl = bar.querySelector(".bp-plan-floors");
-        bar.querySelector(".bp-plan-exit").addEventListener("click", () => api.close());
         floorsEl.addEventListener("click", e => {
             const b = e.target.closest("button[data-i]");
             if (!b || +b.dataset.i === floor) return;
@@ -39,9 +39,34 @@
             const img = new Image();
             // подменяем картинку, когда она уже загружена: без мигания пустой карты при смене этажа
             const apply = () => { if (my === token && cur) { overlay.set(url(f), f.b).show(); } };
-            img.onload = apply; img.onerror = apply;
+            mask = null;
+            img.onload = () => { if (my === token) mask = readMask(img); apply(); }; img.onerror = apply;
             img.src = url(f);
             floorsEl.querySelectorAll("button").forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i ? "true" : "false"); });
+        }
+
+        // Прозрачные поля картинки выглядят как затемнённая карта, поэтому «мимо этажа» смотрим по пикселям, а не по рамке
+        function readMask(img) {
+            const k = Math.min(1, 512 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+            const ctx = c.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            try { return { w: c.width, h: c.height, a: ctx.getImageData(0, 0, c.width, c.height).data }; }
+            catch (e) { return null; } // картинка с чужого адреса — остаётся проверка по рамке
+        }
+        function onFloor({ lat, lng }) {
+            const [[s, w], [n, e]] = cur.floors[floor].b;
+            const x = (lng - w) / (e - w), y = (n - lat) / (n - s);
+            if (x < 0 || x > 1 || y < 0 || y > 1) return false;
+            if (!mask) return true;
+            // запас в 12 px экрана вокруг нарисованного: узкие коридоры и палец
+            const width = map.latLngToContainerPoint([n, e]).x - map.latLngToContainerPoint([n, w]).x;
+            const r = Math.ceil(12 * mask.w / Math.max(1, Math.abs(width)));
+            const cx = Math.round(x * (mask.w - 1)), cy = Math.round(y * (mask.h - 1)), step = Math.max(1, Math.floor(r / 4));
+            for (let j = Math.max(0, cy - r); j <= Math.min(mask.h - 1, cy + r); j += step)
+                for (let i = Math.max(0, cx - r); i <= Math.min(mask.w - 1, cx + r); i += step)
+                    if (mask.a[(j * mask.w + i) * 4 + 3] > 16) return true;
+            return false;
         }
 
         const api = {
@@ -72,14 +97,16 @@
                 if (o.onChange) o.onChange(cur, was);
                 return true;
             },
-            close() {
+            // stay — камеру оставить где есть (выход нажатием по карте)
+            close(stay) {
                 if (!cur) return;
                 const was = cur;
                 cur = null; token++;
                 overlay.hide();
                 bar.hidden = true;
                 if (baseMax != null && map.setMaxZoom) map.setMaxZoom(baseMax);
-                if (saved) { map.setView(saved.c, Math.min(saved.z, map.getMaxZoom()), { animate: true }); saved = null; }
+                if (saved && !stay) map.setView(saved.c, Math.min(saved.z, map.getMaxZoom()), { animate: true });
+                saved = null;
                 if (o.onChange) o.onChange(null, was);
             },
             // Открыт план: в канализации — только её метки этого уровня; в здании — все, кроме меток других его этажей
@@ -122,6 +149,11 @@
             const f = p.floors[floor] || p.floors[0];
             map.fitBounds(f.b, { padding: [90, 40], maxZoom: 6 });
         }
+        // Нажатие по метке сюда не доходит (js/bp-map.js); bp-picking — выбирают место метки (js/map-extras.js)
+        map.on("click", e => {
+            if (!cur || map.getContainer().classList.contains("bp-picking") || (o.busy && o.busy())) return;
+            if (!onFloor(e.latlng)) api.close(true);
+        });
         document.addEventListener("keydown", e => {
             if (e.key === "Escape" && cur && !document.querySelector(".bp-card-wrap, .cp-lightbox, #cp-lightbox")) api.close();
         });

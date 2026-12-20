@@ -26,7 +26,7 @@ html[data-game] .bp-card-wrap .us-status { margin: 0; padding: 6px 10px; border-
 .us-drop b { font-size: 15px; font-weight: 600; }
 .us-drop small { font-size: 13px; color: var(--sp-muted); }
 .us-drop img:not([hidden]) + span :is(svg, small) { display: none; }
-:is(.us-add, .us-drop, .us-badge) svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--sp-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:is(.us-add, .us-drop) svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--sp-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .us-ok { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; cursor: pointer; }
 .us-ok input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--sp-accent); }
 .us-ok a { color: var(--sp-accent); }
@@ -60,12 +60,6 @@ html[data-game] .bp-card-wrap .us-status { margin: 0; padding: 6px 10px; border-
 .us-paste { width: 100%; }
 .bp-suggest .us-paste { margin: 0 0 6px; }
 .us-btn:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 2px; }
-.us-intro { width: min(420px, calc(100vw - 24px)); }
-.us-intro .us-form { position: relative; justify-items: center; text-align: center; padding: 28px 24px 22px; }
-.us-intro p { font-size: 15px; line-height: 1.5; color: var(--sp-muted); }
-.us-intro h2 { padding: 0 12px; text-wrap: balance; }
-.us-badge { display: grid; place-items: center; align-self: center; width: 56px; height: 56px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--sp-accent) 16%, transparent); }
-.us-badge svg { width: 28px; height: 28px; }
 .us-close {
     position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: var(--control-height); height: var(--control-height); padding: 0;
     border: 0; border-radius: var(--radius-lg); background: none; color: var(--sp-muted); cursor: pointer;

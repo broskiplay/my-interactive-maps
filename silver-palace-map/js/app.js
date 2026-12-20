@@ -741,7 +741,7 @@ MapBoot.start({
     prepare({ markers: data }) {
         state.raw = data;
         state.xlinks = data.xlinks || {};
-        plans = MapPlans.init({ map: state.map, plans: data.plans, base: ASSETS_ROOT, onChange: () => { state.map.closePopup(); refreshVisibility(); } });
+        plans = MapPlans.init({ map: state.map, plans: data.plans, base: ASSETS_ROOT, busy: () => state.adding, onChange: () => { state.map.closePopup(); refreshVisibility(); } });
         buildRegionLabels(data.labels);
         state.markers = buildBase().concat(loadUserMarkers());
         state.loaded = true;
