@@ -1,13 +1,13 @@
 <?php
 // Правки меток автором прямо на карте: название, описание, место, скриншот, снятие с сайта. Карты накладывают их поверх
 // своих данных (js/marker-edits.js), сами файлы *-map/data не меняются. Схема: web/ARCHITECTURE.md §7, «Правки меток на карте».
-//   GET ?g=<игра>&f=<файл меток>            → {"rev": "…", "edits": {"<id>": {title?, desc?, pos?: [a, b], img?, deleted?}},
-//                                              "added": [{id, cat, title, desc, pos, img?}], "cats": [{key, name, icon, color, group}]}
+//   GET ?g=<игра>&f=<файл меток>            → {"rev": "…", "edits": {"<id>": {title?, desc?, cat?, lvl?, pos?: [a, b], img?, deleted?}},
+//                                              "added": [{id, cat, title, desc, pos, lvl?, img?}], "cats": [{key, name, icon, color, group}]}
 //   GET ?deleted=1                          → {"deleted": {"<игра>/<файл>": [id, …]}} — для счётчиков прогресса
 //   POST a token g f marker — только автор сайта, ответ как у GET:
-//     a=save [title] [desc]   a=move a1 b1   a=shot file [uid]   a=delete   a=restore   a=reset (текст и место — как в данных)
-//     a=add title [desc] a1 b1 (cat | cat_name cat_icon cat_color cat_group) [file [uid]]; cat_icon — JSON значка — новая метка автора, marker не нужен;
-//     к ней применимы save, move, shot и delete (удаляется насовсем, своя категория без меток — тоже)
+//     a=save [title] [desc]   a=cat cat (ключ существующей категории)   a=level lvl («<id плана>:<этаж>», «0» — улица)   a=move a1 b1   a=shot file [uid]   a=delete   a=restore   a=reset (текст, категория, уровень и место — как в данных)
+//     a=add title [desc] a1 b1 (cat | cat_name cat_icon cat_color cat_group) [lvl] [file [uid]]; cat_icon — JSON значка — новая метка автора, marker не нужен;
+//     к ней применимы save, cat, level, move, shot и delete (удаляется насовсем, своя категория без меток — тоже)
 // uid — «x,y», середина UID в долях кадра, если он не на обычном месте; none — не замазывать. a1, b1 — место в единицах файла данных. Совместимо с PHP 5.6.
 require __DIR__ . '/lib/google-user.php';
 require __DIR__ . '/lib/shot-image.php';
@@ -27,6 +27,8 @@ function edits($db, $g, $f) {
         $e = array();
         if ($r['title'] !== null) $e['title'] = $r['title'];
         if ($r['body'] !== null) $e['desc'] = $r['body'];
+        if ($r['cat'] !== null) $e['cat'] = $r['cat'];
+        if ($r['lvl'] !== null) $e['lvl'] = $r['lvl'];
         if ($r['a'] !== null) $e['pos'] = array((float) $r['a'], (float) $r['b']);
         if ($r['file'] !== null) $e['img'] = SHOTS_URL . $g . '/' . $r['file'];
         if ($r['deleted']) $e['deleted'] = true;
@@ -35,6 +37,7 @@ function edits($db, $g, $f) {
     $added = array();
     foreach (q($db, 'SELECT * FROM added WHERE g = ? AND f = ? ORDER BY at, marker', array($g, $f)) as $r) {
         $m = array('id' => $r['marker'], 'cat' => $r['cat'], 'title' => $r['title'], 'desc' => (string) $r['body'], 'pos' => array((float) $r['a'], (float) $r['b']));
+        if ($r['lvl'] !== null) $m['lvl'] = $r['lvl'];
         if ($r['file'] !== null) $m['img'] = SHOTS_URL . $g . '/' . $r['file'];
         $added[] = $m;
     }
@@ -42,6 +45,22 @@ function edits($db, $g, $f) {
     foreach (q($db, 'SELECT * FROM cats WHERE g = ? ORDER BY at, key', array($g)) as $r)
         $cats[] = array('key' => $r['key'], 'name' => $r['name'], 'icon' => json_decode($r['icon'], true), 'color' => $r['color'], 'group' => $r['grp']);
     return array('rev' => md5(json_encode(array($out, $added, $cats))), 'edits' => (object) $out, 'added' => $added, 'cats' => $cats);
+}
+/** Ключ существующей категории из формы или ответ с ошибкой. */
+function need_cat() {
+    if (post('cat') === '') fail(400, 'cat', 'Выберите категорию');
+    $c = cat_spec();
+    return $c['cat'];
+}
+/** Уровень из формы или ответ с ошибкой. */
+function need_lvl() {
+    $v = lvl_spec();
+    if ($v === null) fail(400, 'lvl', 'Выберите уровень');
+    return $v;
+}
+/** Своя категория без меток не нужна. */
+function drop_empty_cats($db, $g) {
+    q($db, 'DELETE FROM cats WHERE g = ? AND key NOT IN (SELECT cat FROM added WHERE g = ?) AND key NOT IN (SELECT cat FROM edits WHERE g = ? AND cat IS NOT NULL)', array($g, $g, $g));
 }
 /** Снимок из формы — готовый WebP в открытой папке; возвращает имя файла. */
 function take_shot($public, $g) {
@@ -77,9 +96,10 @@ try {
         $title = need_text('title', MAX_TITLE, 'Название');
         $desc = need_desc();
         $pos = need_pos();
+        lvl_spec(); // ошибка уровня — до того, как файл попадёт в открытую папку
         $name = isset($_FILES['file']) ? take_shot($public, $g) : null;
         try {
-            locked($db, function () use ($db, $g, $f, $title, $desc, $pos, $name) { insert_added($db, $g, $f, $title, $desc, $pos, $name); });
+            locked($db, function () use ($db, $g, $f, $title, $desc, $pos, $name) { insert_added($db, $g, $f, $title, $desc, $pos, $name, lvl_spec()); });
         } catch (Exception $e) { if ($name) unpublish_shot($public, $g, $name); throw $e; }
         reply(edits($db, $g, $f));
     }
@@ -96,6 +116,11 @@ try {
                 $set['body'] = $desc;
             }
             if (!$set) fail(400, 'empty', 'Изменений нет');
+        } elseif ($a === 'cat') {
+            $set = array('cat' => need_cat());
+        } elseif ($a === 'level') {
+            $lvl = need_lvl();
+            $set = array('lvl' => $lvl === '0' ? null : $lvl);
         } elseif ($a === 'move') {
             $pos = need_pos();
             $set = array('a' => $pos[0], 'b' => $pos[1]);
@@ -104,7 +129,7 @@ try {
         } elseif ($a === 'delete') {
             locked($db, function () use ($db, $key, $g) {
                 q($db, 'DELETE FROM added WHERE g = ? AND f = ? AND marker = ?', $key);
-                q($db, 'DELETE FROM cats WHERE g = ? AND key NOT IN (SELECT cat FROM added WHERE g = ?)', array($g, $g)); // своя категория без меток не нужна
+                drop_empty_cats($db, $g);
             });
             if ($own['file'] !== null) unpublish_shot($public, $g, $own['file']);
             reply(edits($db, $g, $f));
@@ -114,6 +139,7 @@ try {
         try { q($db, 'UPDATE added SET ' . implode(', ', $cols) . ' WHERE g = ? AND f = ? AND marker = ?', array_merge(array_values($set), $key)); }
         catch (Exception $e) { if (isset($set['file'])) unpublish_shot($public, $g, $set['file']); throw $e; }
         if (isset($set['file']) && $own['file'] !== null) unpublish_shot($public, $g, $own['file']);
+        if (isset($set['cat'])) drop_empty_cats($db, $g);
         reply(edits($db, $g, $f));
     }
 
@@ -127,7 +153,7 @@ try {
         $cols = array();
         foreach (array_keys($set) as $c) $cols[] = $c . ' = ?';
         q($db, 'UPDATE edits SET ' . implode(', ', $cols) . ', at = ? WHERE g = ? AND f = ? AND marker = ?', array_merge(array_values($set), array(time()), $key));
-        q($db, 'DELETE FROM edits WHERE g = ? AND f = ? AND marker = ? AND title IS NULL AND body IS NULL AND a IS NULL AND file IS NULL AND deleted = 0', $key);
+        q($db, 'DELETE FROM edits WHERE g = ? AND f = ? AND marker = ? AND title IS NULL AND body IS NULL AND cat IS NULL AND lvl IS NULL AND a IS NULL AND file IS NULL AND deleted = 0', $key);
     };
     $save = function ($set) use ($db, $write) { locked($db, function () use ($write, $set) { $write($set); }); };
 
@@ -145,12 +171,21 @@ try {
         }
         if (!$set) fail(400, 'empty', 'Изменений нет');
         $save($set);
+    } elseif ($a === 'cat') {
+        $cat = need_cat();
+        $save(array('cat' => $cat === marker_cat($marker) ? null : $cat));
+        drop_empty_cats($db, $g);
+    } elseif ($a === 'level') {
+        $lvl = need_lvl();
+        // «улица» у метки, которая и в данных не на этаже и не под землёй, — это не правка
+        $save(array('lvl' => $lvl === '0' && empty($marker['under']) && empty($marker['floor']) ? null : $lvl));
     } elseif ($a === 'move') {
         $n = array(post('a1'), post('b1'));
         foreach ($n as $v) if (!is_numeric($v) || !is_finite((float) $v) || abs((float) $v) > 1e6) fail(400, 'pos', 'Неверные координаты');
         $save(array('a' => (float) $n[0], 'b' => (float) $n[1]));
     } elseif ($a === 'reset') {
-        $save(array('title' => null, 'body' => null, 'a' => null, 'b' => null));
+        $save(array('title' => null, 'body' => null, 'cat' => null, 'lvl' => null, 'a' => null, 'b' => null));
+        drop_empty_cats($db, $g);
     } elseif ($a === 'delete' || $a === 'restore') {
         $save(array('deleted' => $a === 'delete' ? 1 : 0));
     } elseif ($a === 'shot') {

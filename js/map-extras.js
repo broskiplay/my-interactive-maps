@@ -779,6 +779,10 @@
         cancelSuggest();
         context.map().closePopup();
         const US = window.UserShots, shots = US && US.current && US.current.canReplace(id) ? US.current : null;
+        const groups = typeof CATEGORIES === "undefined" ? [] : CATEGORIES;
+        const cur = groups.flatMap(g => g.items).find(c => c.key === m.cat); // нет категории — кнопку «Не та категория» не показываем
+        const plans = floors(), here = toLL(m.pos), levels = plans ? plans.levels(here.lat, here.lng) : [];
+        const wasLevel = levels.length ? plans.levelOf(m) : ""; // уровней рядом нет — кнопку «Не тот уровень» не показываем
         const bar = document.createElement("div");
         bar.className = "bp-suggest";
         bar.innerHTML = `<p class="bp-suggest-title">Ошибка в метке: <b>${esc(m.title || "метка")}</b></p>` +
@@ -787,6 +791,16 @@
                 `<label class="bp-suggest-file"><input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"><img alt="Выбранный скриншот" hidden><b>Прикрепить скриншот</b></label>` +
                 `<label class="bp-suggest-ok" hidden><input type="checkbox"><span>Это мой скриншот, разрешаю опубликовать его на сайте. <a href="/privacy.html#screenshots" target="_blank" rel="noopener">Как он хранится</a></span></label>` +
                 `<p class="bp-suggest-login" hidden>Чтобы отправить скриншот, войдите через Google. <button type="button">Войти</button></p></div>` : "") +
+            (cur ? `<button type="button" class="bp-suggest-chip bp-suggest-wrongcat" aria-pressed="false">Не та категория</button>` +
+                `<div class="bp-suggest-cat" hidden><p class="bp-suggest-hint">Сейчас: ${esc(cur.name)}. Какая должна быть?</p>` +
+                `<select class="bp-suggest-ta" aria-label="Правильная категория"><option value="">Не знаю</option>` +
+                groups.map(g => `<optgroup label="${esc(g.title)}">${g.items.filter(c => c !== cur).map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("")}</optgroup>`).join("") +
+                `</select></div>` : "") +
+            (levels.length ? `<button type="button" class="bp-suggest-chip bp-suggest-wronglvl" aria-pressed="false">Не тот уровень</button>` +
+                `<div class="bp-suggest-lvl" hidden><p class="bp-suggest-hint">Сейчас: ${esc(plans.text(wasLevel))}. На каком уровне метка на самом деле?</p>` +
+                `<select class="bp-suggest-ta" aria-label="Правильный уровень"><option value="">Не знаю</option>` +
+                levels.filter(l => l.value !== wasLevel).map(l => `<option value="${esc(l.text)}">${esc(l.text)}</option>`).join("") +
+                `</select></div>` : "") +
             `<textarea class="bp-suggest-ta" rows="3" maxlength="1000" placeholder="Что не так? Например: неверное описание, ошибка в переводе, метки нет в игре"></textarea>` +
             `<p class="bp-suggest-msg" role="status" aria-live="polite" hidden></p>` +
             `<div class="bp-suggest-actions"><button type="button" class="bp-suggest-send" disabled>Отправить</button><button type="button" class="bp-suggest-cancel">Отмена</button></div>`;
@@ -794,7 +808,7 @@
         suggestUi = { bar, layers: [], onClick: null };
         const $ = s => bar.querySelector(s);
         const ta = $("textarea"), send = $(".bp-suggest-send"), msg = $(".bp-suggest-msg");
-        let wrong = false, file = null, preview = "", busy = false, off = null, uploaded = false;
+        let wrong = false, wrongCat = false, wrongLvl = false, file = null, preview = "", busy = false, off = null, uploaded = false;
         const say = (t, bad) => { msg.textContent = t; msg.hidden = !t; msg.classList.toggle("is-bad", !!bad); };
         const update = () => {
             if (shots) {
@@ -802,13 +816,13 @@
                 $(".bp-suggest-login").hidden = !file || shots.signedIn();
             }
             const needOk = file ? shots.signedIn() && $(".bp-suggest-ok input").checked : true;
-            send.disabled = busy || !needOk || (wrong ? false : ta.value.trim().length < 3);
+            send.disabled = busy || !needOk || (wrong || wrongCat || wrongLvl ? false : ta.value.trim().length < 3);
         };
         ["keydown", "keypress", "keyup"].forEach(ev => ta.addEventListener(ev, e => e.stopPropagation()));
         ta.addEventListener("input", update);
         ta.addEventListener("keydown", e => { if (e.key === "Escape") cancelSuggest(); });
         if (shots) {
-            const chip = $(".bp-suggest-chip"), input = $('input[type="file"]'), img = $(".bp-suggest-file img"), label = $(".bp-suggest-file b");
+            const chip = $(".bp-suggest-chip:not(.bp-suggest-wrongcat):not(.bp-suggest-wronglvl)"), input = $('input[type="file"]'), img = $(".bp-suggest-file img"), label = $(".bp-suggest-file b");
             const setFile = f => {
                 if (preview) URL.revokeObjectURL(preview);
                 file = null; uploaded = false; preview = ""; img.hidden = true; label.textContent = "Прикрепить скриншот"; say("");
@@ -819,9 +833,13 @@
             };
             img.addEventListener("error", () => { if (file) { setFile(null); say("Файл не открывается как изображение", true); } });
             input.addEventListener("change", () => setFile(input.files[0]));
+            // автору очередь и согласие не нужны: вместо них — его окно замены скриншота (js/marker-edits.js)
+            const own = f => { if (!window.BPOwner || !window.MarkerEdits || !MarkerEdits.addShot(id, true, f)) return false; cancelSuggest(); return true; };
+            US.paste(input, f => { if (own(f)) return; if (!wrong) chip.click(); setFile(f); }, text => say(text, true));
             $(".bp-suggest-ok input").addEventListener("change", update);
             $(".bp-suggest-login button").addEventListener("click", () => shots.login());
             chip.addEventListener("click", () => {
+                if (own()) return;
                 wrong = !wrong;
                 chip.setAttribute("aria-pressed", String(wrong));
                 $(".bp-suggest-pic").hidden = !wrong;
@@ -832,12 +850,38 @@
             off = shots.onAuth(update);
             bar.addEventListener("bp-suggest-close", () => { off(); if (preview) URL.revokeObjectURL(preview); });
         }
+        if (cur) {
+            const chip = $(".bp-suggest-wrongcat");
+            chip.addEventListener("click", () => {
+                wrongCat = !wrongCat;
+                chip.setAttribute("aria-pressed", String(wrongCat));
+                $(".bp-suggest-cat").hidden = !wrongCat;
+                update();
+            });
+        }
+        if (levels.length) {
+            const chip = $(".bp-suggest-wronglvl");
+            chip.addEventListener("click", () => {
+                wrongLvl = !wrongLvl;
+                chip.setAttribute("aria-pressed", String(wrongLvl));
+                $(".bp-suggest-lvl").hidden = !wrongLvl;
+                update();
+            });
+        }
         ta.focus();
         $(".bp-suggest-cancel").addEventListener("click", cancelSuggest);
         send.addEventListener("click", async () => {
             let text = ta.value.trim();
-            if (send.disabled || (!wrong && text.length < 3)) return;
+            if (send.disabled || (!wrong && !wrongCat && !wrongLvl && text.length < 3)) return;
             if (wrong) text = "Неправильное изображение" + (file ? " (приложен скриншот)" : "") + (text ? ". " + text : "");
+            if (wrongCat) {
+                const right = $(".bp-suggest-cat select").value;
+                text = `Не та категория: сейчас «${cur.name}»` + (right ? `, должна быть «${right}»` : "") + (text ? ". " + text : "");
+            }
+            if (wrongLvl) {
+                const right = $(".bp-suggest-lvl select").value;
+                text = `Не тот уровень: сейчас «${plans.text(wasLevel)}»` + (right ? `, должен быть «${right}»` : "") + (text ? ". " + text : "");
+            }
             busy = true; update();
             const url = markerUrl(id), from = toLL(m.pos), conv = context.toData || ll5;
             if (file && !uploaded) {
@@ -861,7 +905,9 @@
 
     const fmtData = d => d == null ? "" : typeof d === "object" ? Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(", ") : String(d);
     // Выбор нового места метки нажатием на карту. o: { title, hint, action — подпись кнопки, comment — поле для комментария,
-    // onSave({ m, from, to, data, comment, btn }) → false, если панель закрывать рано }; data — место в координатах файла меток
+    // level — после выбора места предложить уровень (js/map-plans.js); onSave({ m, from, to, data, comment, level, btn }) → false, если панель
+    // закрывать рано }; data — место в координатах файла меток, level — { value, text, was: прежний текстом } или null, если уровень тот же
+    const floors = () => window.MapPlans && MapPlans.current;
     function pickPlace(id, o) {
         if (!context || !context.map()) return false;
         const map = context.map(), m = id == null ? null : context.marker(id); // id == null — место для новой метки
@@ -872,6 +918,7 @@
         const bar = ui.bar = document.createElement("div");
         bar.className = "bp-suggest";
         bar.innerHTML = `<p class="bp-suggest-title">${o.title}${m ? `: <b>${esc(m.title || "метка")}</b>` : ""}</p><p class="bp-suggest-hint">${o.hint}</p>` +
+            `<div class="bp-suggest-level" hidden><p class="bp-suggest-hint">Уровень</p><select class="bp-suggest-ta" aria-label="Уровень"></select></div>` +
             `<div class="bp-suggest-form" hidden><textarea class="bp-suggest-ta" rows="2" maxlength="600" placeholder="Комментарий (необязательно): что не так, как найти"></textarea></div>` +
             `<div class="bp-suggest-actions"><button type="button" class="bp-suggest-send" hidden>${o.action}</button><button type="button" class="bp-suggest-cancel">Отмена</button></div>`;
         document.body.appendChild(bar);
@@ -880,8 +927,23 @@
         const from = m ? toLL(m.pos) : null;
         if (from) ui.layers.push(drawCircle(map, from, { radius: 9, color: "#e0525e", weight: 2, dashArray: "3 3", fill: false, interactive: false })); // sp-ok: линия и кружки «перенести метку» на карте, цвета как раньше
         map.getContainer().classList.add("bp-picking");
+        const plans = o.level && floors(), lvlBox = bar.querySelector(".bp-suggest-level"), lvl = lvlBox.querySelector("select");
+        const was = plans && m ? plans.levelOf(m) : "0";
+        let near = [], touched = false;
+        lvl.addEventListener("change", () => { touched = true; });
+        // уровни в этом месте; по умолчанию — открытый на экране, иначе прежний
+        const offerLevels = ({ lat, lng }) => {
+            near = plans.levels(lat, lng);
+            if (was === "" && near.some(l => l.value.startsWith(m.plan + ":"))) near.unshift({ value: "", text: "Не указан" });
+            const has = v => near.some(l => l.value === v), now = plans.level();
+            const pick = touched && has(lvl.value) ? lvl.value : now !== "0" && has(now) ? now : has(was) ? was : "0";
+            lvl.innerHTML = near.map(l => `<option value="${esc(l.value)}">${esc(l.text)}</option>`).join("");
+            lvl.value = pick;
+            lvlBox.hidden = !near.length;
+        };
         ui.onClick = e => {
             ui.picked = e.latlng;
+            if (plans) offerLevels(e.latlng);
             const keep = from ? 1 : 0;
             ui.layers.slice(keep).forEach(l => l.remove());
             ui.layers.length = keep;
@@ -897,7 +959,9 @@
         btn.addEventListener("click", async () => {
             if (!ui.picked) return;
             btn.disabled = true;
-            const ok = await o.onSave({ m, from, to: ui.picked, data: (context.toData || ll5)(ui.picked), comment: ta.value.trim(), btn });
+            const value = !plans ? was : near.length ? lvl.value : "0";
+            const level = value !== was && value !== "" ? { value, text: plans.text(value), was: plans.text(was) } : null;
+            const ok = await o.onSave({ m, from, to: ui.picked, data: (context.toData || ll5)(ui.picked), comment: ta.value.trim(), level, btn });
             btn.disabled = false;
             if (ok !== false && suggestUi === ui) cancelSuggest();
         });
@@ -905,11 +969,11 @@
     }
 
     const suggestMove = id => pickPlace(id, {
-        title: "Правка места", hint: "Нажмите на карте, где метка находится на самом деле", action: "Отправить", comment: true,
-        async onSave({ m, from, to, data, comment, btn }) {
+        title: "Правка места", hint: "Нажмите на карте, где метка находится на самом деле", action: "Отправить", comment: true, level: true,
+        async onSave({ m, from, to, data, comment, level, btn }) {
             const url = markerUrl(id);
             const fromData = fmtData((context.toData || ll5)(from)), toData = fmtData(data);
-            return deliver({ kind: "move", markerId: id, title: m.title, url, text: comment, from: ll5(from), to: ll5(to), fromData, toData }, btn);
+            return deliver({ kind: "move", markerId: id, title: m.title, url, text: [comment, level && `Уровень: сейчас «${level.was}», должен быть «${level.text}»`].filter(Boolean).join(". "), from: ll5(from), to: ll5(to), fromData, toData }, btn);
         }
     });
 

@@ -161,7 +161,7 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | `gta6-map/` | Grand Theft Auto VI | 1 | Каркас RDR2 (префикс `g6`); данные — `tools/build_data.py` (MapGenie + gta6map.io + LibertyCity), подписи районов `labels` |
 | `mortal-shell-2-map/` | Mortal Shell II | 1 | Каркас GTA 6 (префикс `ms2`); данные — `tools/build_data.py` (MapGenie 996 + русский текст `source/ru.json`), подписи регионов — центры областей MG |
 | `baldurs-gate-3-map/` | Baldur’s Gate 3 | 4 | Каркас MS2 (префикс `bg3`, шрифт Alegreya); данные — `tools/build_data.py` (MapGenie 122–125 + русский текст `source/ru.json` из `tools/tr/assemble.py`: названия вручную по wotpack, в описаниях переведены только поля — до перевода lootiq) |
-| `silver-palace-map/` | Silver Palace | 1 | `tools/build_data.py` — silverpalace.gg и свои метки. Дополнительные метки и снимки из Silver Palace Tracker, названия заданий из русского журнала заданий. До сверки названия используется общая подпись. Снимки в соседнем `silver-palace-assets/popups/`, привязка по ID при сборке данных. Планы канализации и зданий — снимок `tools/src/silverpalace-life.json` (silverpalace.life/map), картинки `tools/build_plans.py` → `silver-palace-assets/plans/<этаж>.webp`; у меток поля `plan` (id плана) и `under:1` (под землёй: значок-стрелка, клик сам открывает план); этажи канализации визуальные — уровень метки источник не даёт. |
+| `silver-palace-map/` | Silver Palace | 1 | `tools/build_data.py` — silverpalace.gg и свои метки. Дополнительные метки и снимки из Silver Palace Tracker, названия заданий из русского журнала заданий. До сверки названия используется общая подпись. Снимки в соседнем `silver-palace-assets/popups/`, привязка по ID при сборке данных. Планы канализации и зданий — снимок `tools/src/silverpalace-life.json` (silverpalace.life/map), картинки `tools/build_plans.py` → `silver-palace-assets/plans/<этаж>.webp`; у меток поля `plan` (id плана) и `under:1` (под землёй: значок-стрелка, клик сам открывает план); уровни метки внутри канализации источник не даёт (метка без уровня видна на всех) — их назначает автор (§7 «Уровни меток»). После смены планов залить новые картинки на Beget. |
 | `dragonsword-awakening-map/` | DragonSword: Awakening | 57 | Каркас PBZ (префикс `dsa_`); данные th.gl — `tools/build_data.py` (одинаковые описания в `descs`, у метки номер `d`), тайлы `tools/make_tiles.py` → `dragonsword-awakening-assets`, MAPS — `tools/make_maps_js.py` |
 | `cs2-map/` | Counter-Strike 2 (раскидки) | 11 | Своя схема: пикер карты → сторона T/CT (`?side=`), цели гранат → точки броска → модалка-гайд (кадр прицела + видео по моментам). Нет прогресса и категорий-страниц (`NO_CATEGORIES` в `category_pages.py`). Данные cs2nades/cs2util — `tools/build_data.py` (RU-коллауты `tools/callouts_ru.json`; подписи мест на радаре — `callouts` из cs2util.com/ru/callouts), тайлы/попапы — `tools/make_media.py` → `cs2-assets` (знак CS2NADES закрашивается); видео хотлинком, знак на видео cs2nades прикрыт блюром `.cs-video.is-wm` |
 
@@ -190,7 +190,7 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | `js/map-boot.js` | Запуск данных карты для всех игр: `MapBoot.start({map, manifest, files, addTiles, prepare})` — параллельная загрузка с повторами, ошибки, «открыть без подложки»; работает и без экрана; накладывает правки автора (`js/marker-edits.js`, §7) |
 | `js/map-loader.js`, `css/map-loader.css` | Загрузочный экран: настоящий взвешенный прогресс, статусы, обрыв связи, закрытие. Про игру не знает; цвет игры — `--c`/`--bg` по `data-game` в CSS |
 | `js/nm-pin.js` | Общий рисунок спрайтов пинов |
-| `js/map-plans.js`, `css/map-plans.css` | Планы помещений поверх карты (Silver Palace): `MapPlans.init({map, plans, base, onChange})` → `open(id,{floor,fit})`/`close`; картинка этажа — `map.addImageOverlay` (`bp-map.js`) с затемнением, плашка с этажами и «← На карту», Esc. Подземная метка (`under`) получает значок «вниз» (`badges → {under}`, `MapExtras.badgeSprite("under")`, слой s=2 в `bp-map.js`) |
+| `js/map-plans.js`, `css/map-plans.css` | Планы помещений поверх карты (Silver Palace): `MapPlans.init({map, plans, base, onChange})` → `open(id,{floor,fit})`/`close`; картинка этажа — `map.addImageOverlay` (`bp-map.js`) с затемнением, плашка с этажами и «← На карту», Esc. Уровни меток: `levels/levelOf/text/reveal/shows/caption`, открытый план — `MapPlans.current` (§7). Подземная метка (`under`) получает значок «вниз» (`badges → {under}`, `MapExtras.badgeSprite("under")`, слой s=2 в `bp-map.js`) |
 | `js/map-extras.js` | Прогресс по картам/регионам, синхронизация настроек, заметки и флажки, горячие клавиши, история посещений, сообщения об ошибках |
 | `js/map-ux.js` | Дополнительные фильтры, пресеты и переходы карта ↔ база; подключается после игрового `app.js` |
 | `js/map-layers.js` | Сетка координат, подписи регионов, тепловая карта; событие `bp:map` |
@@ -289,12 +289,18 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   UID замазывается, а водяной знак (`api/lib/watermark.png`) ставится сразу при отправке — `api/lib/shot-image.php`;
   место UID сервер знает только у Silver Palace (`shot_uid_box`).
 - **Правки меток на карте** — все игры, кроме CS2, только автору: пункты в меню «⋯» окна метки (`js/marker-edits.js`) —
-  название и описание, место, скриншот (прежний снимок стирается, UID и водяной знак — сами), удаление и возврат.
+  название и описание, категория (`a=cat`, только из существующих; колонка `edits.cat`), место, скриншот (прежний снимок стирается, UID и водяной знак — сами), удаление и возврат.
   Сервер — `api/markers.php` (общее со скриншотами — `api/lib/shots.php`), хранение — таблица `edits` в `shots.sqlite`.
   Файлы `*-map/data` не меняются: `js/map-boot.js` накладывает правки поверх данных до `prepare`, открытые карты
   перечитывают их раз в минуту. Правка сильнее файла данных: после переноса её в файл нажать «Вернуть исходные текст и
   место». Удалённые метки не входят в прогресс (`js/progress-core.js`). Статические страницы категорий и база правок не
   видят. Нет PHP — карта работает по своим данным.
+  **Уровни меток** — только карты с планами (`MapPlans.current`, сейчас Silver Palace). Значение: `"id_плана:этаж"`,
+  `"0"` — улица; предлагаются уровни планов рядом с точкой. Автор: выбор в форме новой метки и при переносе, пункт
+  «Изменить уровень» (`a=level`; колонка `lvl` в `edits` и `added`). Игрок: выбор в «Предложить метку» (`lvl`,
+  `lvl_label` в `suggest`), в «Предложить правку места» и чип «Не тот уровень» в «Сообщить об ошибке» — последние два
+  уходят текстом в `reports`, правит автор вручную.
+  Вставка скриншота из буфера во всех формах — `UserShots.paste`; автору кнопки игроков открывают `MarkerEdits.addShot` (без очереди).
   **Новые метки автора** — кнопка «Добавить метку на карту» в панели (только `window.BPOwner`): место на карте
   (`MapExtras.pickPlace(null, …)`), форма — название, описание, категория игры или своя (название, группа панели, цвет,
   значок одной из категорий игры, предпросмотр рисует `buildPinSprite` игры), скриншот. Сервер — `a=add` в

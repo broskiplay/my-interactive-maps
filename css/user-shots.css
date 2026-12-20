@@ -57,6 +57,8 @@ html[data-game] .bp-card-wrap .us-status { margin: 0; padding: 10px 12px; border
 .us-btn.is-danger { border-color: var(--status-danger); background: none; color: var(--status-danger); }
 .us-form > .us-btn { flex: none; }
 .us-btn:disabled { opacity: .45; cursor: default; }
+.us-paste { width: 100%; }
+.bp-suggest .us-paste { margin: 0 0 6px; }
 .us-btn:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 2px; }
 .us-intro { width: min(420px, calc(100vw - 24px)); }
 .us-intro .us-form { position: relative; justify-items: center; text-align: center; padding: 28px 24px 22px; }

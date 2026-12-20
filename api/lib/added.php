@@ -18,6 +18,13 @@ function need_desc() {
     if ($desc === null || mb_strlen($desc, 'UTF-8') > MAX_DESC) fail(400, 'desc', 'Описание длиннее ' . MAX_DESC . ' символов');
     return $desc;
 }
+/** Уровень метки из lvl: «<id плана>:<этаж>» или «0» — улица (js/map-plans.js); не задан — null. */
+function lvl_spec() {
+    $v = post('lvl');
+    if ($v === '') return null;
+    if ($v !== '0' && !preg_match('~^[0-9]{1,6}:[^\x00-\x1F\x7F]{1,30}$~uD', $v)) fail(400, 'lvl', 'Неверный уровень');
+    return $v;
+}
 /** Место из a1, b1 в единицах файла данных. */
 function need_pos() {
     $n = array(post('a1'), post('b1'));
@@ -54,10 +61,10 @@ function add_cat($db, $g) {
     return $key;
 }
 /** Новая метка автора в таблицу added (категория — из полей формы, см. add_cat). Вызывать внутри locked(). Возвращает id метки. */
-function insert_added($db, $g, $f, $title, $desc, $pos, $file) {
+function insert_added($db, $g, $f, $title, $desc, $pos, $file, $lvl = null) {
     $id = 'bp-' . bin2hex(openssl_random_pseudo_bytes(5));
-    q($db, 'INSERT INTO added (g, f, marker, cat, title, body, a, b, file, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        array($g, $f, $id, add_cat($db, $g), $title, $desc, $pos[0], $pos[1], $file, time()));
+    q($db, 'INSERT INTO added (g, f, marker, cat, title, body, a, b, file, at, lvl) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        array($g, $f, $id, add_cat($db, $g), $title, $desc, $pos[0], $pos[1], $file, time(), $lvl === '0' ? null : $lvl));
     return $id;
 }
 /** Текст из формы: одинаковые переводы строк, без управляющих символов. Не строка UTF-8 — null. */

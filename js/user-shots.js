@@ -143,6 +143,7 @@
             };
             img.onerror = () => { if (file) { setFile(null); say("Файл не открывается как изображение", true); } };
             input.addEventListener("change", () => setFile(input.files[0]));
+            paste(input, setFile, text => say(text, true));
             ok.addEventListener("change", update);
             // горячие клавиши карты не должны срабатывать, пока открыта форма
             dlg.addEventListener("keydown", e => e.stopPropagation());
@@ -182,7 +183,8 @@
         document.addEventListener("click", e => {
             const btn = e.target.closest(".us-add");
             const m = btn && marker(btn.dataset.shot);
-            if (m) openForm(m);
+            // автор сайта ставит снимок сразу своей правкой (js/marker-edits.js) — без очереди и подтверждений
+            if (m && !(window.BPOwner && window.MarkerEdits && MarkerEdits.addShot(m.id))) openForm(m);
         });
 
         const api = {
@@ -218,5 +220,38 @@
     /** Подходит ли файл для отправки: текст ошибки или пустая строка. */
     const check = f => f && !TYPES.includes(f.type) ? "Подходят только PNG, JPG, JPEG и WebP" : f && f.size > MAX ? "Файл больше 20 МБ — выберите поменьше" : "";
 
-    window.UserShots = { init, check, current: null };
+    // Картинка из буфера для любого выбора файла: Ctrl+V, пока форма открыта, и кнопка под полем (на телефоне клавиш нет).
+    // input — <input type="file"> внутри окна (dialog или .bp-suggest), take(файл) — то же, что делает выбор файла; say(текст) — ошибка под полями.
+    function paste(input, take, say) {
+        const form = input.closest("dialog, .bp-suggest");
+        const usable = () => !input.disabled && !input.closest(".us-fields[hidden]");
+        const onPaste = e => {
+            if (!form.isConnected) return document.removeEventListener("paste", onPaste);
+            const top = document.querySelector("dialog[open]");
+            if (!usable() || top && top !== form) return;
+            // в поле ввода скопированный текст вставляется как обычно, даже если рядом с ним в буфере картинка
+            if (e.target.closest && e.target.closest("textarea, input[type=text]") && e.clipboardData.types.includes("text/plain")) return;
+            const f = [...e.clipboardData.files].find(x => x.type.startsWith("image/"));
+            if (f) { e.preventDefault(); take(f); }
+        };
+        document.addEventListener("paste", onPaste);
+        if (!navigator.clipboard || !navigator.clipboard.read) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "us-btn us-paste";
+        btn.textContent = "Вставить из буфера";
+        btn.addEventListener("click", async () => {
+            if (!usable()) return;
+            try {
+                for (const item of await navigator.clipboard.read()) {
+                    const type = item.types.find(t => t.startsWith("image/"));
+                    if (type) return take(new File([await item.getType(type)], "clipboard." + type.split("/")[1], { type }));
+                }
+                say("В буфере нет изображения");
+            } catch (e) { say("Не получилось прочитать буфер — разрешите доступ или нажмите Ctrl+V"); }
+        });
+        input.closest("label").after(btn);
+    }
+
+    window.UserShots = { init, check, paste, current: null };
 })();

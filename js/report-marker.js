@@ -35,7 +35,7 @@
         btn.textContent = "Сообщить об ошибке";
         btn.dataset.id = doneBtn.dataset.id;
         btn.dataset.title = title.textContent.trim();
-        btn.title = "Неверное место, ошибка в переводе, пропущенная метка";
+        btn.title = "Неверное место или категория, ошибка в переводе, пропущенная метка";
         if (window.MapExtras && window.MapExtras.canSuggest()) {
             var row = document.createElement("div");
             row.className = "bp-report-row";

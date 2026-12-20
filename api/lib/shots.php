@@ -34,6 +34,7 @@ function db($private) {
     $db->exec('CREATE TABLE IF NOT EXISTS trash (path TEXT PRIMARY KEY)');
     // Правки меток автором (api/markers.php). f — файл данных карты; NULL — поле как в данных; a, b — координаты в единицах файла (lat, lng или x, y)
     $db->exec('CREATE TABLE IF NOT EXISTS edits (g TEXT, f TEXT, marker TEXT, title TEXT, body TEXT, a REAL, b REAL, file TEXT, deleted INTEGER NOT NULL DEFAULT 0, at INTEGER, PRIMARY KEY (g, f, marker))');
+    if (!in_array('cat', $db->query('PRAGMA table_info(edits)')->fetchAll(PDO::FETCH_COLUMN, 1), true)) $db->exec('ALTER TABLE edits ADD COLUMN cat TEXT');
     // Метки, которые автор поставил сам (a=add в api/markers.php): id «bp-…», cat — ключ категории игры или своей из cats
     $db->exec('CREATE TABLE IF NOT EXISTS added (g TEXT, f TEXT, marker TEXT, cat TEXT, title TEXT, body TEXT, a REAL, b REAL, file TEXT, at INTEGER, PRIMARY KEY (g, f, marker))');
     // Свои категории автора: на все карты игры, в панели — в группе grp; icon — значок одной из категорий игры
@@ -41,6 +42,11 @@ function db($private) {
     // Предложения новых меток от игроков (api/lib/suggest.php): cat — ключ категории игры, иначе cat_name/cat_group/cat_color/cat_icon — новая своя;
     // shot = 1 — к предложению есть скриншот на Яндекс Диске (queue/<игра>/<id>.webp, уже готовый WebP); ready = 0 — файл ещё загружается
     $db->exec('CREATE TABLE IF NOT EXISTS suggest (id TEXT PRIMARY KEY, g TEXT, f TEXT, map TEXT, uid TEXT, title TEXT, body TEXT, a REAL, b REAL, cat TEXT, cat_label TEXT, cat_name TEXT, cat_group TEXT, cat_color TEXT, cat_icon TEXT, shot INTEGER NOT NULL DEFAULT 0, ready INTEGER NOT NULL DEFAULT 0, at INTEGER)');
+    // lvl — уровень метки на карте с этажами (lvl_spec в lib/added.php); lvl_label — его подпись в предложении игрока
+    foreach (array('edits' => array('lvl'), 'added' => array('lvl'), 'suggest' => array('lvl', 'lvl_label')) as $table => $cols) {
+        $have = $db->query('PRAGMA table_info(' . $table . ')')->fetchAll(PDO::FETCH_COLUMN, 1);
+        foreach ($cols as $col) if (!in_array($col, $have, true)) $db->exec('ALTER TABLE ' . $table . ' ADD COLUMN ' . $col . ' TEXT');
+    }
     return $db;
 }
 function q($db, $sql, $args = array()) { $s = $db->prepare($sql); $s->execute($args); return $s; }
@@ -88,6 +94,7 @@ function find_marker($file, $id) {
     foreach (isset($data['markers']) ? $data['markers'] : array() as $m) if ((string) $m['id'] === $id) return $m;
     return null;
 }
+function marker_cat($m) { foreach (array('cat', 'c', 'category') as $k) if (isset($m[$k])) return (string) $m[$k]; return ''; } // c — Dimraeth, category — Tainted Grail
 function marker_title($m) { return isset($m['title']) ? (string) $m['title'] : (isset($m['t']) ? (string) $m['t'] : ''); } // t — Dimraeth
 /** Метка, которой нужен снимок: array(карта, название); null — её нет, она снята с сайта или изображение уже есть. */
 function free_marker($db, $g, $maps, $id) {

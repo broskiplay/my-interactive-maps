@@ -162,6 +162,7 @@
               `<label>Цвет<input class="rq-field" type="color" data-edit="cat_color" value="${v("cat_color", sg.catColor)}"></label></fieldset>`;
         return `<div class="rq-edit"><label>Название<input class="rq-field" data-edit="title" maxlength="200" value="${v("title", it.title)}"></label>` +
             `<label>Описание<textarea class="rq-field" data-edit="desc" rows="4" maxlength="20000">${v("desc", sg.desc)}</textarea></label>${cat}` +
+            (sg.lvl ? `<p class="rq-sub">Уровень: ${esc(sg.lvlLabel || sg.lvl)}</p>` : "") +
             (it.shot ? '<figure class="rq-pic"><img alt="Скриншот игрока" hidden><button type="button" class="rq-b" data-reveal-pic disabled>Загрузка…</button></figure>' : '<p class="rq-sub">Скриншота нет.</p>') +
             '<p class="rq-sub">Место отмечено на карте выше. Поправить место или значок можно после принятия: «⋯» в окне метки.</p></div>';
     }
@@ -400,6 +401,7 @@
     // Поля принятия предложения метки: что прислал игрок плюс правки автора из карточки
     function markerFields(it) {
         const e = it.edit || {}, sg = it.sg, f = { title: (e.title != null ? e.title : it.title).trim(), desc: e.desc != null ? e.desc : sg.desc, a1: sg.a, b1: sg.b };
+        if (sg.lvl) f.lvl = sg.lvl;
         if (sg.cat) f.cat = sg.cat;
         else Object.assign(f, { cat_name: (e.cat_name != null ? e.cat_name : sg.catName).trim(), cat_group: (e.cat_group != null ? e.cat_group : sg.catGroup).trim(), cat_color: e.cat_color || sg.catColor, cat_icon: JSON.stringify(sg.catIcon) });
         return f;

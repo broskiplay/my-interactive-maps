@@ -19,7 +19,7 @@ function suggest_drop($db, $rows) {
 }
 function suggest_count($db) { return (int) q($db, 'SELECT COUNT(*) FROM suggest WHERE ready = 1')->fetchColumn(); }
 
-/** Игрок присылает предложение. Поля как у a=add в api/markers.php (title, desc, a1, b1, cat | cat_name, cat_group, cat_color, cat_icon), плюс f, ok=1, cat_label (подпись выбранной категории) и file (необязательно). */
+/** Игрок присылает предложение. Поля как у a=add в api/markers.php (title, desc, a1, b1, cat | cat_name, cat_group, cat_color, cat_icon, lvl), плюс f, ok=1, cat_label и lvl_label (подписи выбранных категории и уровня) и file (необязательно). */
 function suggest_send($db, $disk, $games, $g, $uid) {
     $f = post('f');
     $map = null;
@@ -32,6 +32,9 @@ function suggest_send($db, $disk, $games, $g, $uid) {
     $cat = cat_spec();
     $label = clean_text(post('cat_label'));
     $label = $label === null ? '' : mb_substr($label, 0, MAX_NAME, 'UTF-8');
+    $lvl = lvl_spec();
+    $lvlLabel = clean_text(post('lvl_label'));
+    $lvlLabel = $lvlLabel === null ? '' : mb_substr($lvlLabel, 0, MAX_NAME + 40, 'UTF-8');
     $shot = isset($_FILES['file']);
     if ($shot) list($tmp, $type) = uploaded_shot();
 
@@ -40,7 +43,7 @@ function suggest_send($db, $disk, $games, $g, $uid) {
     $keys = array('sug-user/' . $uid, 'sug-game/' . $g);
     $row = array('id' => $id, 'g' => $g, 'shot' => $shot ? 1 : 0);
     // место в лимитах и в очереди занимаем до загрузки, при неудаче — возвращаем
-    $no = locked($db, function () use ($db, $row, $f, $map, $uid, $title, $desc, $pos, $cat, $label, $day, $keys) {
+    $no = locked($db, function () use ($db, $row, $f, $map, $uid, $title, $desc, $pos, $cat, $label, $lvl, $lvlLabel, $day, $keys) {
         suggest_drop($db, q($db, 'SELECT * FROM suggest WHERE ready = 0 AND at < ?', array(time() - 900))->fetchAll()); // оборванные загрузки
         if ((int) q($db, 'SELECT COUNT(*) FROM suggest WHERE uid = ?', array($uid))->fetchColumn() >= SUGGEST_USER_OPEN) return array(429, 'open', 'У вас уже ' . SUGGEST_USER_OPEN . ' предложений на проверке — дождитесь решения');
         $n = function ($key) use ($db, $day) { return (int) q($db, 'SELECT n FROM days WHERE g = ? AND day = ?', array($key, $day))->fetchColumn(); };
@@ -50,10 +53,10 @@ function suggest_send($db, $disk, $games, $g, $uid) {
             q($db, 'INSERT OR IGNORE INTO days (g, day) VALUES (?, ?)', array($key, $day));
             q($db, 'UPDATE days SET n = n + 1 WHERE g = ? AND day = ?', array($key, $day));
         }
-        q($db, 'INSERT INTO suggest (id, g, f, map, uid, title, body, a, b, cat, cat_label, cat_name, cat_group, cat_color, cat_icon, shot, ready, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        q($db, 'INSERT INTO suggest (id, g, f, map, uid, title, body, a, b, cat, cat_label, cat_name, cat_group, cat_color, cat_icon, shot, ready, at, lvl, lvl_label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             array($row['id'], $row['g'], $f, $map, $uid, $title, $desc, $pos[0], $pos[1], isset($cat['cat']) ? $cat['cat'] : '', isset($cat['cat']) ? $label : '',
                 isset($cat['name']) ? $cat['name'] : '', isset($cat['group']) ? $cat['group'] : '', isset($cat['color']) ? $cat['color'] : '',
-                isset($cat['icon']) ? json_encode($cat['icon']) : '', $row['shot'], $row['shot'] ? 0 : 1, time()));
+                isset($cat['icon']) ? json_encode($cat['icon']) : '', $row['shot'], $row['shot'] ? 0 : 1, time(), $lvl, $lvl === null ? '' : $lvlLabel));
         return null;
     });
     if ($no) fail($no[0], $no[1], $no[2]);
@@ -89,7 +92,7 @@ function suggest_items($db, $games) {
         $out[] = array(
             'id' => $r['id'], 'kind' => 'marker', 'g' => $r['g'], 'map' => $r['map'], 'f' => $r['f'], 'uid' => $r['uid'], 'at' => (int) $r['at'],
             'title' => $r['title'], 'desc' => (string) $r['body'], 'a' => (float) $r['a'], 'b' => (float) $r['b'],
-            'cat' => $r['cat'], 'cat_label' => $r['cat_label'], 'cat_name' => $r['cat_name'], 'cat_group' => $r['cat_group'], 'cat_color' => $r['cat_color'],
+            'lvl' => (string) $r['lvl'], 'lvl_label' => (string) $r['lvl_label'], 'cat' => $r['cat'], 'cat_label' => $r['cat_label'], 'cat_name' => $r['cat_name'], 'cat_group' => $r['cat_group'], 'cat_color' => $r['cat_color'],
             'cat_icon' => $r['cat_icon'] === '' ? null : json_decode($r['cat_icon'], true), 'shot' => (bool) $r['shot'],
             'place' => $game ? $game['title'] . ($map && count($game['maps']) > 1 ? ' · ' . $map['name'] : '') : $r['g'],
             'href' => $map ? $map['href'] : '/' . $r['g'] . '-map/'
@@ -119,7 +122,8 @@ function suggest_review($db, $disk, $public, $games, $a) {
         $title = need_text('title', MAX_TITLE, 'Название');
         $desc = need_desc();
         $pos = need_pos();
-        cat_spec(); // ошибки категории — до того, как файл попадёт в открытую папку
+        $lvl = lvl_spec();
+        cat_spec(); // ошибки категории и уровня — до того, как файл попадёт в открытую папку
         $name = null;
         if ($row['shot']) {
             $blob = $disk->get(suggest_path($row));
@@ -127,9 +131,9 @@ function suggest_review($db, $disk, $public, $games, $a) {
             $name = publish_shot($public, $row['g'], $blob); // снимок уже готов: WebP, UID замазан, водяной знак стоит
         }
         try {
-            $id = locked($db, function () use ($db, $row, $title, $desc, $pos, $name) {
+            $id = locked($db, function () use ($db, $row, $title, $desc, $pos, $name, $lvl) {
                 if (!q($db, 'SELECT 1 FROM suggest WHERE id = ?', array($row['id']))->fetchColumn()) return null; // предложение сняли из другой вкладки
-                $id = insert_added($db, $row['g'], $row['f'], $title, $desc, $pos, $name);
+                $id = insert_added($db, $row['g'], $row['f'], $title, $desc, $pos, $name, $lvl);
                 suggest_drop($db, array($row));
                 return $id;
             });

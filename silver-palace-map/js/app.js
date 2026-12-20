@@ -249,9 +249,9 @@ function popupHtml(m) {
     const own = (m.imgs || (m.img ? [m.img] : [])).map(popupImgUrl), shots = own.length ? own : userShots.of(m.id);
     const loot = m.loot && m.loot.length ? `<ul class="slv-loot">${m.loot.map(i => `<li>${iconSvg(i.i)}<span>${escapeHtml(i.n)}</span><b>${i.q > 1 ? "×" + i.q.toLocaleString("ru") : ""}</b></li>`).join("")}</ul>` : "";
     return PopupCard.html({
-        pfx: "cp", id: m.id, title: m.title || "Без названия", sub: [m.region ? `Район: ${m.region}` : "", m.under ? "Под землёй" : ""].filter(Boolean).join(" · "),
+        pfx: "cp", id: m.id, title: m.title || "Без названия", sub: [m.region ? `Район: ${m.region}` : "", plans ? plans.caption(m) : ""].filter(Boolean).join(" · "),
         cat: { name: c.name, color: c.color, icon: iconSvg(m.glyph || c.icon) },
-        links: m.plan && !m.under && plans && plans.has(m.plan) ? `<button type="button" class="cp-plan-btn" data-plan="${m.plan}">Открыть план</button>` : "",
+        links: m.plan && !m.under && !m.floor && plans && plans.has(m.plan) ? `<button type="button" class="cp-plan-btn" data-plan="${m.plan}">Открыть план</button>` : "",
         shots,
         text: m.desc ? renderDesc(m.desc) : "", extra: loot + (c.about && !m.user ? `<div class="bp-card-note">${escapeHtml(c.about)}</div>` : "") + userShots.slot(m, shots.length > 0),
         marks: marks.html(m.id), done: state.found.has(String(m.id)), own: m.user
@@ -297,9 +297,9 @@ function toggleFound(id) {
 
 // ---------- Метки на карте (../js/bp-map.js: символы WebGL) ----------
 // Показываются метки видимых категорий, кроме скрытых фильтрами «Скрыть отмеченные» / «Мои отметки»
-// Открыт план канализации (js/map-plans.js) — видны только его метки: подземные и входы; план здания оставляет все метки карты
+// Открыт план (js/map-plans.js) — какие метки видны на этом этаже, решает он
 let plans = null;
-const planOk = m => { const a = plans && plans.active(); return !a || !a.under || (m.plan === a.id && m.cat !== "plan"); };
+const planOk = m => !plans || plans.shows(m);
 const shownMarkers = () => state.markers.filter(m => !catHidden(m.cat) && !markerHidden(m) && planOk(m));
 const pinAnchor = m => () => [0, (geom(m.cat) === PIN ? -36 : -14) * pinScale(state.map.getZoom())];
 // Кольцо вокруг открытой метки: по «головке» капельки или по точке
@@ -323,8 +323,8 @@ function initPins() {
         // круг по «головке» капельки (или по самой точке) с запасом под палец — как было на Leaflet
         hit: g => ({ dy: g === PIN ? PIN.r : 0, r: g.r + 1 }), tol: BPMap.Browser.touch ? 8 : 0
     });
-    // Подземная метка: нажатие само открывает план её канализации (камера остаётся на месте)
-    state.pins.on("click", m => { if (m.under && m.plan && plans && !(plans.active() && plans.active().id === m.plan)) plans.open(m.plan); openMarkerPopup(m); });
+    // Подземная метка и метка на этаже: нажатие само открывает план на нужном уровне (камера остаётся на месте)
+    state.pins.on("click", m => { if (plans && (m.under || m.floor)) plans.reveal(m); openMarkerPopup(m); });
     // Подсказка с названием метки; на тач-экранах не нужна
     state.pins.on("mouseover", m => { if (m.title && !BPMap.Browser.mobile) state.map.showTip(escapeHtml(m.title), m.pos, pinAnchor(m), "cp-tip"); });
     state.pins.on("mouseout", () => state.map.hideTip());
@@ -381,11 +381,7 @@ function focusMarker(id, { fly = true } = {}) {
     const m = state.markers.find(x => String(x.id) === String(id));
     if (!m) return false;
     if (state.hidden.has(m.cat)) { state.hidden.delete(m.cat); renderFilters(); applyVisibility(); }
-    if (plans) { // подземную метку показываем вместе с планом; с плана выходим, если метка вне его
-        const a = plans.active();
-        if (m.under && m.plan) plans.open(m.plan);
-        else if (a && m.plan !== a.id) plans.close();
-    }
+    if (plans) plans.reveal(m); // подземную метку и метку на этаже показываем вместе с планом
     const open = () => {
         if (state.pins && state.pins.has(m)) openMarkerPopup(m);
         else state.map.openPopup({ latlng: m.pos, content: popupHtml(m), className: "cp-popup-wrap bp-card-wrap", offset: [0, -4] });

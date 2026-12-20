@@ -1,6 +1,7 @@
-// Правки меток автором прямо на карте: название, описание, место, скриншот, снятие с сайта, новые метки и свои категории —
+// Правки меток автором прямо на карте: название, описание, категория, место, скриншот, снятие с сайта, новые метки и свои категории —
 // и показ всего этого всем. Новая метка — кнопка «Добавить метку на карту» в панели (только автору), id «bp-…».
 // Сервер — api/markers.php; файлы *-map/data не меняются, правки накладываются поверх них. Формы — css/user-shots.css.
+// На карте с планами зданий и подземелий (js/map-plans.js) у метки есть ещё уровень: автор ставит и меняет его, игрок предлагает.
 // Остальные посетители, войдя через Google, видят «Предложить метку на карту»: та же форма уходит в очередь правок (a=suggest в api/shots.php),
 // автор принимает предложение на /reports/. ?preview=… (страница /reports/, js/reports-page.js) показывает предложенную метку на карте без сервера.
 //
@@ -27,6 +28,11 @@
         } catch (e) { return null; }
     })();
 
+    // Этажи и подземелья есть не на всех картах; там, где их нет, уровней нет и в формах
+    const floors = () => window.MapPlans && MapPlans.current;
+    const levelsAt = pos => floors() ? floors().levels(pos[0], pos[1]) : [];
+    const levelField = list => list.length ? `<label class="us-field"><span>Уровень</span><select name="lvl">${list.map(l => `<option value="${esc(l.value)}">${esc(l.text)}</option>`).join("")}</select></label>` : "";
+
     // ---------- Наложение правок на данные карты ----------
     // Dimraeth хранит метки коротко: t — название, d — описание, x и y — место; у остальных title, desc, lat и lng
     const isShort = m => "x" in m && !("lat" in m);
@@ -40,15 +46,30 @@
             delete out.text; delete out.d;   // ссылки на общий текст в файле данных (Palworld, DragonSword) больше не нужны
             out[short ? "d" : "desc"] = e.desc;
         }
+        if (e.cat) { // c — Dimraeth, category — Tainted Grail
+            if (short) out.c = e.cat;
+            else { out.cat = e.cat; if ("category" in m) out.category = e.cat; }
+        }
+        if (e.lvl) putLevel(out, e.lvl);
         if (e.pos) { out[short ? "x" : "lat"] = e.pos[0]; out[short ? "y" : "lng"] = e.pos[1]; }
         if (e.img) { out.img = location.origin + e.img; if (out.imgs) out.imgs = [out.img]; }
         return out;
     }
+    // Уровень «<id плана>:<этаж>» или "0" (улица) — в поля метки plan, floor, under
+    function putLevel(m, lvl) {
+        if (lvl === "0") { if (m.under) delete m.plan; delete m.under; delete m.floor; return; }
+        const i = lvl.indexOf(":"), plan = (raw.plans || []).find(p => p.id === +lvl.slice(0, i));
+        if (!plan) return;
+        m.plan = plan.id; m.floor = lvl.slice(i + 1);
+        if (plan.under) m.under = 1; else delete m.under;
+    }
     // Новая метка автора — в формате файла данных этой карты
     function fresh(a) {
         const short = base.length ? isShort(base[0]) : false, img = a.img ? location.origin + a.img : undefined;
-        return short ? { id: a.id, c: a.cat, t: a.title, d: a.desc, x: a.pos[0], y: a.pos[1], img }
+        const out = short ? { id: a.id, c: a.cat, t: a.title, d: a.desc, x: a.pos[0], y: a.pos[1], img }
             : { id: a.id, cat: a.cat, category: a.cat, title: a.title, desc: a.desc, lat: a.pos[0], lng: a.pos[1], img }; // category — Tainted Grail
+        if (a.lvl) putLevel(out, a.lvl);
+        return out;
     }
     // Свои категории автора — в CATEGORIES и CAT_BY_KEY игры (js/categories.js), в группу по названию; новая группа — в конец
     let mine = [];
@@ -92,7 +113,7 @@
         if (game) take(await fetchEdits());
         if (PREVIEW) {
             const c = PREVIEW.c || "bp_preview_cat";
-            added = added.concat({ id: "bp-preview", cat: c, title: String(PREVIEW.t || "Новая метка"), desc: "", pos: PREVIEW.p });
+            added = added.concat({ id: "bp-preview", cat: c, title: String(PREVIEW.t || "Новая метка"), desc: "", pos: PREVIEW.p, lvl: PREVIEW.l });
             if (!PREVIEW.c) cats = cats.concat({ key: c, name: String(PREVIEW.n || ""), icon: PREVIEW.i, color: PREVIEW.k || "#4f8fe6", group: String(PREVIEW.g || "Предложения") });
         }
     }
@@ -113,6 +134,7 @@
             try { m = current("bp-preview"); } catch (e) { /* state ещё не создан */ }
             if (!m && ++tries < 80) return;
             clearInterval(t);
+            if (m && m.floor && floors()) floors().reveal(m);
             if (m && state.pins && state.pins.has(m)) openMarkerPopup(m);
         }, 400);
     }
@@ -150,6 +172,7 @@
         if (state.map) state.map.closePopup();
         redraw();
         const m = id != null && current(id);
+        if (m && floors()) floors().reveal(m); // метка могла уйти на другой этаж
         if (m && state.pins && state.pins.has(m)) openMarkerPopup(m); // сразу видно, что получилось
     }
 
@@ -191,7 +214,7 @@
             title: "Правка метки", action: "Сохранить",
             body: `<label class="us-field"><span>Название</span><input type="text" name="title" maxlength="200" required autocomplete="off"></label>` +
                 `<label class="us-field"><span>Описание</span><textarea name="desc" rows="9" maxlength="20000"></textarea></label>` +
-                (e.title != null || e.desc != null || e.pos ? `<button type="button" class="us-btn me-reset">Вернуть исходные текст и место</button>` : ""),
+                (e.title != null || e.desc != null || e.cat || e.lvl || e.pos ? `<button type="button" class="us-btn me-reset">Вернуть исходные текст, категорию и место</button>` : ""),
             async onSave() {
                 const title = dlg.querySelector('[name="title"]').value.trim(), desc = dlg.querySelector('[name="desc"]').value, set = { a: "save" };
                 if (!title) throw new Error("Напишите название");
@@ -205,18 +228,49 @@
         dlg.querySelector('[name="title"]').value = was.title;
         dlg.querySelector('[name="desc"]').value = was.desc;
         const reset = dlg.querySelector(".me-reset");
-        if (reset) reset.addEventListener("click", () => dlg.run(async () => { await send(m.id, { a: "reset" }); say("Исходные текст и место возвращены"); }));
+        if (reset) reset.addEventListener("click", () => dlg.run(async () => { await send(m.id, { a: "reset" }); say("Исходные текст, категория и место возвращены"); }));
+    }
+
+    const catOptions = () => CATEGORIES.map(g => `<optgroup label="${esc(g.title)}">${g.items.map(c => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join("")}</optgroup>`).join("");
+    function changeCat(m) {
+        const dlg = dialog({
+            title: "Категория метки", name: m.title, action: "Сохранить",
+            body: `<label class="us-field"><span>Категория</span><select name="cat">${catOptions()}</select></label>`,
+            async onSave() {
+                const cat = sel.value;
+                if (cat === m.cat) return;
+                await send(m.id, { a: "cat", cat });
+                say("Категория изменена — обновится у всех за минуту");
+            }
+        });
+        const sel = dlg.querySelector('[name="cat"]');
+        sel.value = m.cat;
+    }
+
+    function changeLevel(m) {
+        const was = floors().levelOf(m), list = levelsAt(m.pos);
+        if (!list.some(l => l.value === was)) list.unshift({ value: was, text: floors().text(was) });
+        const dlg = dialog({
+            title: "Уровень метки", name: m.title, action: "Сохранить", body: levelField(list),
+            async onSave() {
+                if (sel.value === was) return;
+                await send(m.id, { a: "level", lvl: sel.value });
+                say("Уровень изменён — обновится у всех за минуту");
+            }
+        });
+        const sel = dlg.querySelector('[name="lvl"]');
+        sel.value = was;
     }
 
     const movePlace = m => MapExtras.pickPlace(m.id, {
-        title: "Перенос метки", hint: "Нажмите на карте, куда поставить метку", action: "Перенести сюда",
-        async onSave({ data }) {
+        title: "Перенос метки", hint: "Нажмите на карте, куда поставить метку", action: "Перенести сюда", level: true,
+        async onSave({ data, level }) {
             const p = "x" in data ? [data.x, data.y] : [data.lat, data.lng];
-            try { await send(m.id, { a: "move", a1: p[0], b1: p[1] }); say("Метка перенесена — обновится у всех за минуту"); return true; } catch (e) { say(e.message); return false; }
+            try { await send(m.id, { a: "move", a1: p[0], b1: p[1] }); if (level) await send(m.id, { a: "level", lvl: level.value }); say("Метка перенесена — обновится у всех за минуту"); return true; } catch (e) { say(e.message); return false; }
         }
     });
 
-    function changeShot(m, has) {
+    function changeShot(m, has, first) { // first — файл, который уже вставили из буфера
         let blob = null, url = "", point = null; // point — середина UID в долях кадра; null — обычное место игры
         const dlg = dialog({
             title: has ? "Сменить скриншот" : "Добавить скриншот", name: m.title, action: has ? "Заменить" : "Добавить",
@@ -265,8 +319,15 @@
             else dlg.say("");
         });
         input.addEventListener("change", () => setFile(input.files[0]));
-        dlg.addEventListener("paste", e => setFile([...e.clipboardData.files][0]));
+        if (window.UserShots) UserShots.paste(input, setFile, text => dlg.say(text, true));
         dlg.addEventListener("close", () => URL.revokeObjectURL(url));
+        setFile(first);
+    }
+    /** Автору: снимок к метке сразу на карту, мимо очереди (кнопки игроков — js/user-shots.js и js/map-extras.js). false — метки нет. */
+    function addShot(id, has, first) {
+        const m = window.BPOwner && base && current(id);
+        if (m) changeShot(m, has, first);
+        return !!m;
     }
 
     const removeMarker = m => dialog({
@@ -297,9 +358,10 @@
         const m = window.BPOwner && base && !menu.querySelector(".bp-admin") && current(id);
         if (!m) return;
         const has = !!menu.closest(".bp-card").querySelector(".bp-card-img"), gone = removed().length;
-        const items = [["Изменить название и описание", () => editText(m)], ["Переместить метку", () => movePlace(m)],
+        const items = [["Изменить название и описание", () => editText(m)], ["Изменить категорию", () => changeCat(m)], ["Переместить метку", () => movePlace(m)],
             [has ? "Сменить скриншот" : "Добавить скриншот", () => changeShot(m, has)],
             /^bp-/.test(m.id) ? ["Удалить насовсем", () => removeAdded(m), true] : ["Удалить с сайта", () => removeMarker(m), true]];
+        if (floors() && levelsAt(m.pos).length) items.splice(2, 0, ["Изменить уровень", () => changeLevel(m)]);
         if (gone) items.push([`Удалённые метки (${gone})`, showRemoved]);
         const group = document.createElement("div");
         group.className = "bp-admin";
@@ -365,7 +427,7 @@
         const mine = !window.BPOwner; // игрок: предложение, а не готовая метка
         let blob = null, url = "", icon = "";
         const groups = CATEGORIES.map(g => g.title);
-        const opts = CATEGORIES.map(g => `<optgroup label="${esc(g.title)}">${g.items.map(c => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join("")}</optgroup>`).join("");
+        const opts = catOptions(), levels = levelsAt(pos);
         const dlg = dialog({
             title: mine ? "Предложить метку" : "Новая метка на карте", action: mine ? "Отправить на проверку" : "Добавить",
             body: (mine ? `<p class="us-hint">Автор проверит предложение. Если всё верно, метка появится у всех — возможно, с правками.</p>` : "") +
@@ -373,6 +435,7 @@
                 `<label class="us-field"><span>Описание</span><textarea name="desc" rows="5" maxlength="20000"></textarea></label>` +
                 `<div class="me-pick"><label class="us-field"><span>Категория — из категорий игры или своя</span><select name="cat">${opts}<option value="">＋ Новая категория…</option></select></label>` +
                 `<figure class="me-preview" aria-live="polite"><span class="me-pin"></span><figcaption>Так метка будет на карте</figcaption></figure></div>` +
+                levelField(levels) +
                 `<fieldset class="me-cat"><legend>Новая категория — появится в панели</legend>` +
                 `<label class="us-field"><span>Название категории</span><input type="text" name="cat_name" maxlength="60" autocomplete="off"></label>` +
                 `<div class="me-row"><label class="us-field"><span>Группа в панели</span><input type="text" name="cat_group" maxlength="60" list="me-groups" autocomplete="off" value="Дополнительно"></label>` +
@@ -392,6 +455,10 @@
                     if (!icon) throw new Error("Выберите значок категории");
                     Object.assign(set, { cat_name: v("cat_name"), cat_group: v("cat_group"), cat_color: v("cat_color"), cat_icon: JSON.stringify(icon) });
                 }
+                if (lvlSel && lvlSel.value !== "0") {
+                    set.lvl = lvlSel.value;
+                    if (mine) set.lvl_label = lvlSel.selectedOptions[0].textContent;
+                }
                 if (mine) {
                     if (!dlg.querySelector('[name="ok"]').checked) throw new Error("Подтвердите, что разрешаете опубликовать");
                     delete set.a;
@@ -407,6 +474,9 @@
             }
         });
         const sel = dlg.querySelector('[name="cat"]'), box = dlg.querySelector(".me-cat"), grid = dlg.querySelector(".me-icons"), color = dlg.querySelector('[name="cat_color"]');
+        // уровень по умолчанию — тот, что открыт на экране
+        const lvlSel = dlg.querySelector('[name="lvl"]');
+        if (lvlSel) lvlSel.value = levels.some(l => l.value === floors().level()) ? floors().level() : "0";
         const choices = iconChoices();
         icon = choices.length ? choices[0][0] : ""; // своя категория сразу со значком — его видно в предпросмотре
         function drawIcons() {
@@ -454,7 +524,7 @@
         }
         img.addEventListener("error", () => { blob = null; dlg.querySelector(".us-shot").hidden = true; dlg.say("Файл не открывается как изображение", true); });
         input.addEventListener("change", () => setFile(input.files[0]));
-        dlg.addEventListener("paste", e => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); setFile(f); } });
+        if (window.UserShots) UserShots.paste(input, setFile, text => dlg.say(text, true));
         dlg.addEventListener("close", () => URL.revokeObjectURL(url));
         dlg.querySelector('[name="title"]').focus();
     }
@@ -481,5 +551,5 @@
         setTimeout(() => clearInterval(wait), 60000);
     }
 
-    window.MarkerEdits = { load, apply, fillMenu };
+    window.MarkerEdits = { load, apply, fillMenu, addShot };
 })();
