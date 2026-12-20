@@ -139,6 +139,7 @@ function suggest_review($db, $disk, $public, $games, $a) {
             });
         } catch (Exception $e) { if ($name) unpublish_shot($public, $row['g'], $name); throw $e; }
         if ($id === null) { if ($name) unpublish_shot($public, $row['g'], $name); fail(409, 'gone', 'Это предложение уже разобрано'); }
+        publish_edits($db, $public, $row['g']);
         sweep($db, $disk);
         reply(array('ok' => true, 'marker' => $id));
     }

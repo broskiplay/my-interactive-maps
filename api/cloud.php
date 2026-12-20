@@ -2,9 +2,11 @@
 // Облачный прогресс вошедших — основное хранилище (резервная копия — Firestore; клиент — js/cloud-store.js).
 // Документы те же, что в Firestore: users/{uid}/{mapProgress|customMarkers}/{id}; uid берётся только из токена.
 //   POST a=get token docs=[["mapProgress","sk_main"], …]                 → {"docs": {"mapProgress/sk_main": {"data": {…}, "at": мс} | null}}
-//   POST a=set token ops=[{"c": "mapProgress", "i": "sk_main", "m": 0|1, "d": {…}}, …] → {"at": мс}
+//   POST a=patch token ops=[{"c": "mapProgress", "i": "sk_main", "m": 0|1, "d": {…}, "v": "id правки", "k": 1}, …] → {"at": мс}; a=set — прежнее имя, для страниц из кэша
 // m=1 — слияние как у Firestore set(…, {merge: true}): вложенные объекты сливаются, прочее заменяется.
-// Метки в d: {"__bp": "ts"} — время сервера (мс), {"__bp": "del"} — удалить поле при слиянии.
+// Метки в d: {"__bp": "ts"} — время сервера (мс), {"__bp": "del"} — удалить поле при слиянии,
+// {"__bp": "arr", "add": [элементы], "del": [ключи]} — добавить в список и убрать из него; ключ элемента — он сам или его id.
+// k=1 — правка отправлена при закрытии страницы: её id запоминается, и повтор при следующем визите ничего не меняет.
 // База ~/broskiplay.ru/cloud.sqlite (вне public_html). Совместимо с PHP 5.6 и SQLite 3.19.
 require __DIR__ . '/lib/google-user.php';
 
@@ -12,6 +14,7 @@ const MAX_DOC = 524288;    // 512 КБ JSON на документ (у Firestore 
 const MAX_READ = 100;      // документов за один запрос чтения
 const MAX_WRITE = 60;      // документов за одну запись
 const MAX_DOCS = 3000;     // документов на аккаунт
+const MAX_SEEN = 20;       // запомненных правок на документ
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -31,9 +34,27 @@ function doc_key($c, $i) {
 }
 function is_mark($v, $kind) { return is_object($v) && count(get_object_vars($v)) === 1 && isset($v->__bp) && $v->__bp === $kind; }
 
+function is_list_diff($v) { return is_object($v) && isset($v->__bp, $v->add, $v->del) && $v->__bp === 'arr' && is_array($v->add) && is_array($v->del); }
+function item_key($x) { return is_object($x) ? (isset($x->id) && is_scalar($x->id) ? (string) $x->id : '') : (is_scalar($x) ? (string) $x : ''); }
+function list_apply($list, $d, $at) {
+    $del = array();
+    foreach ($d->del as $k) if (is_scalar($k)) $del[(string) $k] = true;
+    $add = array();
+    foreach ($d->add as $x) $add[item_key($x)] = resolve($x, $at);
+    $out = array();
+    foreach (is_array($list) ? $list : array() as $x) {
+        $k = item_key($x);
+        if (isset($add[$k])) { $out[] = $add[$k]; unset($add[$k]); } // изменённый элемент остаётся на своём месте
+        elseif (!isset($del[$k])) $out[] = $x;
+    }
+    foreach ($add as $x) $out[] = $x;
+    return $out;
+}
+
 // метки времени → время сервера; метки удаления в полной записи просто выпадают
 function resolve($v, $at) {
     if (is_mark($v, 'ts')) return $at;
+    if (is_list_diff($v)) return list_apply(array(), $v, $at);
     if (is_object($v)) {
         $o = new stdClass();
         foreach (get_object_vars($v) as $k => $x) if (!is_mark($x, 'del')) $o->$k = resolve($x, $at);
@@ -46,6 +67,7 @@ function merge_into($base, $patch, $at) {
     $o = is_object($base) ? clone $base : new stdClass();
     foreach (get_object_vars($patch) as $k => $x) {
         if (is_mark($x, 'del')) { unset($o->$k); continue; }
+        if (is_list_diff($x)) { $o->$k = list_apply(isset($o->$k) ? $o->$k : null, $x, $at); continue; }
         $o->$k = is_object($x) && !is_mark($x, 'ts') && isset($o->$k) && is_object($o->$k) ? merge_into($o->$k, $x, $at) : resolve($x, $at);
     }
     return $o;
@@ -56,8 +78,13 @@ function db($private) {
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $db->exec('PRAGMA busy_timeout = 5000');
-    $db->exec('PRAGMA journal_mode = WAL');
-    $db->exec('CREATE TABLE IF NOT EXISTS docs (uid TEXT NOT NULL, k TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, k))');
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 1) { // один раз: схема и режим журнала хранятся в самой базе
+        $db->exec('PRAGMA journal_mode = WAL');
+        $db->exec('CREATE TABLE IF NOT EXISTS docs (uid TEXT NOT NULL, k TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, k))');
+        // последние правки, отправленные при закрытии страницы: ids — через запятую
+        $db->exec('CREATE TABLE IF NOT EXISTS seen (uid TEXT NOT NULL, k TEXT NOT NULL, ids TEXT NOT NULL, PRIMARY KEY (uid, k))');
+        $db->exec('PRAGMA user_version = 1');
+    }
     return $db;
 }
 function q($db, $sql, $args = array()) { $s = $db->prepare($sql); $s->execute($args); return $s; }
@@ -87,7 +114,7 @@ try {
         reply(array('docs' => (object) $out));
     }
 
-    if ($a === 'set') {
+    if ($a === 'patch' || $a === 'set') {
         $ops = json_decode(post('ops'));
         if (!is_array($ops) || !$ops || count($ops) > MAX_WRITE) fail(400, 'ops');
         $at = now_ms();
@@ -98,6 +125,15 @@ try {
         foreach ($ops as $op) {
             $k = is_object($op) && isset($op->c, $op->i) ? doc_key($op->c, $op->i) : null;
             if (!$k || !isset($op->d) || !is_object($op->d)) { $db->exec('ROLLBACK'); fail(400, 'op'); }
+            $v = isset($op->v) && is_string($op->v) && preg_match('/^[a-z0-9]{8,24}$/', $op->v) ? $op->v : '';
+            if ($v !== '') {
+                $ids = array_filter(explode(',', (string) q($db, 'SELECT ids FROM seen WHERE uid = ? AND k = ?', array($uid, $k))->fetchColumn()));
+                if (in_array($v, $ids, true)) continue;
+                if (!empty($op->k)) {
+                    $ids[] = $v;
+                    q($db, 'INSERT OR REPLACE INTO seen (uid, k, ids) VALUES (?, ?, ?)', array($uid, $k, implode(',', array_slice($ids, -MAX_SEEN))));
+                }
+            }
             $get->execute(array($uid, $k));
             $old = $get->fetchColumn();
             $get->closeCursor();

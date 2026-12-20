@@ -63,6 +63,7 @@
     function mapsProgress({ anchor, title = "По локациям", storeKey, maps, currentId, foundKey, cloud, cloudDocId, indexUrl = "data/progress-index.json" }) {
         const card = progressCard({ anchor, title, storeKey });
         let index = null, current = { found: 0, total: 0 }, cloudFound = {};
+        warm(maps.filter(m => m.id !== currentId).map(m => cloudDocId(m.id)));
         fetch(indexUrl).then(r => r.ok ? r.json() : null).catch(() => null).then(d => { index = d || {}; render(); });
         function foundOf(id) {
             const list = cloudFound[id] || LS.json(foundKey(id), []);
@@ -94,6 +95,9 @@
         };
     }
 
+    // Эти документы понадобятся сразу после прогресса карты: js/cloud-store.js прочитает их тем же запросом
+    function warm(ids) { window.BPCloudWarm = (window.BPCloudWarm || []).concat(ids.map(id => "mapProgress/" + id)); }
+
     // ---------- Настройки показа в облаке ----------
     // read() → { hidden: [...], hideFound }, apply(s) — применить пришедшие с другого устройства.
     // Время изменения хранится рядом (<префикс>_settings_at): при входе побеждает более свежая сторона.
@@ -105,6 +109,7 @@
         const locate = () => hasLocate ? getLocate().map(String).sort() : [];
         const snap = () => { const s = read(); return JSON.stringify({ hidden: [...s.hidden].map(String).sort(), hideFound: !!s.hideFound, locate: locate() }); };
         let last = snap(), timer = null, applying = false;
+        warm([docId]);
         const ref = () => { const c = cloud(); return c.db && c.user ? c.db.collection("users").doc(c.user.uid).collection("mapProgress").doc(docId) : null; };
         function push() {
             clearTimeout(timer);
@@ -173,7 +178,8 @@
             set(id, v) { const all = load(), c = cleanVal(v); if (c) all[String(id)] = c; else delete all[String(id)]; save(); },
             all: () => ({ ...load() }),
             count: () => Object.keys(load()).length,
-            snapshot() { base = JSON.stringify(load()); },
+            snapshot(was) { base = JSON.stringify(was ? clean(was) : load()); },
+            base: () => base ? JSON.parse(base) : {},
             // obj — значение из облака (undefined: поля в документе ещё нет — оставляем своё); true — облако надо обновить
             fromCloud(obj) {
                 const local = load();
@@ -328,7 +334,9 @@
             },
             cloudFields: () => ({ notes: notes.all(), flags: flags.all() }),
             exportFields: () => ({ notes: notes.all(), flags: flags.all() }),
-            snapshot() { notes.snapshot(); flags.snapshot(); },
+            // точка отсчёта для правок до первой синхронизации; was — сохранённая прошлым визитом (cloudBase в js/map-core.js)
+            snapshot(was) { notes.snapshot(was && was.notes); flags.snapshot(was && was.flags); },
+            base: () => ({ notes: notes.base(), flags: flags.base() }),
             fromCloud(data) {
                 const a = notes.fromCloud(data ? data.notes : undefined), b = flags.fromCloud(data ? data.flags : undefined);
                 catCache = null;

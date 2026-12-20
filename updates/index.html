@@ -76,7 +76,7 @@
         </div>
     </div>
 </header>
-<script src="/js/firebase-lazy.js?v=3" defer></script>
+<script src="/js/firebase-lazy.js?v=4" defer></script>
 <script src="/js/auth-lite.js?v=6" defer></script>
 <script src="/js/topbar.js?v=12" defer></script>
 <!-- topbar:end -->
@@ -85,6 +85,12 @@
     <h1>Что нового</h1>
     <p class="cp-lead">Все обновления сайта по датам: новые игры и карты, переводы и новые функции. Исправления отдельных меток по сообщениям игроков — в <a href="/fixes/">журнале исправлений</a>.</p>
     <ol class="updates-list">
+        <li class="update-entry">
+            <time datetime="2026-12-21">21 декабря 2026</time>
+            <ul>
+                <li>Прогресс сохраняется надёжнее: отметки с разных устройств не затирают друг друга, а в шапке карты видно, сохранено ли всё в облаке</li>
+            </ul>
+        </li>
         <li class="update-entry">
             <time datetime="2026-12-20">20 декабря 2026</time>
             <ul>
@@ -397,7 +403,7 @@
 </main>
 <script>
     // Страницу прочитали — точка «есть новое» в меню «Обновления» гаснет (та же метка, что у блока на главной)
-    try { localStorage.setItem("bp_updates_seen", "0b7a2ea265"); } catch (e) {}
+    try { localStorage.setItem("bp_updates_seen", "be573dee41"); } catch (e) {}
 </script>
 </body>
 </html>

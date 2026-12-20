@@ -1,6 +1,6 @@
 // Правки меток автором прямо на карте: название, описание, категория, место, скриншот, снятие с сайта, новые метки и свои категории —
 // и показ всего этого всем. Новая метка — кнопка «Добавить метку на карту» в панели (только автору), id «bp-…».
-// Сервер — api/markers.php; файлы *-map/data не меняются, правки накладываются поверх них. Формы — css/user-shots.css.
+// Сервер — api/markers.php; читают правки из статического снимка (api/lib/snapshot.php), PHP на это не тратится. Файлы *-map/data не меняются, правки накладываются поверх них. Формы — css/user-shots.css.
 // На карте с планами зданий и подземелий (js/map-plans.js) у метки есть ещё уровень: автор ставит и меняет его, игрок предлагает.
 // Остальные посетители, войдя через Google, видят «Предложить метку на карту»: та же форма уходит в очередь правок (a=suggest в api/shots.php),
 // автор принимает предложение на /reports/. ?preview=… (страница /reports/, js/reports-page.js) показывает предложенную метку на карте без сервера.
@@ -8,15 +8,17 @@
 // Карте настраивать нечего, модуль вызывают общие:
 //   js/map-boot.js   — load(адрес файла меток) вместе с данными, затем apply(данные) перед prepare карты;
 //   js/popup-card.js — fillMenu(меню «⋯», id) при открытии меню: пункты видит только автор (window.BPOwner, js/admin-reports.js).
-// Открытая карта узнаёт о новых правках сама: раз в минуту и при возврате на вкладку. Нет сервера — карта работает по своим данным.
+//   js/user-shots.js — shots(): принятые скриншоты игроков, они лежат в том же снимке.
+// Открытая карта узнаёт о новых правках сама: раз в 5 минут, пока вкладка на экране, запрашивает index.js снимка (обычно ответ 304)
+// и только при новом номере — файл своей игры. Автор видит свою правку сразу, из ответа сервера. Нет сервера — карта работает по своим данным.
 (function () {
     "use strict";
-    const API = "/api/markers.php", POLL = 60000, MAX = 20 * 1024 * 1024, TYPES = ["image/png", "image/jpeg", "image/webp"];
+    const API = "/api/markers.php", STATIC = "/assets/user-assets/edits/", POLL = 300000, MAX = 20 * 1024 * 1024, TYPES = ["image/png", "image/jpeg", "image/webp"];
     const game = (location.pathname.match(/\/([a-z0-9-]+)-map\//) || [])[1] || "";
     const UID_CORNER = game === "silver-palace"; // место UID известно: сервер замажет его и без рамки (shot_uid_box в api/lib/shot-image.php)
     const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-    let file = "", base = null, raw = null, rev = "", edits = {}, added = [], cats = [];
+    let file = "", base = null, raw = null, rev = "", seq = 0, edits = {}, added = [], cats = [];
 
     // Предпросмотр предложенной метки на /reports/: ?preview=<base64 JSON {t, p: [a, b], c | n, g, k, i}> — название, место, категория или новая (название, группа, цвет, значок)
     const PREVIEW = (() => {
@@ -96,21 +98,59 @@
         raw.markers = base.filter(m => !(edits[m.id] && edits[m.id].deleted)).map(edited).concat(added.map(fresh));
     }
 
-    async function fetchEdits() {
+    // ---------- Снимок правок ----------
+    let snap = null;   // файл игры: { seq, maps: { файл: правки, "*": карты без своих правок }, shots }
+    const none = { rev: "none", edits: {}, added: [], cats: [] };
+    /** Свежий снимок: { seq, snap } | { missing: true } — на сервере его нет | null — нет связи. */
+    async function fetchSnap(ms) {
+        const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
+        const get = async (name, cache) => {
+            const r = await fetch(STATIC + name, { credentials: "omit", cache, signal: stop.signal });
+            return r.ok ? r.json() : null;
+        };
+        try {
+            const index = await get("index.js", "no-cache"); // «no-cache» — спросить сервер, не изменился ли файл из кэша
+            if (!index) return { missing: true };
+            const want = index.games[game] || 0;
+            if (!want) snap = { seq: 0, maps: {}, shots: {} };
+            else if (!snap || snap.seq < want) {
+                const name = game + ".js?v=" + want;
+                let s = await get(name, "default");
+                if (s && s.seq < want) s = await get(name, "reload"); // сервер успел отдать прежний файл под новым номером
+                if (!s) return { missing: true };
+                if (s.seq < want) return null;
+                snap = s;
+            }
+            return { seq: index.seq, snap };
+        } catch (e) { return null; /* нет сервера или сети */ } finally { clearTimeout(timer); }
+    }
+    // Снимка нет (первый визит после его потери) — правки даст сам сервер, он же создаст снимок
+    async function viaServer() {
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 2500);
         try {
             const r = await fetch(`${API}?g=${encodeURIComponent(game)}&f=${encodeURIComponent(file)}`, { credentials: "omit", cache: "no-store", signal: stop.signal });
             return r.ok ? await r.json() : null;
-        } catch (e) { return null; /* нет сервера или сети — показываем данные карты как есть */ } finally { clearTimeout(timer); }
+        } catch (e) { return null; } finally { clearTimeout(timer); }
+    }
+    let first = null, checked = 0;
+    const firstSnap = () => first || (first = fetchSnap(2500));
+    async function fetchEdits(starting) {
+        const got = await (starting ? firstSnap() : fetchSnap(10000));
+        // не ответили — карта показывает, что есть, а спросим снова пораньше
+        checked = got ? Date.now() : Date.now() - POLL + 30000;
+        if (!got) return null;
+        return got.missing ? viaServer() : Object.assign({}, got.snap.maps[file] || got.snap.maps["*"] || none, { seq: got.seq });
     }
     function take(r) {
-        if (!r || !r.edits || r.rev === rev) return false;
+        if (!r || !r.edits || (r.seq || 0) < seq) return false; // ответ старше того, что уже показано (автор только что сохранил своё)
+        seq = r.seq || 0;
+        if (r.rev === rev) return false;
         rev = r.rev; edits = r.edits; added = r.added || []; cats = r.cats || [];
         return true;
     }
     async function load(url) {
         file = String(url).split("?")[0].split("/").pop();
-        if (game) take(await fetchEdits());
+        if (game) take(await fetchEdits(true));
         if (PREVIEW) {
             const c = PREVIEW.c || "bp_preview_cat";
             added = added.concat({ id: "bp-preview", cat: c, title: String(PREVIEW.t || "Новая метка"), desc: "", pos: PREVIEW.p, lvl: PREVIEW.l });
@@ -122,7 +162,7 @@
         raw = data; base = data.markers;
         merge();
         if (PREVIEW) { showPreview(); return; } // карта в окне очереди: чужих правок не ждём
-        setInterval(poll, POLL);
+        plan();
         document.addEventListener("visibilitychange", poll);
         watchOwner();
     }
@@ -139,12 +179,26 @@
         }, 400);
     }
     let late = false; // правки пришли, но человек читает окно метки — обновим карту, когда он его закроет
+    let planned = 0, asking = false;
+    function plan() {
+        clearTimeout(planned);
+        planned = setTimeout(poll, Math.max(1000, checked + POLL - Date.now()));
+    }
+    // Скрытая вкладка не спрашивает вовсе, вернувшаяся на экран — только если прошло 5 минут
     async function poll() {
-        if (document.hidden) return;
-        const asked = rev;
-        const r = await fetchEdits();
-        if (rev === asked && take(r)) late = true; // пока ждали ответ, автор мог сохранить своё — тогда ответ уже старый
-        if (late && !document.querySelector(".bp-card, .bp-suggest, dialog[open]")) redraw();
+        if (document.hidden || asking) return;
+        if (Date.now() - checked >= POLL) {
+            asking = true;
+            if (take(await fetchEdits())) late = true;
+            asking = false;
+        }
+        plan();
+        showLate();
+    }
+    function showLate() {
+        if (!late) return;
+        if (document.querySelector(".bp-card, .bp-suggest, dialog[open]")) setTimeout(showLate, 3000);
+        else redraw();
     }
     // state, buildBase и остальное — общие имена в app.js всех карт
     function redraw() {
@@ -222,7 +276,7 @@
                 if (desc !== was.desc) set.desc = desc;
                 if (Object.keys(set).length === 1) return;
                 await send(m.id, set);
-                say("Метка изменена — обновится у всех за минуту");
+                say("Метка изменена — у всех обновится в течение 5 минут");
             }
         });
         dlg.querySelector('[name="title"]').value = was.title;
@@ -240,7 +294,7 @@
                 const cat = sel.value;
                 if (cat === m.cat) return;
                 await send(m.id, { a: "cat", cat });
-                say("Категория изменена — обновится у всех за минуту");
+                say("Категория изменена — у всех обновится в течение 5 минут");
             }
         });
         const sel = dlg.querySelector('[name="cat"]');
@@ -255,7 +309,7 @@
             async onSave() {
                 if (sel.value === was) return;
                 await send(m.id, { a: "level", lvl: sel.value });
-                say("Уровень изменён — обновится у всех за минуту");
+                say("Уровень изменён — у всех обновится в течение 5 минут");
             }
         });
         const sel = dlg.querySelector('[name="lvl"]');
@@ -266,7 +320,7 @@
         title: "Перенос метки", hint: "Нажмите на карте, куда поставить метку", action: "Перенести сюда", level: true,
         async onSave({ data, level }) {
             const p = "x" in data ? [data.x, data.y] : [data.lat, data.lng];
-            try { await send(m.id, { a: "move", a1: p[0], b1: p[1] }); if (level) await send(m.id, { a: "level", lvl: level.value }); say("Метка перенесена — обновится у всех за минуту"); return true; } catch (e) { say(e.message); return false; }
+            try { await send(m.id, { a: "move", a1: p[0], b1: p[1] }); if (level) await send(m.id, { a: "level", lvl: level.value }); say("Метка перенесена — у всех обновится в течение 5 минут"); return true; } catch (e) { say(e.message); return false; }
         }
     });
 
@@ -283,7 +337,7 @@
                 if (hide.checked && !point && !UID_CORNER) throw new Error("Нажмите на снимке, где написан UID, или снимите галочку");
                 const uid = !hide.checked ? "none" : point ? point.map(v => v.toFixed(4)).join(",") : "";
                 await send(m.id, { a: "shot", uid, file: blob });
-                say("Скриншот обновлён — появится у всех за минуту");
+                say("Скриншот обновлён — у всех появится в течение 5 минут");
             }
         });
         const input = dlg.querySelector('input[type="file"]'), hide = dlg.querySelector('input[type="checkbox"]'), img = dlg.querySelector(".us-frame img"), box = dlg.querySelector(".us-frame i");
@@ -470,7 +524,7 @@
                 }
                 if (blob) Object.assign(set, { file: blob, uid: UID_CORNER ? "" : "none" });
                 await send(null, set);
-                say("Метка добавлена — у всех появится за минуту");
+                say("Метка добавлена — у всех появится в течение 5 минут");
             }
         });
         const sel = dlg.querySelector('[name="cat"]'), box = dlg.querySelector(".me-cat"), grid = dlg.querySelector(".me-icons"), color = dlg.querySelector('[name="cat_color"]');
@@ -551,5 +605,8 @@
         setTimeout(() => clearInterval(wait), 60000);
     }
 
-    window.MarkerEdits = { load, apply, fillMenu, addShot };
+    /** Принятые скриншоты игроков этой игры: {id: адрес}; null — снимка нет или он не загрузился. */
+    const shots = async () => { const got = await firstSnap(); return got && got.snap ? got.snap.shots : null; };
+
+    window.MarkerEdits = { load, apply, fillMenu, addShot, shots };
 })();

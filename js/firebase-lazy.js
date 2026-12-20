@@ -9,8 +9,8 @@
     "use strict";
     var SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
     var SIGNED_IN_KEY = "bp_signed_in";
-    var CLOUD_JS = "/js/cloud-store.js?v=1";
-    var promise = null;
+    var CLOUD_JS = "/js/cloud-store.js?v=2";
+    var promise = null, starter = null;
 
     function loadScript(src) {
         return new Promise(function (resolve, reject) {
@@ -27,10 +27,14 @@
         promise = loadScript(SDK + "firebase-app-compat.js")
             .then(function () {
                 return Promise.all([loadScript(SDK + "firebase-auth-compat.js"), loadScript(SDK + "firebase-firestore-compat.js"),
-                    loadScript(CLOUD_JS).catch(function (e) { console.warn("Облако сайта недоступно, прогресс — только в Firestore:", e); })]);
+                    window.BPCloud || loadScript(CLOUD_JS).catch(function (e) { console.warn("Облако сайта недоступно, прогресс — только в Firestore:", e); })]);
             })
             .then(function () { return window.firebase; })
-            .catch(function (error) { promise = null; throw error; }); // следующая попытка загрузит заново
+            .catch(function (error) {
+                promise = null; // следующая попытка загрузит заново
+                if (starter) window.addEventListener("online", starter, { once: true }); // карту открыли без сети — поднимем вход, когда она вернётся
+                throw error;
+            });
         return promise;
     }
 
@@ -58,6 +62,7 @@
 
     function afterLoad(fn) {
         var done = false;
+        starter = fn;
         function run() {
             if (done) return;
             done = true;

@@ -60,8 +60,9 @@
             })();
         }
 
-        fetch(`${API}?g=${encodeURIComponent(game)}`, { credentials: "omit" })
-            .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))
+        // обычно — из снимка, который карта и так загружает (js/marker-edits.js); сервер спрашиваем, только если снимка нет
+        (window.MarkerEdits ? MarkerEdits.shots() : Promise.resolve(null))
+            .then(list => list ? { shots: list } : fetch(`${API}?g=${encodeURIComponent(game)}`, { credentials: "omit" }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))))
             .then(r => { if (!r.shots) return; shots = r.shots; watchAuth(); redraw(); })
             .catch(() => { /* сервера нет — карта работает без кнопки */ });
 

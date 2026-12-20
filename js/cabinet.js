@@ -574,7 +574,7 @@
     // В копию идут ключи игр (префиксы BPP.GAMES) и общие bp_*, кроме служебных этого устройства и аккаунта.
     var FORMAT = "broskiplay-backup", VERSION = 1;
     var PREFIXES = GAMES.map(function (g) { return g.u.split("_")[0] + "_"; }).filter(function (p, i, a) { return a.indexOf(p) === i; }).concat(["bp_"]);
-    var SKIP = /^bp_(dev_ads|prog$|fav_sync:|profile:|cab_)/;
+    var SKIP = /^bp_(dev_ads|prog$|fav_sync:|profile:|cab_|cloud_)/;
     var ours = function (k) { return !SKIP.test(k) && PREFIXES.some(function (p) { return k.indexOf(p) === 0; }); };
     $("cab-export").addEventListener("click", function () {
         var data = {}, n = 0;

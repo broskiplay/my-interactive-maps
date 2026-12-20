@@ -1,8 +1,9 @@
 <?php
 // Правки меток автором прямо на карте: название, описание, место, скриншот, снятие с сайта. Карты накладывают их поверх
 // своих данных (js/marker-edits.js), сами файлы *-map/data не меняются. Схема: web/ARCHITECTURE.md §7, «Правки меток на карте».
+// Посетители сюда не ходят: после каждого изменения publish_edits (lib/snapshot.php) кладёт правки статическими файлами, их и читают карты.
 //   GET ?g=<игра>&f=<файл меток>            → {"rev": "…", "edits": {"<id>": {title?, desc?, cat?, lvl?, pos?: [a, b], img?, deleted?}},
-//                                              "added": [{id, cat, title, desc, pos, lvl?, img?}], "cats": [{key, name, icon, color, group}]}
+//                                              "added": [{id, cat, title, desc, pos, lvl?, img?}], "cats": [{key, name, icon, color, group}], "seq": номер снимка}
 //   GET ?deleted=1                          → {"deleted": {"<игра>/<файл>": [id, …]}} — для счётчиков прогресса
 //   POST a token g f marker — только автор сайта, ответ как у GET:
 //     a=save [title] [desc]   a=cat cat (ключ существующей категории)   a=level lvl («<id плана>:<этаж>», «0» — улица)   a=move a1 b1   a=shot file [uid]   a=delete   a=restore   a=reset (текст, категория, уровень и место — как в данных)
@@ -13,6 +14,7 @@ require __DIR__ . '/lib/google-user.php';
 require __DIR__ . '/lib/shot-image.php';
 require __DIR__ . '/lib/shots.php';
 require __DIR__ . '/lib/added.php';
+require __DIR__ . '/lib/snapshot.php';
 
 $public = dirname(__DIR__);
 $private = dirname($public);
@@ -21,30 +23,10 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
-function edits($db, $g, $f) {
-    $out = array();
-    foreach (q($db, 'SELECT * FROM edits WHERE g = ? AND f = ? ORDER BY marker', array($g, $f)) as $r) {
-        $e = array();
-        if ($r['title'] !== null) $e['title'] = $r['title'];
-        if ($r['body'] !== null) $e['desc'] = $r['body'];
-        if ($r['cat'] !== null) $e['cat'] = $r['cat'];
-        if ($r['lvl'] !== null) $e['lvl'] = $r['lvl'];
-        if ($r['a'] !== null) $e['pos'] = array((float) $r['a'], (float) $r['b']);
-        if ($r['file'] !== null) $e['img'] = SHOTS_URL . $g . '/' . $r['file'];
-        if ($r['deleted']) $e['deleted'] = true;
-        if ($e) $out[$r['marker']] = $e;
-    }
-    $added = array();
-    foreach (q($db, 'SELECT * FROM added WHERE g = ? AND f = ? ORDER BY at, marker', array($g, $f)) as $r) {
-        $m = array('id' => $r['marker'], 'cat' => $r['cat'], 'title' => $r['title'], 'desc' => (string) $r['body'], 'pos' => array((float) $r['a'], (float) $r['b']));
-        if ($r['lvl'] !== null) $m['lvl'] = $r['lvl'];
-        if ($r['file'] !== null) $m['img'] = SHOTS_URL . $g . '/' . $r['file'];
-        $added[] = $m;
-    }
-    $cats = array();
-    foreach (q($db, 'SELECT * FROM cats WHERE g = ? ORDER BY at, key', array($g)) as $r)
-        $cats[] = array('key' => $r['key'], 'name' => $r['name'], 'icon' => json_decode($r['icon'], true), 'color' => $r['color'], 'group' => $r['grp']);
-    return array('rev' => md5(json_encode(array($out, $added, $cats))), 'edits' => (object) $out, 'added' => $added, 'cats' => $cats);
+/** Ответ автору: правки карты после изменения; снимок для всех остальных к этому моменту обновлён. */
+function saved($db, $public, $g, $f) {
+    $seq = publish_edits($db, $public, $g);
+    reply(edits($db, $g, $f) + array('seq' => $seq));
 }
 /** Ключ существующей категории из формы или ответ с ошибкой. */
 function need_cat() {
@@ -70,16 +52,24 @@ function take_shot($public, $g) {
     return publish_shot($public, $g, $webp);
 }
 try {
-    $db = db($private);
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        if (isset($_GET['deleted'])) {
-            $out = array();
-            foreach (q($db, 'SELECT g, f, marker FROM edits WHERE deleted = 1') as $r) $out[$r['g'] . '/' . $r['f']][] = $r['marker'];
-            reply(array('deleted' => (object) $out));
-        }
+        // Сюда приходят страницы прежней версии и те, кто не нашёл снимка: отвечаем из него же, база — только чтобы его создать
         $arg = function ($k) { return isset($_GET[$k]) && is_string($_GET[$k]) ? $_GET[$k] : ''; };
-        reply(edits($db, $arg('g'), $arg('f')));
+        $index = edits_file($public, 'index');
+        if (!$index) {
+            $db = db($private);
+            $seq = publish_edits($db, $public, null);
+            reply(isset($_GET['deleted']) ? array('deleted' => deleted_markers($db)) : edits($db, $arg('g'), $arg('f')) + array('seq' => $seq));
+        }
+        if (isset($_GET['deleted'])) reply(array('deleted' => $index->deleted));
+        $g = $arg('g'); $f = $arg('f');
+        $games = (array) $index->games;
+        $game = isset($games[$g]) ? edits_file($public, $g) : null;
+        $maps = $game ? (array) $game->maps : array();
+        $map = isset($maps[$f]) ? $maps[$f] : (isset($maps['*']) ? $maps['*'] : array('rev' => 'none', 'edits' => new stdClass(), 'added' => array(), 'cats' => array()));
+        reply((array) $map + array('seq' => $index->seq));
     }
+    $db = db($private);
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail(405, 'method', 'Метод не поддерживается');
     if (!$_POST) fail(413, 'size', 'Файл слишком большой — до 20 МБ'); // PHP отбрасывает всё тело больше post_max_size
     $user = google_user(post('token'), $private);
@@ -101,7 +91,7 @@ try {
         try {
             locked($db, function () use ($db, $g, $f, $title, $desc, $pos, $name) { insert_added($db, $g, $f, $title, $desc, $pos, $name, lvl_spec()); });
         } catch (Exception $e) { if ($name) unpublish_shot($public, $g, $name); throw $e; }
-        reply(edits($db, $g, $f));
+        saved($db, $public, $g, $f);
     }
 
     $own = q($db, 'SELECT * FROM added WHERE g = ? AND f = ? AND marker = ?', array($g, $f, $id))->fetch();
@@ -132,7 +122,7 @@ try {
                 drop_empty_cats($db, $g);
             });
             if ($own['file'] !== null) unpublish_shot($public, $g, $own['file']);
-            reply(edits($db, $g, $f));
+            saved($db, $public, $g, $f);
         } else fail(400, 'action', 'У добавленной метки этого действия нет');
         $cols = array();
         foreach (array_keys($set) as $c) $cols[] = $c . ' = ?';
@@ -140,7 +130,7 @@ try {
         catch (Exception $e) { if (isset($set['file'])) unpublish_shot($public, $g, $set['file']); throw $e; }
         if (isset($set['file']) && $own['file'] !== null) unpublish_shot($public, $g, $own['file']);
         if (isset($set['cat'])) drop_empty_cats($db, $g);
-        reply(edits($db, $g, $f));
+        saved($db, $public, $g, $f);
     }
 
     $marker = find_marker($file, $id);
@@ -208,7 +198,7 @@ try {
         // файлы снятых заявок удалятся с Диска при следующем открытии очереди (sweep в api/shots.php)
     } else fail(400, 'action', 'Неизвестное действие');
 
-    reply(edits($db, $g, $f));
+    saved($db, $public, $g, $f);
 } catch (Exception $e) {
     error_log('markers.php: ' . $e->getMessage());
     fail(500, 'server', 'Ошибка сервера, попробуйте позже');

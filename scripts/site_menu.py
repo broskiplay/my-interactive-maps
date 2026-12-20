@@ -166,7 +166,7 @@ def subpage_bar(index, home_html):
         </div>
     </div>
 </header>
-<script src="/js/firebase-lazy.js?v=3" defer></script>
+<script src="/js/firebase-lazy.js?v=4" defer></script>
 <script src="/js/auth-lite.js?v=6" defer></script>
 <script src="/js/topbar.js?v=12" defer></script>
 <!-- topbar:end -->'''

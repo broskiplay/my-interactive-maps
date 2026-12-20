@@ -1,6 +1,6 @@
 <?php
 // Скриншоты игроков к меткам без изображения. Схема: web/ARCHITECTURE.md §7, «Скриншоты игроков».
-//   GET  ?g=<игра>                         → {"shots": {"<id метки>": "<адрес webp>"}} — принятые, для всех
+//   GET  ?g=<игра>                         → {"shots": {"<id метки>": "<адрес webp>"}} — принятые, для всех; карты берут их из снимка (lib/snapshot.php), сюда приходят, если его нет
 //   POST a=mine   token g                  → {"pending": [id меток], "blocked": bool, "intro": bool} — что игрок уже прислал; закрыл ли окошко о скриншотах
 //   POST a=intro  token                    → окошко о скриншотах закрыто, этому аккаунту больше не показывать
 //   POST a=send   token g marker ok=1 file [replace=1] → скриншот уходит в очередь на Яндекс Диске; replace=1 — взамен неправильного изображения у метки, где оно уже есть
@@ -20,6 +20,7 @@ require __DIR__ . '/lib/shot-image.php';
 require __DIR__ . '/lib/shots.php';
 require __DIR__ . '/lib/added.php';
 require __DIR__ . '/lib/suggest.php';
+require __DIR__ . '/lib/snapshot.php';
 
 const DAY_LIMIT = 500;            // скриншотов в сутки (по Москве) на одну карту от всех игроков
 
@@ -167,6 +168,7 @@ try {
             return true;
         });
         if (!$done) { unpublish_shot($public, $row['g'], $name); fail(409, 'marker', $row['repl'] ? 'Эту метку уже обновили' : 'У этой метки уже есть принятый скриншот'); }
+        publish_edits($db, $public, $row['g']);
         foreach ($old as $x) unpublish_shot($public, $row['g'], $x);
         sweep($db, $disk);
         reply(array('ok' => true, 'url' => SHOTS_URL . $row['g'] . '/' . $name, 'bytes' => strlen($webp)));

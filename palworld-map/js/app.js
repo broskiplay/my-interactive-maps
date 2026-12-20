@@ -97,7 +97,7 @@ async function cloudPull() {
         } else if (state.found.size) cloudPush("mapProgress", { foundIds: [...state.found] });
         if (marks.fromCloud(prog.exists ? prog.data() : null)) setTimeout(() => cloudPush("mapProgress", { foundIds: [...state.found] }), 0);
         if (cm.exists && Array.isArray(cm.data().markers)) {
-            const mine = cm.data().markers.filter(m => m && m.pos && CAT_BY_KEY[m.cat]).map(m => ({ ...m, user: true }));
+            const mine = mergeLocalMine(cm.data().markers.filter(m => m && m.pos && CAT_BY_KEY[m.cat]).map(m => ({ ...m, user: true })));
             state.markers = state.markers.filter(m => !m.user).concat(mine);
             saveUserMarkers(false);
         } else if (state.markers.some(m => m.user)) saveUserMarkers();
@@ -773,8 +773,7 @@ MapBoot.start({
         state.map.on("zoom zoomend", () => updateRegionLabels());
         state.markers = buildBase().concat(loadUserMarkers());
         state.loaded = true;
-        cloud.base = new Set(state.found);
-        marks.snapshot();
+        cloudBase();
         buildMarkers();
         renderFilters();
         renderProgress();

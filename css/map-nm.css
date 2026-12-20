@@ -812,3 +812,19 @@ html[data-game] .bp-layers-btn { border-radius: 50%; }
     html[data-game] #mtb .auth-mini-box:has(.auth-mini-info:not(.has-avatar)):has(.auth-mini-btn:not(.logout)) { min-height: 40px; }
     html[data-game] #mtb .auth-mini-cab { font-size: 13.5px; }
 }
+
+/* Индикатор облачного сохранения в карточке входа (js/map-core.js, showCloudState): ширина в обычных состояниях не меняется */
+.bx-top .auth-card .bp-cloud {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 100%; min-width: 38px; margin: 0; padding: 0 9px;
+    border: 0; border-left: 1px solid var(--bx-line); border-radius: 0; background: transparent; box-shadow: none; color: var(--bx-muted);
+    font: 500 12px/1.2 var(--bx-font); white-space: nowrap; cursor: pointer; transition: color .2s;
+}
+.bx-top .auth-card .bp-cloud[hidden] { display: none; }
+.bx-top .auth-card .bp-cloud:hover { background: color-mix(in srgb, var(--bx-text) 6%, transparent); }
+.bx-top .auth-card .bp-cloud svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bp-cloud .ok, .bp-cloud .off, .bp-cloud .bp-cloud-text { display: none; }
+.bp-cloud[data-state="saved"] .ok, .bp-cloud[data-state="offline"] .off { display: inline; }
+.bx-top .auth-card .bp-cloud[data-state="saving"] { color: var(--bx-cyan); }
+.bx-top .auth-card .bp-cloud[data-state="offline"] { color: #ffb84d; } /* sp-ok: предупреждение, одинаковое для всех палитр игр */
+@media (min-width: 1241px) { .bp-cloud[data-state="offline"] .bp-cloud-text { display: inline; } }
+@media (max-width: 680px) { .bx-top .auth-card .bp-cloud { min-width: 34px; padding: 0 6px; } }

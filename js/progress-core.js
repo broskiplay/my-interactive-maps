@@ -51,11 +51,13 @@
             .then(function (v) { if (!v) indexes.delete(dir); return v; })); // сбой сети не запоминаем — следующий вызов попробует снова
         return indexes.get(dir);
     }
-    // Метки, снятые автором с сайта (api/markers.php): {"игра/файл": [id]}. Нет сервера или он молчит — считаем по данным
+    // Метки, снятые автором с сайта: {"игра/файл": [id]} — из снимка правок (api/lib/snapshot.php). Нет снимка — спросим сервер, нет и его — считаем по данным
     var removedList = null;
     function removed() {
         return removedList || (removedList = Promise.race([
-            fetch("/api/markers.php?deleted=1", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && d.deleted || {}; }),
+            fetch("/assets/user-assets/edits/index.js", { cache: "no-cache" })
+                .then(function (r) { return r.ok ? r : fetch("/api/markers.php?deleted=1", { cache: "no-store" }); })
+                .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && d.deleted || {}; }),
             new Promise(function (go) { setTimeout(go, 2500, {}); })
         ]).catch(function () { return {}; }));
     }

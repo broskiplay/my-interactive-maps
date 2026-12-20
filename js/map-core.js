@@ -17,42 +17,75 @@ function escapeHtml(s) {
 
 function loadFound() {
     state.found = new Set(LS.read(foundKey(), []).map(String));
-    const seenKey = "bp_hits:" + foundKey();
-    if (!Array.isArray(LS.read(seenKey, null))) LS.write(seenKey, [...state.found]); // точка отсчёта для countHits
 }
 
 function saveFound() {
     LS.write(foundKey(), [...state.found]);
     cloudPush("mapProgress", { foundIds: [...state.found] });
-    countHits();
 }
 
-// «Популярные метки» (api/hit.php): анонимно сообщаем серверу id меток, которые посетитель отметил впервые.
-// bp_hits:<ключ карты> — что уже посчитано с этого браузера; при загрузке карты (loadFound) туда попадает весь прежний прогресс,
-// поэтому старые отметки, синхронизация и импорт не накручивают счётчик. Снятая и снова поставленная отметка — не повтор.
-function countHits() {
-    const k = foundKey(), seenKey = "bp_hits:" + k, g = (location.pathname.match(/^\/([a-z0-9-]+)-map\//) || [])[1];
-    if (!g || !navigator.sendBeacon) return;
-    const seen = LS.read(seenKey, null);
-    if (!Array.isArray(seen)) return LS.write(seenKey, [...state.found]);
-    const had = new Set(seen), fresh = [...state.found].filter(id => !had.has(id));
-    // массовое добавление (облако, импорт, «отметить все») — не интерес к отдельным меткам: запоминаем без отправки
-    if (fresh.length && fresh.length <= 3) navigator.sendBeacon("/api/hit.php", new URLSearchParams({ g, k, ids: fresh.join(",") }));
-    if (fresh.length) LS.write(seenKey, seen.concat(fresh));
+// ---------- Облачный прогресс ----------
+// Запись — js/cloud-store.js через cloudRef игры: локально всё сохранено сразу, отправка и повторы — его забота.
+// Пока облачный документ не прочитан (cloudPull), не пишем: .set() заменил бы облачный прогресс локальным. Отметки, сделанные
+// до этого (Firebase ещё грузится, нет сети), потом накладываются на облачную версию: точка отсчёта — cloudBase при запуске карты.
+// Если облако так и не ответило, точка отсчёта остаётся в bp_cloud_base:<ключ карты>, и правки наложит следующий визит.
+const unsyncedKey = () => "bp_cloud_base:" + foundKey();
+const signedInBefore = () => { try { return localStorage.getItem("bp_signed_in") === "1"; } catch (e) { return false; } };
+const mineSigns = () => state.markers.filter(m => m.user).map(m => [String(m.id), JSON.stringify([m.title, m.desc, m.cat, m.pos])]);
+
+/** Запомнить, что было на карте до правок этого визита. Вызывает app.js, когда метки готовы. */
+function cloudBase() {
+    const kept = signedInBefore() && LS.read(unsyncedKey(), null), ok = kept && Array.isArray(kept.found) && Array.isArray(kept.mine);
+    cloud.base = new Set(ok ? kept.found : state.found);
+    cloud.mine = new Map(ok ? kept.mine : mineSigns());
+    cloud.baseUid = ok ? kept.uid : "";
+    marks.snapshot(ok ? kept.marks : null);
+    if (ok) markUnsynced(); else showCloudState();
 }
 
 function cloudPush(col, data) {
-    if (!cloud.db || !cloud.user) return;
-    // Пока облачный документ не прочитан (cloudPull), не пишем: .set() заменил бы облачный прогресс локальным.
-    // Отметки, сделанные до синхронизации, не теряются — их наложит mergeLocalEdits и отправит сам.
-    if (cloud.synced !== cloud.user.uid) return;
+    if (!cloud.db || !cloud.user || cloud.synced !== cloud.user.uid) {
+        if (!cloud.base || !(cloud.user || signedInBefore())) return; // гость: прогресс только в этом браузере
+        if (!cloud.unsynced) {
+            LS.write(unsyncedKey(), { uid: cloud.user ? cloud.user.uid : LS.read("bp_cloud_uid", ""), found: [...cloud.base], mine: [...cloud.mine], marks: marks.base() });
+            markUnsynced();
+        }
+        repull();
+        return;
+    }
     cloudRef(col).set({ ...data, ...(col === "mapProgress" ? marks.cloudFields() : {}), updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
-        .catch(err => console.warn("Не удалось сохранить в Firestore:", err));
+        .catch(err => console.warn("Прогресс пока не в облаке, отправим позже:", err && err.code || err));
 }
 
-// Firebase теперь грузится не сразу: отметки, сделанные до первой синхронизации, накладываем на облачную версию,
-// а не теряем. cloud.base — снимок найденного на момент загрузки карты (ставится при state.loaded).
+// Облако обычно отвечает за пару секунд; дольше 15 с — считаем, что связи нет
+function markUnsynced() {
+    cloud.unsynced = Date.now();
+    showCloudState();
+    setTimeout(showCloudState, 15100);
+}
+
+// Облако не прочиталось — пробуем снова: при возвращении сети и, пока есть несинхронизированные правки, раз в полминуты и реже
+let repullTimer = 0, repullWait = 30000;
+function repull(now) {
+    if (repullTimer && !now) return;
+    clearTimeout(repullTimer);
+    repullTimer = setTimeout(async () => {
+        repullTimer = 0;
+        if (!cloud.user || cloud.synced === cloud.user.uid || !cloud.base) return;
+        repullWait = Math.min(repullWait * 2, 300000);
+        await cloudPull();
+        if (cloud.unsynced) repull();
+    }, now ? 0 : repullWait);
+}
+window.addEventListener("online", () => { repull(true); showCloudState(); });
+window.addEventListener("offline", () => showCloudState());
+
+// Отметки, сделанные до первой синхронизации, накладываем на облачную версию, а не теряем
 function mergeLocalEdits(cloudSet) {
+    if (cloud.baseUid && cloud.baseUid !== cloud.user.uid) { // правки прошлого визита — из другого аккаунта
+        cloud.base = null; cloud.mine = null;
+        marks.snapshot();
+    }
     const base = cloud.base;
     cloud.base = null;
     let changed = false;
@@ -62,6 +95,63 @@ function mergeLocalEdits(cloudSet) {
     if (changed) setTimeout(() => cloudPush("mapProgress", { foundIds: [...state.found] }), 0);
     return cloudSet;
 }
+
+/** То же для своих меток: list — метки из облака; добавленное, изменённое и удалённое здесь до синхронизации сильнее. */
+function mergeLocalMine(list) {
+    const was = cloud.mine;
+    cloud.mine = null;
+    if (!was) return list;
+    const local = new Map(state.markers.filter(m => m.user).map(m => [String(m.id), m])), now = new Map(mineSigns()), out = new Map(list.map(m => [String(m.id), m]));
+    let changed = false;
+    now.forEach((sign, id) => { if (was.get(id) !== sign) { out.set(id, local.get(id)); changed = true; } });
+    was.forEach((_, id) => { if (!now.has(id) && out.delete(id)) changed = true; });
+    if (changed) setTimeout(() => saveUserMarkers(), 0);
+    return [...out.values()];
+}
+
+function extrasAfterPull() {
+    LS.write("bp_cloud_uid", JSON.stringify(cloud.user.uid));
+    setTimeout(() => { // наложенные правки уже в очереди отправки
+        try { localStorage.removeItem(unsyncedKey()); } catch (e) { /* localStorage недоступен */ }
+        cloud.unsynced = 0;
+        showCloudState();
+    }, 50);
+    settings.pull();
+    if (regionProgress.pullCloud) regionProgress.pullCloud();
+}
+
+// ---------- Индикатор сохранения в шапке карты — только вошедшим ----------
+// Значок в карточке входа, подпись — в подсказке и по нажатию; рядом со значком она видна, только когда сохранить не удаётся
+// (на узком экране — нет). Вид — css/map-nm.css (.bp-cloud).
+const CLOUD_TEXT = { saved: "Сохранено в облаке", saving: "Сохранение…", offline: "Нет соединения. Сохранено на устройстве" };
+const CLOUD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.2A3.9 3.9 0 0 1 17.5 18.5z"/><path class="ok" d="m9.3 13.6 2 2 3.5-3.7"/><path class="off" d="M4 4l16 16"/></svg>';
+let cloudShown = "";
+function cloudState() {
+    if (!cloud.user && !(cloud.unsynced && signedInBefore())) return "";
+    if (cloud.unsynced) return navigator.onLine !== false && Date.now() - cloud.unsynced < 15000 ? "saving" : "offline";
+    return window.BPCloud ? BPCloud.state() : "";
+}
+function warnUnsynced(e) { e.preventDefault(); e.returnValue = ""; }
+function showCloudState() {
+    const s = cloudState(), btn = document.getElementById("auth-btn");
+    window[s && cloud.unsynced ? "addEventListener" : "removeEventListener"]("beforeunload", warnUnsynced); // о своей очереди предупреждает js/cloud-store.js
+    if (s === cloudShown || !btn) return;
+    cloudShown = s;
+    let el = document.getElementById("bp-cloud");
+    if (!el) {
+        el = document.createElement("button");
+        el.type = "button"; el.id = "bp-cloud"; el.className = "bp-cloud";
+        el.innerHTML = CLOUD_ICON + '<span class="bp-cloud-text"></span>';
+        el.addEventListener("click", () => toast(CLOUD_TEXT[cloudShown]));
+        btn.before(el);
+    }
+    el.hidden = !s;
+    el.dataset.state = s;
+    el.title = CLOUD_TEXT[s] || ""; el.setAttribute("aria-label", el.title);
+    el.querySelector(".bp-cloud-text").textContent = CLOUD_TEXT[s] || "";
+}
+window.addEventListener("bp-cloud-state", () => showCloudState());
+window.addEventListener("bp-auth-state", () => setTimeout(showCloudState, 0)); // app.js запоминает вошедшего сразу после события
 
 // ---------- Подсветка категории (кнопка-лупа в сайдбаре) ----------
 // Метки выбранных категорий (можно несколько) получают статичное золотое свечение под капелькой (без пульсации) и рисуются поверх остальных.
@@ -322,11 +412,6 @@ function markerHidden(m) {
 }
 
 function catHidden(key) { return marks.filterActive() ? !marks.catShown(key) : state.hidden.has(key); }
-
-function extrasAfterPull() {
-    settings.pull();
-    if (regionProgress.pullCloud) regionProgress.pullCloud();
-}
 
 const focusView = MapExtras.focusMode({ map: () => state.map });
 

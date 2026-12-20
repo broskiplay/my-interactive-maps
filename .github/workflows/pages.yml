@@ -74,7 +74,8 @@ jobs:
 
       # Основной хостинг — Beget (с 03.12.2026): тот же _site заливается туда по rsync через SSH.
       # Секрет BEGET_SSH_KEY — тот же, что в donate-goal.yml (закрытый ключ ~/.ssh/beget_ed25519).
-      # assets/ (картинки карт) и .htaccess живут только на сервере — --delete их не трогает; счётчик меток (stats.sqlite) лежит вне public_html.
+      # assets/ (картинки карт) и .htaccess живут только на сервере — --delete их не трогает; базы SQLite лежат вне public_html.
+      # Правки меток, которые читают карты (assets/user-assets/edits/, api/lib/snapshot.php), — тоже в assets/.
       - name: Выкладка на Beget
         if: github.ref == 'refs/heads/main'
         env:
@@ -90,20 +91,8 @@ jobs:
           [ -n "$KEEP" ] || { echo "::error::пустой keep.txt на сервере"; exit 1; }
           ARGS=(); while read -r p; do echo "::add-mask::$p"; ARGS+=("--filter=P $p"); done <<< "$KEEP"
           rsync -az --delete --chmod=D755,F644 --filter='P assets/' --filter='P .htaccess' "${ARGS[@]}" -e "$SSH" _site/ vpuzyr28@vpuzyr28.beget.tech:broskiplay.ru/public_html/
-          # Для поисковиков один адрес на страницу: www → без www, /index.html → /, папка без «/» → сразу https с «/»
-          # (сам Apache уводил её на http:// — лишний редирект). Остальное (http→https) делает nginx Beget.
-          $SSH vpuzyr28@vpuzyr28.beget.tech "cat > broskiplay.ru/public_html/.htaccess" <<'HTACCESS'
-          ErrorDocument 404 /404.html
-          <IfModule mod_rewrite.c>
-          RewriteEngine On
-          RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
-          RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
-          RewriteCond %{THE_REQUEST} \s/+((?:[^\s?]*/)?)index\.html[\s?]
-          RewriteRule ^ https://broskiplay.ru/%1 [R=301,L]
-          RewriteCond %{REQUEST_FILENAME} -d
-          RewriteRule ^(.*[^/])$ https://broskiplay.ru/$1/ [R=301,L]
-          </IfModule>
-          HTACCESS
+          # Правила Apache — scripts/beget.htaccess. Пишем поверх файла (не mv): иначе он теряет ACL пользователя сайта.
+          $SSH vpuzyr28@vpuzyr28.beget.tech "cat > broskiplay.ru/public_html/.htaccess" < scripts/beget.htaccess
           rm -f ~/.ssh/beget
 
       - uses: actions/configure-pages@v5
