@@ -76,7 +76,7 @@
     const BELOW_TOP = 18;
     const SIDE_GAP = 22; // отступ окна сбоку от метки
     const POPUP_W = 400;
-    const CARD_W = 380;  // ширина окна-карточки (css/popup-card.css) на ПК
+    const CARD_W = 304;  // ширина окна-карточки (css/popup-card.css) на ПК
     const DOCK_RIGHT = 64; // телефон на боку: справа от окна-карточки остаётся кнопка «во весь экран»
     const DOCK_PIN = 72; // сколько места над окном-карточкой остаётся метке на смартфоне
     const popupWidth = mapW => Math.max(240, Math.min(POPUP_W, mapW - 40));
@@ -368,6 +368,7 @@
         map.getCanvasContainer().addEventListener("wheel", e => {
             if (nativeWheel || !e.deltaY) return;
             e.preventDefault();
+            userMoved();
             let d = -e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
             if (e.ctrlKey) d *= 8; // щипок на трекпаде приходит как ctrl+wheel с малыми значениями
             d = clamp(d, -240, 240);
@@ -405,6 +406,10 @@
         };
         map.on("move", sync);
         map.on("resize", () => { sync(); if (popup) popup.resized(); });
+        // Игрок сам двигает карту — окно едет вместе с меткой и больше не тянет карту обратно
+        const userMoved = () => { if (popup) popup.userMoved = true; };
+        map.on("dragstart", userMoved);
+        map.on("movestart", e => { if (e.originalEvent) userMoved(); });
 
         // ----- Кнопки зума (разметка как у L.Control.Zoom) -----
         const corner = el("div", "leaflet-top leaflet-left", container);
@@ -416,6 +421,7 @@
             a.addEventListener("click", e => {
                 e.preventDefault();
                 if (a.classList.contains("leaflet-disabled")) return;
+                userMoved();
                 map.easeTo({ zoom: clamp(map.getZoom() + d, toML(minZ), toML(maxZ)), duration: 250 });
             });
             a.addEventListener("dblclick", e => e.stopPropagation());
@@ -453,6 +459,8 @@
             close.href = "#close"; close.setAttribute("role", "button"); close.setAttribute("aria-label", "Закрыть");
             close.innerHTML = '<span aria-hidden="true">&#215;</span>';
             close.addEventListener("click", e => { e.preventDefault(); M.closePopup(); });
+            // Нажали то, что меняет высоту окна, — его снова можно вписывать в карту
+            c.addEventListener("click", e => { if (e.target.closest(".bp-card-expand, .bp-card-tabs button, .bp-note-add, .bp-note-edit, .ms-btn")) this.userMoved = false; }, true);
             // картинка в окне догружается позже и делает его выше
             c.addEventListener("load", () => { if (this._map) { this.relayout(); this.fitUntil = Date.now() + 1500; this.fit(); } }, true);
         }
@@ -549,6 +557,11 @@
             box(raw) {
                 const p = map.project(lngLat(this._latlng)), c = this._container, a = this.anchor(), m = this.mode();
                 const mb = parseInt(getComputedStyle(c).marginBottom, 10) || 0, h = c.offsetHeight + mb;
+                const follow = top => {
+                    if (this.userMoved && this.off !== undefined) return Math.round(p.y) + this.off;
+                    this.off = top - Math.round(p.y);
+                    return top;
+                };
                 if (m === "dock") {
                     const size = M.getSize(), t = Math.max(8, topInset());
                     if (this.dockSide()) return { left: size.x - DOCK_RIGHT - c.offsetWidth, top: Math.max(8, size.y - 8 - h), w: this.width, h };
@@ -556,14 +569,14 @@
                 }
                 if (m === "right" || m === "left") {
                     const size = M.getSize(), t = Math.max(8, topInset());
-                    const top = Math.round(Math.max(t, Math.min(p.y - h / 2, size.y - 8 - h)));
+                    const top = follow(Math.round(Math.max(t, Math.min(p.y - h / 2, size.y - 8 - h))));
                     const left = m === "right" ? Math.round(p.x) + SIDE_GAP : Math.round(p.x) - SIDE_GAP - this.width;
                     return { left, top, w: this.width, h };
                 }
                 const left = Math.round(p.x) - Math.round(this.width / 2) + a[0];
                 let top = m === "below" ? Math.round(p.y) + BELOW_TOP : Math.round(p.y) + a[1] - h;
                 // карта упёрлась в край и не сдвигается — окно всё равно целиком на экране (может накрыть метку)
-                if (m === "below" && !raw) { const size = M.getSize(); top = Math.max(Math.min(top, size.y - 8 - h), Math.max(8, topInset())); }
+                if (m === "below" && !raw) { const size = M.getSize(); top = follow(Math.max(Math.min(top, size.y - 8 - h), Math.max(8, topInset()))); }
                 return { left, top, w: this.width, h };
             },
             place() {
@@ -587,6 +600,7 @@
             relayout() { if (this._map) { this.layout(); this.place(); } },
             // Размер карты изменился (поворот телефона, меню свернули): окну-карточке место выбираем заново
             resized() {
+                this.userMoved = false;
                 this.relayout();
                 if (!this.card) return;
                 // меню сворачивается плавно, а двигать карту внутри её же события resize нельзя — ждём, пока размер устоится
@@ -632,7 +646,7 @@
             // Окно выросло после показа (догрузилась картинка) или карта упёрлась в границу:
             // сдвинуть карту → выбрать сторону заново → в крайнем случае ограничить высоту с прокруткой внутри
             fit() {
-                if (!this._map) return;
+                if (!this._map || this.userMoved) return;
                 // пока карта движется, окно подгонки не сгорает: дотянем на moveend
                 if (map.isMoving()) { if (this.fitUntil > Date.now()) this.fitUntil = Date.now() + 1500; return; }
                 if (!(this.fitUntil > Date.now())) return;
@@ -656,6 +670,7 @@
                 if (!this._map) return this;
                 this.render();
                 this.refit = false;
+                if (this.userMoved) { this.layout(); this.place(); return this; }
                 this.choose();
                 this.place();
                 this.pan();
@@ -668,7 +683,7 @@
         };
         M.on("moveend", () => { if (popup) popup.fit(); });
         if (BELOW_MQ) {
-            const onBelow = () => { if (popup) popup.update(); };
+            const onBelow = () => { if (popup) { popup.userMoved = false; popup.update(); } };
             BELOW_MQ.addEventListener ? BELOW_MQ.addEventListener("change", onBelow) : BELOW_MQ.addListener(onBelow);
         }
 

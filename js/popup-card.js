@@ -45,12 +45,12 @@
         return { text, loot };
     }
 
-    function panels(description, loot, note) {
-        const items = [["description", "Описание", description], ["loot", "Добыча", loot], ["note", "Заметка", note]]
+    function panels(description, loot) {
+        const items = [["description", "Описание", description], ["loot", "Добыча", loot]]
             .filter(item => item[2]);
         if (!items.length) return "";
-        if (items.length === 1 && note) return `<div class="bp-card-panel">${note}</div>`;
         const active = items[0][0];
+        if (items.length === 1 && active === "description") return `<div class="bp-card-panel">${description}</div>`;
         const tabs = items.map(([key, label]) =>
             `<button type="button" data-section="${key}" aria-pressed="${key === active}">${label}</button>`).join("");
         return `<div class="bp-card-tabs">${tabs}</div>` + items.map(([key, , content]) =>
@@ -91,10 +91,10 @@
             (shots.length ? `<div class="bp-card-media"><div class="bp-card-shots">${shots.map(s =>
                 `<img class="${pfx}-popup-img bp-card-img" src="${esc(s)}" data-full="${esc(s)}" referrerpolicy="no-referrer" alt="Снимок места: ${esc(title)}" title="Открыть снимок" onerror="this.remove()">`).join("")}</div>` +
                 `<button type="button" class="bp-card-btn bp-card-zoom" aria-label="Открыть снимок" title="Открыть снимок">${ICON.zoom}</button></div>` : "") +
-            panels(description, loot, marks?.note) +
+            panels(description, loot) +
             (extra || "") + (links ? `<div class="bp-card-links">${links}</div>` : "") + `</div>` +
             `<div class="bp-pop-foot"><button type="button" class="${pfx}-done-btn bp-card-done${done ? " is-done" : ""}" data-id="${mid}" aria-pressed="${!!done}" title="${done ? "Снять отметку" : "Отметить: " + doneText.toLowerCase()}">${ICON.check}<span>${esc(label)}</span></button>` +
-            (marks ? `<div class="bp-marks">${marks.flags}</div>` : "") +
+            (marks ? `<div class="bp-marks">${marks.flags}${marks.note}</div>` : "") +
             `<button type="button" class="bp-card-btn bp-card-more"${own || window.BPOwner ? "" : " hidden"} aria-label="Ещё" title="Ещё" aria-expanded="false">${ICON.more}</button>` +
             `<div class="bp-card-menu" hidden>${own ? `<button type="button" class="${pfx}-del-btn" data-id="${mid}">Удалить свою метку</button>` : ""}</div></div></div>`;
     }
@@ -106,8 +106,8 @@
         const before = h.style.fontSize;
         h.style.fontSize = "";
         h.style.overflowWrap = "normal";
-        let size = 21;
-        while (h.scrollWidth > h.clientWidth && size > 15) h.style.fontSize = --size + "px";
+        let size = 17;
+        while (h.scrollWidth > h.clientWidth && size > 13) h.style.fontSize = --size + "px";
         h.classList.toggle("is-hyphen", h.scrollWidth > h.clientWidth);
         h.style.overflowWrap = "";
         if (h.style.fontSize !== before) refit();
@@ -169,18 +169,7 @@
         if (more) { setMenu(more.getAttribute("aria-expanded") !== "true"); return; }
         setMenu(false);
         const tab = e.target.closest(".bp-card-tabs button");
-        if (tab) {
-            selectSection(tab);
-            if (tab.dataset.section === "note") {
-                const panel = tab.closest(".bp-card").querySelector('[data-panel="note"]');
-                panel.querySelector(".bp-note-add")?.click();
-                panel.querySelector("textarea")?.focus();
-            }
-            return;
-        }
-        // Горячая клавиша N вызывает кнопку редактора даже из другой вкладки.
-        const note = e.target.closest('[data-panel="note"][hidden]');
-        if (note) selectSection(note.closest(".bp-card").querySelector('[data-section="note"]'));
+        if (tab) { selectSection(tab); return; }
         const zoom = e.target.closest(".bp-card-zoom");
         if (zoom) {
             const row = zoom.parentElement.querySelector(".bp-card-shots"), imgs = row.children;
