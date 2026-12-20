@@ -263,6 +263,29 @@
         M.getContainer = () => container;
         M.getSize = () => ({ x: container.clientWidth, y: container.clientHeight });
         M.invalidateSize = () => { map.resize(); return M; };
+
+        // Боковая панель открылась или свернулась: размер холста меняем один раз, до отрисовки кадра, а место на карте
+        // остаётся под тем же пикселем — панель просто съезжает поверх. Плавно менять #map.left нельзя: холст
+        // перестраивался бы несколько раз за анимацию, и карта дёргалась.
+        const sidebar = document.getElementById("sidebar");
+        if (sidebar && window.MutationObserver) {
+            const middle = () => { const left = container.offsetLeft, width = container.offsetWidth; return { left, width, x: left + width / 2 }; }; // offset* — без сдвига от анимации ниже
+            let was = middle();
+            map.on("resize", () => { was = middle(); });
+            new MutationObserver(() => {
+                const old = was, now = middle();
+                if (now.left === old.left && now.width === old.width) return;
+                const flying = map.isMoving(), anchor = map.getCenter();
+                map.resize();
+                if (flying) return; // перелёт к метке сам закончится в новой середине
+                map.jumpTo({ center: map.unproject([now.width - (old.x - now.left), container.clientHeight / 2]) });
+                // край карты не пустил на прежнее место — остаток сдвига проезжаем вместе с панелью
+                const dx = old.x - now.left - map.project(anchor).x;
+                if (Math.abs(dx) > 1 && container.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    container.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 300, easing: "ease" });
+                }
+            }).observe(sidebar, { attributes: true, attributeFilter: ["class"] });
+        }
         M.setMaxBounds = b => { maxB = b ? boundsOf(Array.isArray(b) ? b : [b.getSouthWest(), b.getNorthEast()]) : null; map.jumpTo({ center: map.getCenter() }); return M; };
         M.getBounds = () => {
             const b = map.getBounds(), sw = C.ll(b.getSouthWest()), ne = C.ll(b.getNorthEast());

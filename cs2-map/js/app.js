@@ -506,7 +506,6 @@ function start() {
 
 function toggleSidebar() {
     $("sidebar").classList.toggle("collapsed");
-    setTimeout(() => state.map && state.map.invalidateSize && state.map.invalidateSize(), 320);
 }
 $("sidebar-toggle-btn")?.addEventListener("click", toggleSidebar);
 $("sidebar-collapse-mobile")?.addEventListener("click", toggleSidebar);

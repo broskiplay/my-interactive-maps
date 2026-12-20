@@ -294,9 +294,9 @@
     function autoHideScrollbar(body) {
         var timer = 0;
         function show() {
-            body.classList.add("is-scrolling");
+            body.setAttribute("data-scrolling", ""); // атрибут, а не класс: смена класса из-за правил :has() пересчитывала стили всей страницы
             clearTimeout(timer);
-            timer = setTimeout(function () { body.classList.remove("is-scrolling"); }, 1000);
+            timer = setTimeout(function () { body.removeAttribute("data-scrolling"); }, 1000);
         }
         body.addEventListener("scroll", show, { passive: true });
         body.addEventListener("pointermove", function (e) {

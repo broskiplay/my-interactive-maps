@@ -287,7 +287,6 @@ function setAll(visible) {
 const toggleSidebar = () => {
     const collapsed = document.getElementById("sidebar").classList.toggle("collapsed");
     document.getElementById("sidebar-toggle-btn").textContent = collapsed ? "▶" : "◀";
-    setTimeout(() => state.map && state.map.invalidateSize(), 320);
 };
 
 // Узкое окно: открытая панель закрывает карту целиком (до 480 px) или оставляет полосу уже окна метки (до 700 px,

@@ -14,8 +14,9 @@ html.bp-sb[data-game] #sidebar[data-bp-cards] {
 
     > .scroll-body { gap: var(--sb-pad); padding: 6px 0 0; background: none; }
     /* полоса прокрутки — только во время прокрутки (js/map-ux.js → autoHideScrollbar) */
-    > .scroll-body:not(.is-scrolling) { scrollbar-color: transparent transparent; }
-    > .scroll-body:not(.is-scrolling)::-webkit-scrollbar-thumb { background: transparent; }
+    > .scroll-body:not([data-scrolling]) { scrollbar-color: transparent transparent; }
+    > .scroll-body > * { scrollbar-color: auto; } /* свойство наследуется: без этой строки каждое появление полосы пересчитывало стили всей панели */
+    > .scroll-body:not([data-scrolling])::-webkit-scrollbar-thumb { background: transparent; }
     /* дети .section встают в общую колонку: один промежуток между всеми блоками */
     .section { display: contents; }
     .section > *, .bp-nav, .bp-sb-maps, .bp-sb-active { margin: 0 var(--sb-pad); }
