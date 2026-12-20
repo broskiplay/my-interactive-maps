@@ -16,7 +16,6 @@ const GENRES: Record<string, CatId[]> = {
   cyberpunk2077: ["rpg", "action"],
   hogwarts: ["rpg", "adventure"],
   phantomblade: ["action"],
-  dragonsword: ["action"],
   ms2: ["action", "rpg"],
   bg3: ["rpg"],
   cs2: ["action"],
@@ -56,16 +55,6 @@ export const openHref = (g: GameCard) => directOf(g)?.href ?? `#game-${g.key}`;
  */
 export type MapGroups = { lead: string[]; groups: { title: string; ids: string[] }[]; rest: string };
 export const MAP_GROUPS: Record<string, MapGroups> = {
-  dragonsword: {
-    lead: ["orbis"],
-    groups: [
-      { title: "Сюжет и рейды", ids: ["steelheart-fortress-defense-raid", "steelheart-fortress-defense-scenario", "steelheart-fortress-armory", "chase-toward-the-end-raid", "chase-toward-the-end-scenario", "corrupted-cave", "cracked-crevice", "ancient-ruins", "where-the-giant-sleeps", "altar-of-the-dragon"] },
-      { title: "Боссы и арены", ids: ["ghagaroach-of-blazeflame", "ghagaroach-of-thunderbolt", "ghagaroach-of-venom", "ghagaroach-of-frostbite", "drosophia-of-breaker", "drosophia-of-bloodburst", "mantius-of-amplitude", "mantius-of-crushing", "mantius-of-gale", "gallore-the-collapse", "furcas-the-starving-ghost-of-corrosion", "ghoul-greed", "earthlander-of-the-ravenous-earth", "vanak-the-bloody-hook", "barduk-the-corrupted", "fang-bandits-arena"] },
-      { title: "Башни и испытания", ids: ["tower-of-amplitude", "tower-of-crushing", "tower-of-gale", "mercenary-crew-promotion-exam-novice", "mercenary-crew-promotion-exam-intermediate", "mercenary-crew-promotion-exam-veteran"] },
-      { title: "Пещеры и руины", ids: [] },
-    ],
-    rest: "Пещеры и руины",
-  },
 };
 
 /** id карты из ссылки ./<папка>/<id>/ (у главной карты игры id нет → ""). */

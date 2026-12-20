@@ -17,7 +17,7 @@
 
 Интерактивные карты игровых миров на русском: открыл, отметил найденное, закрыл.
 
-Игр: **17** · карт: **110** · меток: **74 094**
+Игр: **16** · карт: **53** · меток: **56 140**
 
 | | Игра | Карт | Меток | Открыть |
 | :---: | --- | :---: | :---: | :---: |
@@ -36,8 +36,7 @@
 | 🌴 | **Grand Theft Auto VI** | 1 | 2 532 | [Открыть →](https://broskiplay.ru/gta6-map/) |
 | 🗡️ | **Mortal Shell II** | 1 | 1 724 | [Открыть →](https://broskiplay.ru/mortal-shell-2-map/) |
 | 🎲 | **Baldur’s Gate 3** | 4 | 4 879 | [Открыть →](https://broskiplay.ru/baldurs-gate-3-map/) |
-| 🏛️ | **Silver Palace** | 1 | 3 590 | [Открыть →](https://broskiplay.ru/silver-palace-map/) |
-| ⚔️ | **DragonSword: Awakening** | 57 | 18 081 | [Открыть →](https://broskiplay.ru/dragonsword-awakening-map/) |
+| 🏛️ | **Silver Palace** | 1 | 3 717 | [Открыть →](https://broskiplay.ru/silver-palace-map/) |
 
 ---
 

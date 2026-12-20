@@ -43,7 +43,7 @@ export function gameMaps(folder: string): [string, string][] {
   let res: [string, string][] = [];
   if (folder === "stellar-blade-map") {
     res = evalJs(read(folder, "js", "maps.js") + "\nvar __res = MAPS.map(m => [m.id, m.name]);");
-  } else if (["oblivion-remake-map", "skyrim-map", "witcher3-map", "hogwarts-legacy-map", "phantom-blade-zero-map", "dragonsword-awakening-map", "baldurs-gate-3-map", "cs2-map"].includes(folder)) {
+  } else if (["oblivion-remake-map", "skyrim-map", "witcher3-map", "hogwarts-legacy-map", "phantom-blade-zero-map", "baldurs-gate-3-map", "cs2-map"].includes(folder)) {
     const a = app.indexOf("const ASSETS_ROOT");
     const b = app.indexOf("\n", app.indexOf("const MAP_ORDER"));
     res = evalJs(app.slice(a, b) + "\nvar __res = MAP_ORDER.map(k => [k, MAPS[k].name]);");
@@ -223,7 +223,6 @@ export const SEARCH_ALIAS: Record<string, string> = {
   gothic: "готика gothic",
   tainted: "тейнтед грейл",
   phantomblade: "фантом блейд",
-  dragonsword: "драгонсворд драгонсорд dragon sword",
   cs2: "cs2 cs 2 кс2 кс 2 ксго csgo counter strike контра каэс раскидки гранаты смоки",
   ms2: "mortal shell 2 мортал шелл 2 мортал шел ms2 смертная оболочка",
   bg3: "baldurs gate 3 балдурс гейт 3 балдур гейт бг3 bg3 врата балдура",

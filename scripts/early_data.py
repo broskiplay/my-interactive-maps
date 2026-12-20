@@ -33,9 +33,9 @@ def config(d):
         r = jsc(read(f"{d}/js/maps.js") + "\n" + const_line(app, "ASSETS_ROOT") +
                 "\nprint(JSON.stringify(MAPS.map(m=>[m.id,[ASSETS_ROOT+'/tiles/'+m.id+'/manifest.json',m.markersFile],m.legacyFile])))")
         return {"maps": {i: u for i, u, _ in r}, "def": r[0][0], "last": "sb_last_map", "legacy": {f: i for i, _, f in r if f}}
-    if d in ("oblivion-remake-map", "skyrim-map", "witcher3-map", "hogwarts-legacy-map", "phantom-blade-zero-map", "dragonsword-awakening-map", "baldurs-gate-3-map"):
+    if d in ("oblivion-remake-map", "skyrim-map", "witcher3-map", "hogwarts-legacy-map", "phantom-blade-zero-map", "baldurs-gate-3-map"):
         a = app.index("const ASSETS_ROOT"); b = app.index("\n", app.index("const MAP_ORDER")) 
-        key = {"oblivion-remake-map": "ob_last_map", "skyrim-map": "sk_last_map", "witcher3-map": "w3_last_map", "hogwarts-legacy-map": "hl_last_map", "phantom-blade-zero-map": "pb_last_map", "dragonsword-awakening-map": "dsa_last_map", "baldurs-gate-3-map": "bg3_last_map"}[d]
+        key = {"oblivion-remake-map": "ob_last_map", "skyrim-map": "sk_last_map", "witcher3-map": "w3_last_map", "hogwarts-legacy-map": "hl_last_map", "phantom-blade-zero-map": "pb_last_map", "baldurs-gate-3-map": "bg3_last_map"}[d]
         r = jsc(app[a:b] + "\nprint(JSON.stringify({o:MAP_ORDER,m:Object.fromEntries(Object.entries(MAPS).map(([k,v])=>[k,[v.tiles+'/manifest.json',v.markersFile]]))}))")
         return {"maps": r["m"], "def": r["o"][0], "last": key}
     if d == "cs2-map":  # раскидки: только метки выбранной карты (тайлы без manifest.json)

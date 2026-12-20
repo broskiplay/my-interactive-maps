@@ -21,7 +21,6 @@
         { key: "rdr2", dir: "rdr2-map", conf: "rdr2MapConfigs", u: "rd_user_", f: "rd_found_", c: "rd_" },
         { key: "gta6", dir: "gta6-map", conf: "gta6MapConfigs", u: "g6_user_", f: "g6_found_", c: "g6_" },
         { key: "silverpalace", dir: "silver-palace-map", conf: "silverPalaceMapConfigs", u: "slv_user_", f: "slv_found_", c: "slv_" },
-        { key: "dragonsword", dir: "dragonsword-awakening-map", conf: "dragonswordMapConfigs", u: "dsa_user_", f: "dsa_found_", c: "dsa_" },
         { key: "ms2", dir: "mortal-shell-2-map", conf: "ms2MapConfigs", u: "ms2_user_", f: "ms2_found_", c: "ms2_" },
         { key: "bg3", dir: "baldurs-gate-3-map", conf: "bg3MapConfigs", u: "bg3_user_", f: "bg3_found_", c: "bg3_" }
     ];

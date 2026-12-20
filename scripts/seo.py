@@ -44,7 +44,6 @@ GAMES = [
     ("rdr2", "rdr2-map", "Red Dead Redemption 2"),
     ("gta6", "gta6-map", "Grand Theft Auto VI"),
     ("silver-palace", "silver-palace-map", "Silver Palace"),
-    ("dragonsword-awakening", "dragonsword-awakening-map", "DragonSword: Awakening"),
     ("mortal-shell-2", "mortal-shell-2-map", "Mortal Shell II"),
     ("baldurs-gate-3", "baldurs-gate-3-map", "Baldur's Gate 3"),
     ("cs2", "cs2-map", "Counter-Strike 2"),

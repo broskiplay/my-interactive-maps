@@ -34,7 +34,6 @@ const WORDMARK: Record<string, [string, string]> = {
   "rdr2-map": ["", "Red Dead Redemption 2"],
   "gta6-map": ["", "Grand Theft Auto VI"],
   "silver-palace-map": ["", "Silver Palace"],
-  "dragonsword-awakening-map": ["", "DragonSword: Awakening"],
   "mortal-shell-2-map": ["", "Mortal Shell II"],
   "baldurs-gate-3-map": ["", "Baldur’s Gate 3"],
   "cs2-map": ["", "Counter-Strike 2"],

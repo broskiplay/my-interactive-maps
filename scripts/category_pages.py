@@ -42,8 +42,7 @@ CONFIG_VAR = {
     "stellar-blade-map": "stellarMapConfigs", "tainted-grail-map": "taintedMapConfigs", "gothic-remake-map": "gothicMapConfigs",
     "dimraeth-map": "dimraethMapConfigs", "palworld-map": "palworldMapConfigs", "oblivion-remake-map": "oblivionMapConfigs",
     "skyrim-map": "skyrimMapConfigs", "witcher3-map": "witcher3MapConfigs", "cyberpunk2077-map": "cyberpunkMapConfigs",
-    "hogwarts-legacy-map": "hogwartsMapConfigs", "phantom-blade-zero-map": "phantomBladeMapConfigs", "rdr2-map": "rdr2MapConfigs", "gta6-map": "gta6MapConfigs", "mortal-shell-2-map": "ms2MapConfigs", "baldurs-gate-3-map": "bg3MapConfigs", "silver-palace-map": "silverPalaceMapConfigs", "dragonsword-awakening-map": "dragonswordMapConfigs",
-}
+    "hogwarts-legacy-map": "hogwartsMapConfigs", "phantom-blade-zero-map": "phantomBladeMapConfigs", "rdr2-map": "rdr2MapConfigs", "gta6-map": "gta6MapConfigs", "mortal-shell-2-map": "ms2MapConfigs", "baldurs-gate-3-map": "bg3MapConfigs", "silver-palace-map": "silverPalaceMapConfigs"}
 GAME_NAME = {"witcher3-map": "Ведьмак 3: Дикая Охота", "oblivion-remake-map": "Oblivion Remastered", "skyrim-map": "Skyrim"}
 # карты, закрытые замком до даты релиза (14 декабря 2026, 00:00 по Москве): после неё страницы появятся при следующей сборке
 LOCKED_UNTIL = {"silver-palace-map": 1797195600}

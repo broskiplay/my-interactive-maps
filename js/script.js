@@ -122,67 +122,6 @@ const phantomBladeMapConfigs = [
     { id: "mount-soulrend", name: "Гора Разбитых Душ", markersFile: "phantomblade_mount-soulrend_markers.json" }
 ];
 
-// Данные карт DragonSword: Awakening (Орбис + подземелья, арены, башни)
-const dragonswordMapConfigs = [
-    { id: "orbis", name: "Орбис", markersFile: "dragonsword_orbis_markers.json" },
-    { id: "altar-of-the-dragon", name: "Алтарь Дракона", markersFile: "dragonsword_altar-of-the-dragon_markers.json" },
-    { id: "fang-bandits-arena", name: "Арена Клыков Разбойников", markersFile: "dragonsword_fang-bandits-arena_markers.json" },
-    { id: "rock-tribe-base", name: "База Каменного племени", markersFile: "dragonsword_rock-tribe-base_markers.json" },
-    { id: "coastal-cliff-cave-outpost", name: "База в пещере прибрежных утёсов", markersFile: "dragonsword_coastal-cliff-cave-outpost_markers.json" },
-    { id: "vanak-the-bloody-hook", name: "Банак Кровавый Крюк", markersFile: "dragonsword_vanak-the-bloody-hook_markers.json" },
-    { id: "tower-of-amplitude", name: "Башня Вибрации", markersFile: "dragonsword_tower-of-amplitude_markers.json" },
-    { id: "tower-of-crushing", name: "Башня Сокрушения", markersFile: "dragonsword_tower-of-crushing_markers.json" },
-    { id: "tower-of-gale", name: "Башня Шквала", markersFile: "dragonsword_tower-of-gale_markers.json" },
-    { id: "endless-summoning-grounds", name: "Бесконечное место призыва", markersFile: "dragonsword_endless-summoning-grounds_markers.json" },
-    { id: "ghagaroach-of-blazeflame", name: "Гагарочи Алого Пламени", markersFile: "dragonsword_ghagaroach-of-blazeflame_markers.json" },
-    { id: "ghagaroach-of-thunderbolt", name: "Гагарочи Молнии", markersFile: "dragonsword_ghagaroach-of-thunderbolt_markers.json" },
-    { id: "ghagaroach-of-venom", name: "Гагарочи Мутности", markersFile: "dragonsword_ghagaroach-of-venom_markers.json" },
-    { id: "ghagaroach-of-frostbite", name: "Гагарочи Хладолёда", markersFile: "dragonsword_ghagaroach-of-frostbite_markers.json" },
-    { id: "gallore-the-collapse", name: "Галор Распада", markersFile: "dragonsword_gallore-the-collapse_markers.json" },
-    { id: "furcas-the-starving-ghost-of-corrosion", name: "Голодный дух коррозии Фуркас", markersFile: "dragonsword_furcas-the-starving-ghost-of-corrosion_markers.json" },
-    { id: "ghoul-greed", name: "Гуль жадности", markersFile: "dragonsword_ghoul-greed_markers.json" },
-    { id: "drosophia-of-breaker", name: "Драсофир Ударной волны", markersFile: "dragonsword_drosophia-of-breaker_markers.json" },
-    { id: "drosophia-of-bloodburst", name: "Драсофир Ярости", markersFile: "dragonsword_drosophia-of-bloodburst_markers.json" },
-    { id: "corrupted-cave", name: "Заражённая пещера", markersFile: "dragonsword_corrupted-cave_markers.json" },
-    { id: "sunken-ruins", name: "Затонувшие руины / Руины под волнами", markersFile: "dragonsword_sunken-ruins_markers.json" },
-    { id: "earthlander-of-the-ravenous-earth", name: "Землянин Голодной Земли", markersFile: "dragonsword_earthlander-of-the-ravenous-earth_markers.json" },
-    { id: "residual-worm-cleanup-zone", name: "Зона зачистки оставшихся Червей", markersFile: "dragonsword_residual-worm-cleanup-zone_markers.json" },
-    { id: "forest-of-entangled-roots", name: "Лес Переплетённых Корней", markersFile: "dragonsword_forest-of-entangled-roots_markers.json" },
-    { id: "dragon-worshipper-hideout", name: "Логово Поклонников дракона", markersFile: "dragonsword_dragon-worshipper-hideout_markers.json" },
-    { id: "nest-of-the-great-worm", name: "Логово гигантского червя", markersFile: "dragonsword_nest-of-the-great-worm_markers.json" },
-    { id: "mantius-of-amplitude", name: "Мантиас Вибрации", markersFile: "dragonsword_mantius-of-amplitude_markers.json" },
-    { id: "mantius-of-crushing", name: "Мантиас Сокрушения", markersFile: "dragonsword_mantius-of-crushing_markers.json" },
-    { id: "mantius-of-gale", name: "Мантиас Шквала", markersFile: "dragonsword_mantius-of-gale_markers.json" },
-    { id: "where-the-giant-sleeps", name: "Место, где спит Великан", markersFile: "dragonsword_where-the-giant-sleeps_markers.json" },
-    { id: "tomb-of-greed", name: "Могила жадности", markersFile: "dragonsword_tomb-of-greed_markers.json" },
-    { id: "the-graveyard-where-tragedy-sleeps", name: "Некрополь, где спит трагедия", markersFile: "dragonsword_the-graveyard-where-tragedy-sleeps_markers.json" },
-    { id: "steelheart-fortress-defense-raid", name: "Оборона крепости Стального сердца (Рейд)", markersFile: "dragonsword_steelheart-fortress-defense-raid_markers.json" },
-    { id: "steelheart-fortress-defense-scenario", name: "Оборона крепости Стального сердца (Сюжет)", markersFile: "dragonsword_steelheart-fortress-defense-scenario_markers.json" },
-    { id: "steelheart-fortress-armory", name: "Оружейная крепости Стального сердца", markersFile: "dragonsword_steelheart-fortress-armory_markers.json" },
-    { id: "corrupted-bedchamber", name: "Оскверненная спальня", markersFile: "dragonsword_corrupted-bedchamber_markers.json" },
-    { id: "barduk-the-corrupted", name: "Падший Бардук", markersFile: "dragonsword_barduk-the-corrupted_markers.json" },
-    { id: "warg-cave", name: "Пещера Варгов", markersFile: "dragonsword_warg-cave_markers.json" },
-    { id: "goblin-bandits-cave", name: "Пещера шайки гоблинов", markersFile: "dragonsword_goblin-bandits-cave_markers.json" },
-    { id: "warg-enclosure", name: "Питомник Варгов", markersFile: "dragonsword_warg-enclosure_markers.json" },
-    { id: "chase-toward-the-end-raid", name: "Погоня к финалу (Рейд)", markersFile: "dragonsword_chase-toward-the-end-raid_markers.json" },
-    { id: "chase-toward-the-end-scenario", name: "Погоня к финалу (Сюжет)", markersFile: "dragonsword_chase-toward-the-end-scenario_markers.json" },
-    { id: "underground-goblin-village", name: "Подземная деревня гоблинов", markersFile: "dragonsword_underground-goblin-village_markers.json" },
-    { id: "the-elemental-sanctuary", name: "Пристанище духов", markersFile: "dragonsword_the-elemental-sanctuary_markers.json" },
-    { id: "collapsed-sanctuary", name: "Разрушенное Святилище", markersFile: "dragonsword_collapsed-sanctuary_markers.json" },
-    { id: "cracked-crevice", name: "Расщелина", markersFile: "dragonsword_cracked-crevice_markers.json" },
-    { id: "dragon-worshipper-ruins", name: "Руины Поклонников дракона", markersFile: "dragonsword_dragon-worshipper-ruins_markers.json" },
-    { id: "ancient-ruins", name: "Руины старого замка", markersFile: "dragonsword_ancient-ruins_markers.json" },
-    { id: "silver-tusk-bandits-supply-depot", name: "Склад припасов банды Серебряного Клыка", markersFile: "dragonsword_silver-tusk-bandits-supply-depot_markers.json" },
-    { id: "trace-of-the-giant", name: "След великана", markersFile: "dragonsword_trace-of-the-giant_markers.json" },
-    { id: "rusted-tusk-bandits-treasure-vault", name: "Сокровищница банды Ржавого Клыка", markersFile: "dragonsword_rusted-tusk-bandits-treasure-vault_markers.json" },
-    { id: "dark-swamp", name: "Тёмное болото", markersFile: "dragonsword_dark-swamp_markers.json" },
-    { id: "ashen-ruins", name: "Цитадель Пепла", markersFile: "dragonsword_ashen-ruins_markers.json" },
-    { id: "mercenary-crew-promotion-exam-veteran", name: "Экзамен корпуса наёмников на повышение ранга (ветеран)", markersFile: "dragonsword_mercenary-crew-promotion-exam-veteran_markers.json" },
-    { id: "mercenary-crew-promotion-exam-novice", name: "Экзамен корпуса наёмников на повышение ранга (низкий ранг)", markersFile: "dragonsword_mercenary-crew-promotion-exam-novice_markers.json" },
-    { id: "mercenary-crew-promotion-exam-intermediate", name: "Экзамен корпуса наёмников на повышение ранга (средний ранг)", markersFile: "dragonsword_mercenary-crew-promotion-exam-intermediate_markers.json" },
-    { id: "eroded-underground-cemetery", name: "Эродированные катакомбы", markersFile: "dragonsword_eroded-underground-cemetery_markers.json" }
-];
-
 
 // Данные заглушек
 const placeholderGames = [];
@@ -687,49 +626,6 @@ function renderGames() {
     `;
     container.insertAdjacentHTML('beforeend', phantomBladeHTML);
 
-    // Рендер DragonSword: Awakening
-    let dragonswordHTML = `
-        <details class="game-dropdown theme-dragonsword">
-            <summary>
-                <div class="game-banner dragonsword-banner">
-                    <img class="game-banner-art" src="./dragonsword-awakening-map/logo-card.webp" srcset="./dragonsword-awakening-map/logo-card-720.webp 720w, ./dragonsword-awakening-map/logo-card.webp 1080w" sizes="(max-width: 480px) calc(100vw - 32px), (max-width: 860px) calc(100vw - 48px), 560px" loading="lazy" decoding="async" alt="DragonSword: Awakening — выбрать карту">
-                </div>
-                <div class="game-info">
-                    <div class="game-title-block">
-                        <span class="game-title">DragonSword: Awakening</span>
-                        <div class="game-progress">
-                            <div class="game-progress-heading"><span>Найдено меток</span><strong id="dragonsword-progress-value">—%</strong></div>
-                            <div class="game-progress-track" id="dragonsword-progress-bar" role="progressbar" aria-label="Общий прогресс DragonSword: Awakening" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="dragonsword-progress-fill"></span></div>
-                            <span class="game-progress-count" id="dragonsword-progress-count">Загрузка меток…</span>
-                        </div>
-                    </div>
-                    <span class="game-indicators">
-                        <span class="game-badge">${dragonswordMapConfigs.length} карт</span>
-                        <span class="game-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
-                    </span>
-                </div>
-            </summary>
-            <div class="maps-list">
-    `;
-    dragonswordMapConfigs.forEach(config => {
-        dragonswordHTML += `
-            <a href="./dragonsword-awakening-map/${config.id}/" class="map-link">
-                <span class="map-name">
-                    <svg class="map-marker" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-                    ${config.name}
-                </span>
-                <span class="status" aria-label="Открыть">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                </span>
-            </a>
-        `;
-    });
-    dragonswordHTML += `
-            </div>
-        </details>
-    `;
-    container.insertAdjacentHTML('beforeend', dragonswordHTML);
-
     // Рендер Red Dead Redemption 2
     let rdr2HTML = `
         <details class="game-dropdown theme-rdr2">
@@ -1045,7 +941,6 @@ const GAME_FRESH = {
     phantomblade: { added: "2026-11-13" },
     rdr2: { added: "2026-11-18" },
     gta6: { added: "2026-11-21" },
-    dragonsword: { added: "2026-11-22" },
     ms2: { added: "2026-11-23" },
     bg3: { added: "2026-12-10" },
     cs2: { added: "2026-11-23" },
@@ -1273,7 +1168,7 @@ onDomReady(() => {
     // Игры, ключи хранения и подсчёт меток — общий модуль js/progress-core.js (его же использует кабинет)
     const MAP_CONFIGS = {
         stellarMapConfigs, taintedMapConfigs, gothicMapConfigs, dimraethMapConfigs, palworldMapConfigs, oblivionMapConfigs, skyrimMapConfigs,
-        witcher3MapConfigs, cyberpunkMapConfigs, hogwartsMapConfigs, phantomBladeMapConfigs, rdr2MapConfigs, gta6MapConfigs, silverPalaceMapConfigs, dragonswordMapConfigs, ms2MapConfigs, bg3MapConfigs
+        witcher3MapConfigs, cyberpunkMapConfigs, hogwartsMapConfigs, phantomBladeMapConfigs, rdr2MapConfigs, gta6MapConfigs, silverPalaceMapConfigs, ms2MapConfigs, bg3MapConfigs
     };
     const progressGames = Object.fromEntries(BPP.GAMES.map(g => [g.key, {
         ...g, configs: MAP_CONFIGS[g.conf], prefix: g.key, cloudId: id => g.c + id
@@ -1417,7 +1312,7 @@ onDomReady(() => {
         }
         await renderProgress(game, cloudProgress);
     }
-    window.refreshStellarProgress = user => Promise.all([refreshProgress(progressGames.stellar, user), refreshProgress(progressGames.tainted, user), refreshProgress(progressGames.gothic, user), refreshProgress(progressGames.dimraeth, user), refreshProgress(progressGames.palworld, user), refreshProgress(progressGames.oblivion, user), refreshProgress(progressGames.skyrim, user), refreshProgress(progressGames.witcher3, user), refreshProgress(progressGames.cyberpunk2077, user), refreshProgress(progressGames.hogwarts, user), refreshProgress(progressGames.phantomblade, user), refreshProgress(progressGames.rdr2, user), refreshProgress(progressGames.gta6, user), refreshProgress(progressGames.silverpalace, user), refreshProgress(progressGames.dragonsword, user), refreshProgress(progressGames.ms2, user), refreshProgress(progressGames.bg3, user)]);
+    window.refreshStellarProgress = user => Promise.all([refreshProgress(progressGames.stellar, user), refreshProgress(progressGames.tainted, user), refreshProgress(progressGames.gothic, user), refreshProgress(progressGames.dimraeth, user), refreshProgress(progressGames.palworld, user), refreshProgress(progressGames.oblivion, user), refreshProgress(progressGames.skyrim, user), refreshProgress(progressGames.witcher3, user), refreshProgress(progressGames.cyberpunk2077, user), refreshProgress(progressGames.hogwarts, user), refreshProgress(progressGames.phantomblade, user), refreshProgress(progressGames.rdr2, user), refreshProgress(progressGames.gta6, user), refreshProgress(progressGames.silverpalace, user), refreshProgress(progressGames.ms2, user), refreshProgress(progressGames.bg3, user)]);
     renderProgress(progressGames.stellar);
     renderProgress(progressGames.tainted);
     renderProgress(progressGames.gothic);
@@ -1432,7 +1327,6 @@ onDomReady(() => {
     renderProgress(progressGames.rdr2);
     renderProgress(progressGames.gta6);
     renderProgress(progressGames.silverpalace);
-    renderProgress(progressGames.dragonsword);
     renderProgress(progressGames.ms2);
     renderProgress(progressGames.bg3);
 
