@@ -93,7 +93,7 @@ const CAT_BY_KEY = {};
 CATEGORIES.forEach(g => g.items.forEach(c => { CAT_BY_KEY[c.key] = c; }));
 
 // Цветной спрайт (не маска): значки рисуются как есть
-const ICON_SHEET = { url: "icons.webp?v=6", w: 1024, h: 704, cell: 64 };
+const ICON_SHEET = { url: "icons.webp?v=7", w: 1024, h: 704, cell: 64 };
 const ICON_IMG = new Image();
 ICON_IMG.src = ICON_SHEET.url;
 function iconSvg(icon) {
