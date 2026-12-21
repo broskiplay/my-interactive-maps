@@ -497,3 +497,19 @@ html[data-shell] body { padding: 0; }
     .bx-tg-mini .bx-tg-short { display: flex; align-items: center; gap: 6px; }
     .bx-tg-short svg { width: 18px; height: 18px; }
 }
+
+/* Подсказка гостю «прогресс только в этом браузере» (js/save-hint.js) */
+.bx-save-hint {
+    box-sizing: border-box; position: absolute; left: 50%; bottom: 76px; z-index: 40; transform: translateX(-50%);
+    width: min(420px, calc(100% - 24px)); padding: 14px 16px; border-radius: 18px;
+    border: 1px solid color-mix(in srgb, var(--bx-lime) 35%, transparent); background: var(--bx-bg); color: var(--bx-text);
+    box-shadow: var(--bx-sh-pop); font: 500 13px/1.5 var(--bx-font);
+}
+.bx-save-hint p { margin: 0 0 10px; color: var(--bx-muted); }
+.bx-save-hint b { color: var(--bx-text); }
+.bx-save-hint div { display: flex; gap: 8px; }
+.bx-save-hint button {
+    min-height: 40px; padding: 0 14px; border: 1px solid var(--bx-border, rgba(255,255,255,.16)); border-radius: 12px;
+    background: transparent; color: var(--bx-text); font: 700 13px var(--bx-font); cursor: pointer;
+}
+.bx-save-hint button.is-main { flex: 1; border-color: transparent; background: var(--bx-lime); color: var(--bx-on-lime); }

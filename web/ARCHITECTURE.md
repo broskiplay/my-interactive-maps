@@ -220,6 +220,8 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
 
 ## 7. Прогресс и внешние сервисы
 
+- **Подсказка гостю** — `js/save-hint.js` (`TOPBAR_SCRIPTS`, только на картах): на 5-й и 40-й найденной метке карты (запись `*_found_*` в localStorage), если нет `bp_signed_in`, карточка «Прогресс хранится только в этом браузере» с кнопкой входа (`#auth-btn`); рубеж запоминается в `bp_save_hint`. Стили — конец `css/shell.css`.
+
 - Группа Telegram — ссылка в кабинете и подвале, адрес из `TELEGRAM_URL` через `topbar.tsx`, приглашение в `js/telegram.js` через `TOPBAR_SCRIPTS`, QR в `img/telegram.webp`. Просмотр сохраняется при показе в `bp_telegram_intro` и у вошедших в Firestore `users/{uid}/mapProgress/bp_notices.telegram`. Событие `bp-auth-state` из `firebase-lazy.js` сообщает о смене входа. Карточка на карте показывается при каждой загрузке независимо от отметки и не мешает разовому объявлению о скриншотах.
 
 - **localStorage** — найденное, свои метки, настройки, вид карты, заметки,
@@ -555,7 +557,8 @@ href/src во всех HTML) и `node --check` для `js/*.js` и `*-map/js/*.j
 | Ошибка одной игры | Её `js/app.js`, `js/categories.js` и `data/` |
 | Прогресс/синхронизация | `js/map-core.js`, `js/map-extras.js`, игровой `app.js`, `js/script.js` |
 | URL/SEO локаций | `web/lib/maps.ts`, маршруты `(loc)`, `scripts/seo.py` |
-| Категории карты | `scripts/category_pages.py`, категории и конфиги игры |
+| Категории карты (title/h1 под запрос «где найти») | `scripts/category_pages.py`, категории и конфиги игры |
+| Подсказка гостю про облако | `js/save-hint.js`, конец `css/shell.css` |
 | Данные/разметка базы | `data/db/`, `scripts/db_pages.py` |
 | Поведение/вид базы | `js/db-*.js`, `css/db.css` |
 | Страница в неверном каркасе | `web/lib/pages.ts`, map/page shell, `web/scripts/assemble.mjs` |

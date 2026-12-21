@@ -178,7 +178,9 @@ def page_html(game, slug, folder, maps, cat, group, rows_by_map, regs, siblings,
     slugkey = key.replace("_", "-")
     url = f"{SITE}{folder}/c/{slugkey}/"
     n_text = f"{fmt(total)} {plural(total, ('метка', 'метки', 'меток'))}"
-    title = f"{game}: {name} — все {n_text} на карте"
+    title = f"{name} в {game} — где найти, все {n_text} на карте"
+    if len(title) > 70:
+        title = f"{name} в {game} — где найти на карте"
     shown_maps = [(mid, mname, rows) for mid, mname, rows in rows_by_map if rows]
     where = ", ".join(f"{mname} — {sum(r['count'] for r in rows)}" for _, mname, rows in shown_maps) if n_maps > 1 else ""
     examples = [r["title"] for r in sorted((r for _, _, rows in shown_maps for r in rows), key=lambda r: -r["count"])[:4]]
@@ -237,7 +239,7 @@ def page_html(game, slug, folder, maps, cat, group, rows_by_map, regs, siblings,
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="tdm-reservation" content="1">
     {MARK}
-    <title>{esc(title)} — BroskiPlay</title>
+    <title>{esc(title)}{"" if len(title) > 62 else " — BroskiPlay"}</title>
     <meta name="description" content="{esc(desc)}">
     <link rel="canonical" href="{url}">
     <meta name="robots" content="index, follow, max-image-preview:large">
@@ -279,7 +281,7 @@ def page_html(game, slug, folder, maps, cat, group, rows_by_map, regs, siblings,
 <!-- topbar:start --><!-- topbar:end -->
 <main class="site-shell legal cp">
     <a class="back-link" href="/{folder}/">← Карта {esc(game)}</a>
-    <h1>{esc(name)}: все метки на карте {esc(game)}</h1>
+    <h1>{esc(name)} в {esc(game)}: где найти, все метки на карте</h1>
     <p class="cp-lead">{esc(lead)}</p>
     {hint}
     <div class="cp-actions">
