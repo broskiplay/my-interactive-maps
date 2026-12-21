@@ -7,7 +7,7 @@ import { Rail } from "@/components/shell/rail";
 import { TOPBAR_SCRIPTS, Topbar } from "@/components/shell/topbar";
 
 // Те же скрипты, что у каталога главной: прогресс, поиск, «Сетка / Список» (script.js), избранное и фильтры (home-lib.js).
-const SCRIPTS = ["/js/firebase-lazy.js?v=5", "/js/progress-core.js?v=7", "/js/script.js?v=64", "/js/home-lib.js?v=15", "/js/bp-slot.js?v=15", ...TOPBAR_SCRIPTS];
+const SCRIPTS = ["/js/firebase-lazy.js?v=5", "/js/progress-core.js?v=7", "/js/script.js?v=65", "/js/home-lib.js?v=15", "/js/bp-slot.js?v=15", ...TOPBAR_SCRIPTS];
 
 export default function GamesPage() {
   return (

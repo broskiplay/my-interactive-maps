@@ -944,7 +944,7 @@ const GAME_FRESH = {
     ms2: { added: "2026-11-23" },
     bg3: { added: "2026-12-10" },
     cs2: { added: "2026-11-23" },
-    silverpalace: { release: "2026-12-14", added: "2026-12-14", updated: "2026-12-18" },
+    silverpalace: { release: "2026-12-14", added: "2026-12-14", updated: "2026-12-22" },
     stellar: { updated: "2026-11-07" },
     gothic: { updated: "2026-11-07" },
     tainted: { updated: "2026-11-16" }
