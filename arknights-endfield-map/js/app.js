@@ -10,13 +10,13 @@
 const ASSETS_ROOT = "/assets/endfield-assets";
 const MAPS = {
     "valley-iv": {
-        id: "valley-iv", name: "Долина IV", markersFile: "data/aef_valley-iv_markers.json?v=5", tiles: `${ASSETS_ROOT}/tiles/valley-iv`,
+        id: "valley-iv", name: "Долина IV", markersFile: "data/aef_valley-iv_markers.json?v=6", tiles: `${ASSETS_ROOT}/tiles/valley-iv`,
         tileExt: "webp", tileSize: 256, zoomOffset: 6,
         tileMinZ: -6, tileMaxZ: 0, minZoom: -3.75, maxZoom: 2.5, start: [-3986, 4500], startZoom: -3.0, pinFull: -0.5, focusZoom: -1,
         play: [[-7971, 0], [0, 8999]], tileBounds: [[-7971, 0], [0, 8999]], background: "#0b0c08", fit: true
     },
     "wuling": {
-        id: "wuling", name: "Улин", markersFile: "data/aef_wuling_markers.json?v=5", tiles: `${ASSETS_ROOT}/tiles/wuling`,
+        id: "wuling", name: "Улин", markersFile: "data/aef_wuling_markers.json?v=6", tiles: `${ASSETS_ROOT}/tiles/wuling`,
         tileExt: "webp", tileSize: 256, zoomOffset: 7,
         tileMinZ: -7, tileMaxZ: 0, minZoom: -4.75, maxZoom: 2.5, start: [-8882, 9190], startZoom: -4.0, pinFull: -0.5, focusZoom: -1,
         play: [[-17764, 0], [0, 18379]], tileBounds: [[-17764, 0], [0, 18379]], background: "#0b0c08", fit: true

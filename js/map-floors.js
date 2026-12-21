@@ -28,7 +28,8 @@
 
         const box = document.createElement("div");
         box.className = "bp-floors";
-        box.innerHTML = `<div class="bp-floors-list" role="tablist" aria-label="Этажи"></div>
+        box.innerHTML = `<button type="button" class="bp-floors-toggle" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 10 9 5 9-5"/></svg><b></b></button>
+            <div class="bp-floors-list" role="tablist" aria-label="Этажи"></div>
             <div class="bp-floors-panel" hidden><b class="bp-floors-name"></b><div class="bp-floors-areas"></div>
             <label class="bp-floors-only"><input type="checkbox"> Скрыть точки других этажей</label>
             <p class="bp-floors-hint">Точки с других этажей приглушены и отмечены стрелкой вверх или вниз. Нажмите на точку, чтобы перейти на её этаж.</p></div>`;
@@ -36,6 +37,12 @@
         const listEl = box.querySelector(".bp-floors-list"), panel = box.querySelector(".bp-floors-panel");
         const onlyEl = panel.querySelector("input");
         onlyEl.checked = only;
+
+        // Виден только переключатель с текущим этажом; список и панель раскрываются по нажатию
+        const toggle = box.querySelector(".bp-floors-toggle");
+        const setOpen = v => { box.classList.toggle("open", v); toggle.setAttribute("aria-expanded", v); };
+        toggle.addEventListener("click", () => setOpen(!box.classList.contains("open")));
+        document.addEventListener("pointerdown", e => { if (!box.contains(e.target)) setOpen(false); }, true);
 
         function counts() {
             const n = new Map();
@@ -67,13 +74,16 @@
             panel.hidden = cur === 0;
             panel.querySelector(".bp-floors-name").textContent = label(cur);
             panel.querySelector(".bp-floors-areas").innerHTML = tiers.filter(t => t.name).map(t => `<button type="button" data-t="${t.id}">${esc(t.name)}</button>`).join("");
+            toggle.querySelector("b").textContent = sign(cur);
+            toggle.classList.toggle("on", cur !== 0);
+            toggle.setAttribute("aria-label", "Этажи: " + label(cur));
             renderList();
         }
-        listEl.addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (b) api.set(+b.dataset.f); });
+        listEl.addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (b) { api.set(+b.dataset.f); setOpen(false); } });
         panel.addEventListener("click", e => {
             const b = e.target.closest("button[data-t]");
             const t = b && F.tiers.find(x => String(x.id) === b.dataset.t);
-            if (t) map.flyToBounds(t.b, { padding: [60, 60], duration: 0.6, maxZoom: 0.5 });
+            if (t) { setOpen(false); map.flyToBounds(t.b, { padding: [60, 60], duration: 0.6, maxZoom: 0.5 }); }
         });
         onlyEl.addEventListener("change", () => {
             only = onlyEl.checked;
