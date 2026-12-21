@@ -1,6 +1,6 @@
-/* Этажи карты (js/map-floors.js, Arknights: Endfield): кнопка с текущим этажом у левого края карты под кнопками зума; по нажатию под ней столбик «+2 … −2», справа — панель этажа:
+/* Этажи карты (js/map-floors.js, Arknights: Endfield): кнопка с текущим этажом в левом верхнем углу карты (на телефоне — в нижнем); по нажатию под ней этажи сеткой по три, справа — панель этажа:
    его зоны (нажатие — перелёт), галочка «Скрыть точки других этажей», подсказка. Цвета — --sp-* игры. */
-.bp-floors { position: absolute; z-index: 600; /* над подписями (450) и фигурами, под подсказкой и окном метки */ left: 10px; top: 176px; display: grid; grid-template-columns: auto auto; grid-template-rows: auto 1fr; justify-items: start; align-items: start; gap: 8px 10px; pointer-events: none; }
+.bp-floors { position: absolute; z-index: 600; /* над подписями (450) и фигурами, под подсказкой и окном метки */ left: 10px; top: 10px; display: grid; grid-template-columns: auto auto; grid-template-rows: auto 1fr; justify-items: start; align-items: start; gap: 8px 10px; pointer-events: none; }
 .bp-floors > * { pointer-events: auto; }
 .bp-floors-list { grid-area: 2 / 1; }
 .bp-floors-panel { grid-area: 1 / 2 / 3 / 3; }
@@ -10,7 +10,7 @@
 .bp-floors-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bp-floors-toggle.on { color: var(--text-on-accent); background: var(--sp-accent); box-shadow: none; }
 .bp-floors:not(.open) > .bp-floors-list, .bp-floors:not(.open) > .bp-floors-panel { display: none; }
-.bp-floors-list { display: flex; flex-direction: column; gap: 4px; padding: 5px; border-radius: 14px; background: var(--sp-glass-sheen), var(--sp-bar-glass);
+.bp-floors-list { display: grid; grid-template-columns: repeat(3, 46px); gap: 4px; padding: 5px; border-radius: 14px; background: var(--sp-glass-sheen), var(--sp-bar-glass);
     box-shadow: var(--sp-glass-edge), var(--sp-raise); -webkit-backdrop-filter: blur(var(--sp-blur-strong)); backdrop-filter: blur(var(--sp-blur-strong)); }
 .bp-floors-list button { display: grid; justify-items: center; gap: 1px; width: 46px; min-height: 42px; padding: 4px 0; border: 0; border-radius: 10px; cursor: pointer;
     color: var(--sp-text); background: var(--bp-chip-glass); box-shadow: var(--bp-chip-edge); transition: background .15s, color .15s; }
@@ -39,9 +39,8 @@
 @media (max-width: 680px) {
     /* на телефоне кнопка внизу, список этажей и панель этажа раскрываются над ней */
     .bp-floors { top: auto; left: 10px; bottom: calc(var(--bx-dock, 0px) + 86px); display: flex; flex-direction: column-reverse; align-items: flex-start; }
-    .bp-floors-list { flex-direction: row; }
-    .bp-floors-list button { width: 40px; min-height: 38px; }
-    .bp-floors-panel { width: min(320px, calc(100vw - 20px)); max-height: 34vh; }
+    .bp-floors-list { margin-left: 22px; /* не под язычком сайдбара у левого края */ }
+    .bp-floors-panel { margin-left: 22px; width: min(320px, calc(100vw - 42px)); max-height: 34vh; }
 }
 /* на этаже подписи районов поверхности не нужны: остаются зоны этажа */
 .bp-floor-on .cp-region-label { display: none; }

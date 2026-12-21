@@ -230,10 +230,12 @@ html.bp-embed[data-game] body :is(#map, #map-empty) { left: 0 !important; }
 /* предложен перенос — окно метки закрыло бы обе точки */
 html.bp-embed-move[data-game] .leaflet-popup { display: none; }
 
-/* В низком окне зум оказывается на высоте язычка меню шириной до 26px. */
-@media (min-width: 701px) and (max-height: 560px) {
-    html[data-game] body:not(.bp-focus) .leaflet-left .leaflet-control-zoom { margin-left: calc(26px + var(--bp-gap)); }
-}
+/* Кнопки зума «+/−» — маленькие, в левом нижнем углу карты (специфичность выше стилей игр и map-nm) */
+html[data-game] .leaflet-top.leaflet-left:has(.leaflet-control-zoom) { top: auto; bottom: var(--bx-dock, 0px); }
+html[data-game] .leaflet-left .leaflet-control-zoom.leaflet-control { margin: 0 0 10px 10px; }
+html[data-game] .leaflet-control-zoom.leaflet-bar a { width: 28px; height: 28px; line-height: 28px; margin: 0; font-size: 16px; }
+html[data-game] .leaflet-control-zoom.leaflet-bar a + a { margin-top: 4px; }
+@media (pointer: coarse) { html[data-game] .leaflet-control-zoom.leaflet-bar a { width: 36px; height: 36px; line-height: 36px; } }
 
 /* Смартфон: кнопки зума «+/−» скрыты — зум жестами (щипок, двойной тап) */
 @media (max-width: 700px) {
