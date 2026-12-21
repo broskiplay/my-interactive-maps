@@ -223,8 +223,8 @@ html[data-game] :is([class$="-filter-icon"], [class*="-filter-icon "]) {
 }
 html[data-game] :is([class$="-filter-icon"], [class*="-filter-icon "]):not(.tg-gi, .gr-gi) { background-image: none !important; }
 html[data-game] :is([class$="-filter-icon"], [class*="-filter-icon "]) svg { width: 18px; height: 18px; fill: var(--c) !important; filter: none; }
-html[data-game]:not([data-game="silverpalace"]) :is([class$="-filter-icon"], [class*="-filter-icon "]) > [class$="-glyph"] { width: 18px; height: 18px; background: var(--c) !important; }
-html[data-game="silverpalace"] .cp-filter-icon > .cp-glyph { width: 20px; height: 20px; } /* цветной спрайт, не маска — не заливать --c */
+html[data-game]:not([data-game="silverpalace"], [data-game="endfield"]) :is([class$="-filter-icon"], [class*="-filter-icon "]) > [class$="-glyph"] { width: 18px; height: 18px; background: var(--c) !important; }
+html:is([data-game="silverpalace"], [data-game="endfield"]) .cp-filter-icon > .cp-glyph { width: 20px; height: 20px; } /* цветной спрайт, не маска — не заливать --c */
 html[data-game] .search-item :is([class$="-filter-icon"], [class*="-filter-icon "]) { font-size: 14px; }
 
 /* =========================================================

@@ -37,7 +37,7 @@ def write(p, s):
 # короткие названия для списка «Игры» в верхнем меню карты (две колонки на телефоне)
 MENU_NAMES = {
     "oblivion-remake": "Oblivion Remastered", "skyrim": "Skyrim", "witcher3": "Ведьмак 3", "tainted-grail": "Tainted Grail",
-    "gothic-remake": "Gothic Remake", "rdr2": "Red Dead Redemption 2", "gta6": "Grand Theft Auto VI", "mortal-shell-2": "Mortal Shell II", "baldurs-gate-3": "Baldur's Gate 3", "cs2": "CS 2",
+    "gothic-remake": "Gothic Remake", "rdr2": "Red Dead Redemption 2", "gta6": "Grand Theft Auto VI", "mortal-shell-2": "Mortal Shell II", "baldurs-gate-3": "Baldur's Gate 3", "arknights-endfield": "Arknights: Endfield", "cs2": "CS 2",
 }
 CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
 

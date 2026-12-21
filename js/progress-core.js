@@ -22,7 +22,8 @@
         { key: "gta6", dir: "gta6-map", conf: "gta6MapConfigs", u: "g6_user_", f: "g6_found_", c: "g6_" },
         { key: "silverpalace", dir: "silver-palace-map", conf: "silverPalaceMapConfigs", u: "slv_user_", f: "slv_found_", c: "slv_" },
         { key: "ms2", dir: "mortal-shell-2-map", conf: "ms2MapConfigs", u: "ms2_user_", f: "ms2_found_", c: "ms2_" },
-        { key: "bg3", dir: "baldurs-gate-3-map", conf: "bg3MapConfigs", u: "bg3_user_", f: "bg3_found_", c: "bg3_" }
+        { key: "bg3", dir: "baldurs-gate-3-map", conf: "bg3MapConfigs", u: "bg3_user_", f: "bg3_found_", c: "bg3_" },
+        { key: "endfield", dir: "arknights-endfield-map", conf: "endfieldMapConfigs", u: "aef_user_", f: "aef_found_", c: "aef_" }
     ];
     // Достижения: id, название, условие (подсказка), правило по сводке, [показатель сводки, цель] — для полосы прогресса в кабинете.
     // Даты получения — в bp_ach, кабинет их синхронизирует. id не менять: они в localStorage и в облаке.

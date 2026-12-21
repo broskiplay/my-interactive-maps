@@ -486,6 +486,13 @@ details.theme-bg3 { --game-accent: #d6ae62; --game-glow: 214, 174, 98; }
 .theme-bg3 .game-info { gap: 14px; }
 .theme-bg3 .game-progress-heading strong { color: var(--game-accent); }
 .theme-bg3 .game-progress-track > span { background: linear-gradient(90deg, #4a3566, #8f6fc4, #d6ae62); box-shadow: 0 0 10px rgba(214, 174, 98, .4); /* sp-ok: свечение полосы прогресса в цвет игры, как у остальных карточек */ }
+details.theme-endfield { --game-accent: #fef01b; --game-glow: 254, 240, 27; }
+.endfield-banner { background: radial-gradient(ellipse at 60% 40%, #2a2810, #0b0c08 72%); /* sp-ok: подложка баннера в цвет игры — чёрный и фирменный жёлтый Endfield */ }
+.endfield-banner .game-banner-art { object-position: center; opacity: .95; filter: none; transform: scale(1.02); }
+.theme-endfield:hover .endfield-banner .game-banner-art, .theme-endfield:focus-within .endfield-banner .game-banner-art { opacity: 1; filter: brightness(1.08); transform: scale(1.05); }
+.theme-endfield .game-info { gap: 14px; }
+.theme-endfield .game-progress-heading strong { color: var(--game-accent); }
+.theme-endfield .game-progress-track > span { background: linear-gradient(90deg, #6b6400, #d9c900, #fef01b); box-shadow: 0 0 10px rgba(254, 240, 27, .4); /* sp-ok: свечение полосы прогресса в цвет игры, как у остальных карточек */ }
 
 details.theme-tainted { --game-accent: #e0803a; --game-glow: 224, 104, 48; }
 .tainted-banner { background: linear-gradient(110deg, #2a110c, #1c0a07 70%); /* sp-ok: подложка баннера в цвет игры */ }

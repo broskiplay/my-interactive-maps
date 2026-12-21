@@ -814,6 +814,66 @@
    ]
   },
   {
+   "key": "endfield",
+   "maps": 4,
+   "bannerClass": "game-banner endfield-banner",
+   "badge": {
+    "className": "game-new",
+    "text": "Новое"
+   },
+   "img": {
+    "class": "game-banner-art",
+    "src": "./arknights-endfield-map/logo-card.webp",
+    "srcset": "./arknights-endfield-map/logo-card-720.webp 720w, ./arknights-endfield-map/logo-card.webp 1080w",
+    "sizes": "(max-width: 480px) calc(100vw - 32px), (max-width: 860px) calc(100vw - 48px), 560px",
+    "loading": "lazy",
+    "decoding": "async",
+    "alt": "Arknights: Endfield — открыть карты Талоса II"
+   },
+   "title": "Arknights: Endfield",
+   "progressLabel": "Общий прогресс Arknights: Endfield",
+   "count": {
+    "text": "10 413 меток в прогрессе",
+    "title": "Метки, которые можно отметить найденными. Служебные метки (города, торговцы, точки быстрого перемещения и т. п.) есть на карте, но в прогресс не входят."
+   },
+   "indicatorsTitle": null,
+   "direct": null,
+   "links": [
+    {
+     "href": "./arknights-endfield-map/valley-iv/",
+     "className": "map-link is-untouched",
+     "title": "Долина IV: 0 из 2324 метки, 0% исследовано",
+     "name": "Долина IV",
+     "icon": "marker",
+     "progress": "2 324 метки"
+    },
+    {
+     "href": "./arknights-endfield-map/wuling/",
+     "className": "map-link is-untouched",
+     "title": "Улин: 0 из 6582 метки, 0% исследовано",
+     "name": "Улин",
+     "icon": "marker",
+     "progress": "6 582 метки"
+    },
+    {
+     "href": "./arknights-endfield-map/valleys-aberrants/",
+     "className": "map-link is-untouched",
+     "title": "Отклонения Долины: 0 из 1422 метки, 0% исследовано",
+     "name": "Отклонения Долины",
+     "icon": "marker",
+     "progress": "1 422 метки"
+    },
+    {
+     "href": "./arknights-endfield-map/suiming/",
+     "className": "map-link is-untouched",
+     "title": "Суймин: 0 из 85 меток, 0% исследовано",
+     "name": "Суймин",
+     "icon": "marker",
+     "progress": "85 меток"
+    }
+   ]
+  },
+  {
    "key": "cs2",
    "maps": 9,
    "bannerClass": "game-banner cs2-banner",

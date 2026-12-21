@@ -1,0 +1,39 @@
+/* Этажи карты (js/map-floors.js, Arknights: Endfield): столбик «+2 … −2» у левого края карты под кнопками зума, справа от него — панель этажа:
+   его зоны (нажатие — перелёт), галочка «Скрыть точки других этажей», подсказка. Цвета — --sp-* игры. */
+.bp-floors { position: absolute; z-index: 600; /* над подписями (450) и фигурами, под подсказкой и окном метки */ left: 10px; top: 176px; display: flex; align-items: flex-start; gap: 10px; pointer-events: none; }
+.bp-floors > * { pointer-events: auto; }
+.bp-floors-list { display: flex; flex-direction: column; gap: 4px; padding: 5px; border-radius: 14px; background: var(--sp-glass-sheen), var(--sp-bar-glass);
+    box-shadow: var(--sp-glass-edge), var(--sp-raise); -webkit-backdrop-filter: blur(var(--sp-blur-strong)); backdrop-filter: blur(var(--sp-blur-strong)); }
+.bp-floors-list button { display: grid; justify-items: center; gap: 1px; width: 46px; min-height: 42px; padding: 4px 0; border: 0; border-radius: 10px; cursor: pointer;
+    color: var(--sp-text); background: var(--bp-chip-glass); box-shadow: var(--bp-chip-edge); transition: background .15s, color .15s; }
+.bp-floors-list button b { font: 700 15px/1 Tektur, Manrope, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.bp-floors-list button small { font: 600 10px/1 Manrope, system-ui, sans-serif; color: var(--sp-muted); font-variant-numeric: tabular-nums; }
+.bp-floors-list button:hover { background: color-mix(in srgb, var(--sp-accent) 16%, transparent); }
+.bp-floors-list button.on { color: var(--text-on-accent); background: var(--sp-accent); box-shadow: none; }
+.bp-floors-list button.on small { color: inherit; opacity: .7; }
+.bp-floors-list button:focus-visible, .bp-floors-panel button:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 2px; }
+.bp-floors-panel { width: 250px; max-height: min(60vh, 460px); overflow: auto; padding: 12px; border-radius: 14px; background: var(--sp-glass-sheen), var(--sp-bar-glass);
+    box-shadow: var(--sp-glass-edge), var(--sp-raise); -webkit-backdrop-filter: blur(var(--sp-blur-strong)); backdrop-filter: blur(var(--sp-blur-strong));
+    font: 500 13px/1.35 Manrope, system-ui, sans-serif; color: var(--sp-text); }
+.bp-floors-panel[hidden] { display: none; }
+.bp-floors-name { display: block; margin-bottom: 8px; font: 700 14px/1.2 Tektur, Manrope, system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--sp-accent); }
+.bp-floors-areas { display: grid; gap: 4px; margin-bottom: 10px; }
+.bp-floors-areas button { padding: 7px 9px; border: 0; border-radius: 8px; text-align: left; cursor: pointer; font: inherit; color: var(--sp-text); background: var(--bp-chip-glass); box-shadow: var(--bp-chip-edge); }
+.bp-floors-areas button:hover { color: var(--sp-accent); }
+.bp-floors-only { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.bp-floors-only input { accent-color: var(--sp-accent); width: 16px; height: 16px; }
+.bp-floors-hint { margin: 8px 0 0; font-size: 12px; color: var(--sp-muted); }
+/* подписи зон этажа на карте */
+.bp-floor-area { position: absolute; left: 0; top: 0; pointer-events: auto; max-width: 240px; padding: 3px 6px; border: 0; border-radius: 4px; background: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font: 700 13px/1.1 Tektur, Manrope, system-ui, sans-serif; letter-spacing: .03em; text-transform: uppercase; color: #fff; /* sp-ok: подпись поверх карты — белая с чёрной обводкой, как у источника и подписей районов */
+    text-shadow: 0 0 3px rgba(0, 0, 0, .9), 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; transform: translate(-50%, -50%); }
+.bp-floor-area:hover { color: var(--sp-accent); }
+@media (max-width: 680px) {
+    /* на телефоне — столбик ниже кнопок карты, панель этажа — над ним во всю ширину */
+    .bp-floors { top: auto; left: 10px; bottom: calc(var(--bx-dock, 0px) + 86px); flex-direction: column-reverse; align-items: flex-start; }
+    .bp-floors-list { flex-direction: row; }
+    .bp-floors-list button { width: 40px; min-height: 38px; }
+    .bp-floors-panel { width: min(320px, calc(100vw - 20px)); max-height: 34vh; }
+}
+/* на этаже подписи районов поверхности не нужны: остаются зоны этажа */
+.bp-floor-on .cp-region-label { display: none; }

@@ -94,6 +94,12 @@ const bg3MapConfigs = [
     { id: "shadow-cursed-lands", name: "Оскверненные тенью земли", markersFile: "bg3_shadow-cursed-lands_markers.json" },
     { id: "baldurs-gate", name: "Врата Балдура", markersFile: "bg3_baldurs-gate_markers.json" }
 ];
+const endfieldMapConfigs = [
+    { id: "valley-iv", name: "Долина IV", markersFile: "aef_valley-iv_markers.json" },
+    { id: "wuling", name: "Улин", markersFile: "aef_wuling_markers.json" },
+    { id: "valleys-aberrants", name: "Отклонения Долины", markersFile: "aef_valleys-aberrants_markers.json" },
+    { id: "suiming", name: "Суймин", markersFile: "aef_suiming_markers.json" }
+];
 const cs2MapConfigs = [
     { id: "dust2", name: "Dust II", lineups: 108 },
     { id: "mirage", name: "Mirage", lineups: 116 },
@@ -755,6 +761,49 @@ function renderGames() {
     `;
     container.insertAdjacentHTML('beforeend', bg3HTML);
 
+    // Рендер Arknights: Endfield
+    let endfieldHTML = `
+        <details class="game-dropdown theme-endfield">
+            <summary>
+                <div class="game-banner endfield-banner">
+                    <img class="game-banner-art" src="./arknights-endfield-map/logo-card.webp" srcset="./arknights-endfield-map/logo-card-720.webp 720w, ./arknights-endfield-map/logo-card.webp 1080w" sizes="(max-width: 480px) calc(100vw - 32px), (max-width: 860px) calc(100vw - 48px), 560px" loading="lazy" decoding="async" alt="Arknights: Endfield — открыть карты Талоса II">
+                </div>
+                <div class="game-info">
+                    <div class="game-title-block">
+                        <span class="game-title">Arknights: Endfield</span>
+                        <div class="game-progress">
+                            <div class="game-progress-heading"><span>Найдено меток</span><strong id="endfield-progress-value">—%</strong></div>
+                            <div class="game-progress-track" id="endfield-progress-bar" role="progressbar" aria-label="Общий прогресс Arknights: Endfield" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="endfield-progress-fill"></span></div>
+                            <span class="game-progress-count" id="endfield-progress-count">Загрузка меток…</span>
+                        </div>
+                    </div>
+                    <span class="game-indicators">
+                        <span class="game-badge">${endfieldMapConfigs.length} карты</span>
+                        <span class="game-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </span>
+                </div>
+            </summary>
+            <div class="maps-list">
+    `;
+    endfieldMapConfigs.forEach(config => {
+        endfieldHTML += `
+            <a href="./arknights-endfield-map/${config.id}/" class="map-link">
+                <span class="map-name">
+                    <svg class="map-marker" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    ${config.name}
+                </span>
+                <span class="status" aria-label="Открыть">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </span>
+            </a>
+        `;
+    });
+    endfieldHTML += `
+            </div>
+        </details>
+    `;
+    container.insertAdjacentHTML('beforeend', endfieldHTML);
+
     // Рендер Counter-Strike 2 — раскидки гранат (прогресса нет: метки — гайды, а не находки)
     let cs2HTML = `
         <details class="game-dropdown theme-cs2" data-direct="./cs2-map/">
@@ -943,6 +992,7 @@ const GAME_FRESH = {
     gta6: { added: "2026-11-21" },
     ms2: { added: "2026-11-23" },
     bg3: { added: "2026-12-10" },
+    endfield: { added: "2026-12-22" },
     cs2: { added: "2026-11-23" },
     silverpalace: { release: "2026-12-14", added: "2026-12-14", updated: "2026-12-22" },
     stellar: { updated: "2026-11-07" },
@@ -1168,7 +1218,7 @@ onDomReady(() => {
     // Игры, ключи хранения и подсчёт меток — общий модуль js/progress-core.js (его же использует кабинет)
     const MAP_CONFIGS = {
         stellarMapConfigs, taintedMapConfigs, gothicMapConfigs, dimraethMapConfigs, palworldMapConfigs, oblivionMapConfigs, skyrimMapConfigs,
-        witcher3MapConfigs, cyberpunkMapConfigs, hogwartsMapConfigs, phantomBladeMapConfigs, rdr2MapConfigs, gta6MapConfigs, silverPalaceMapConfigs, ms2MapConfigs, bg3MapConfigs
+        witcher3MapConfigs, cyberpunkMapConfigs, hogwartsMapConfigs, phantomBladeMapConfigs, rdr2MapConfigs, gta6MapConfigs, silverPalaceMapConfigs, ms2MapConfigs, bg3MapConfigs, endfieldMapConfigs
     };
     const progressGames = Object.fromEntries(BPP.GAMES.map(g => [g.key, {
         ...g, configs: MAP_CONFIGS[g.conf], prefix: g.key, cloudId: id => g.c + id
@@ -1312,7 +1362,7 @@ onDomReady(() => {
         }
         await renderProgress(game, cloudProgress);
     }
-    window.refreshStellarProgress = user => Promise.all([refreshProgress(progressGames.stellar, user), refreshProgress(progressGames.tainted, user), refreshProgress(progressGames.gothic, user), refreshProgress(progressGames.dimraeth, user), refreshProgress(progressGames.palworld, user), refreshProgress(progressGames.oblivion, user), refreshProgress(progressGames.skyrim, user), refreshProgress(progressGames.witcher3, user), refreshProgress(progressGames.cyberpunk2077, user), refreshProgress(progressGames.hogwarts, user), refreshProgress(progressGames.phantomblade, user), refreshProgress(progressGames.rdr2, user), refreshProgress(progressGames.gta6, user), refreshProgress(progressGames.silverpalace, user), refreshProgress(progressGames.ms2, user), refreshProgress(progressGames.bg3, user)]);
+    window.refreshStellarProgress = user => Promise.all([refreshProgress(progressGames.stellar, user), refreshProgress(progressGames.tainted, user), refreshProgress(progressGames.gothic, user), refreshProgress(progressGames.dimraeth, user), refreshProgress(progressGames.palworld, user), refreshProgress(progressGames.oblivion, user), refreshProgress(progressGames.skyrim, user), refreshProgress(progressGames.witcher3, user), refreshProgress(progressGames.cyberpunk2077, user), refreshProgress(progressGames.hogwarts, user), refreshProgress(progressGames.phantomblade, user), refreshProgress(progressGames.rdr2, user), refreshProgress(progressGames.gta6, user), refreshProgress(progressGames.silverpalace, user), refreshProgress(progressGames.ms2, user), refreshProgress(progressGames.bg3, user), refreshProgress(progressGames.endfield, user)]);
     renderProgress(progressGames.stellar);
     renderProgress(progressGames.tainted);
     renderProgress(progressGames.gothic);
@@ -1329,6 +1379,7 @@ onDomReady(() => {
     renderProgress(progressGames.silverpalace);
     renderProgress(progressGames.ms2);
     renderProgress(progressGames.bg3);
+    renderProgress(progressGames.endfield);
 
     // Экран загрузки карты и фикс bfcache
     const loadingTips = [

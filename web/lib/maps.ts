@@ -43,7 +43,7 @@ export function gameMaps(folder: string): [string, string][] {
   let res: [string, string][] = [];
   if (folder === "stellar-blade-map") {
     res = evalJs(read(folder, "js", "maps.js") + "\nvar __res = MAPS.map(m => [m.id, m.name]);");
-  } else if (["oblivion-remake-map", "skyrim-map", "witcher3-map", "hogwarts-legacy-map", "phantom-blade-zero-map", "baldurs-gate-3-map", "cs2-map"].includes(folder)) {
+  } else if (["oblivion-remake-map", "skyrim-map", "witcher3-map", "hogwarts-legacy-map", "phantom-blade-zero-map", "baldurs-gate-3-map", "arknights-endfield-map", "cs2-map"].includes(folder)) {
     const a = app.indexOf("const ASSETS_ROOT");
     const b = app.indexOf("\n", app.indexOf("const MAP_ORDER"));
     res = evalJs(app.slice(a, b) + "\nvar __res = MAP_ORDER.map(k => [k, MAPS[k].name]);");

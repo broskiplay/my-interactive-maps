@@ -24,7 +24,7 @@ def maps(d):
     app = read(f"{ROOT}/{d}/js/app.js")
     if d == "stellar-blade-map":
         return jsc(read(f"{ROOT}/{d}/js/maps.js") + "\nprint(JSON.stringify(MAPS.map(m=>[m.id,m.name])))")
-    if d in ("oblivion-remake-map", "skyrim-map", "witcher3-map", "hogwarts-legacy-map", "phantom-blade-zero-map", "baldurs-gate-3-map", "cs2-map"):
+    if d in ("oblivion-remake-map", "skyrim-map", "witcher3-map", "hogwarts-legacy-map", "phantom-blade-zero-map", "baldurs-gate-3-map", "arknights-endfield-map", "cs2-map"):
         a = app.index("const ASSETS_ROOT"); b = app.index("\n", app.index("const MAP_ORDER"))
         return jsc(app[a:b] + "\nprint(JSON.stringify(MAP_ORDER.map(k=>[k,MAPS[k].name])))")
     if d in ("tainted-grail-map", "dimraeth-map"):

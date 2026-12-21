@@ -27,6 +27,7 @@
 [data-game="palworld"] #map-loader { --c: #67e9ff; --bg: #02121f; }
 [data-game="phantomblade"] #map-loader { --c: #f36454; --bg: #070709; }
 [data-game="rdr2"] #map-loader { --c: #ff5545; --bg: #090203; }
+[data-game="endfield"] #map-loader { --c: #fef01b; --c-start: #e8d800; --c-tip: #fffbc2; --c-text: #fffde6; --bg: #0b0c08; }
 [data-game="silverpalace"] #map-loader { --c: #a56aff; --c-start: #a47bf8; --c-tip: #efdcff; --c-text: #f3edff; --bg: #13163c; }
 [data-game="skyrim"] #map-loader { --c: #b8e4ff; --bg: #010b14; }
 [data-game="stellar"] #map-loader { --c: #9dfce3; --bg: #010c0f; }

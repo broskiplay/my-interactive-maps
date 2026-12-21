@@ -304,7 +304,7 @@ html[data-game] :is(#sidebar, .bx-marks, .bp-layers-panel, .bp-more-menu, .bp-ke
 html[data-game] .leaflet-popup :is(button, [class*="-done-btn"], [class*="-link-btn"], [class*="-del-btn"]) { font-family: var(--font-ui); }
 html[data-game] :is(#sidebar, .bx-marks) :is(input, select, textarea, button) { font-family: var(--font-ui); }
 /* Manrope шире и крупнее засечек — кегль строк у этих игр на ступень меньше, иначе длинные категории обрезаются */
-html:is([data-game="skyrim"], [data-game="oblivion"], [data-game="witcher3"], [data-game="hogwarts"], [data-game="rdr2"], [data-game="phantomblade"], [data-game="dragonsword"], [data-game="silverpalace"]) #sidebar .filter-item { font-size: 14.5px; }
+html:is([data-game="skyrim"], [data-game="oblivion"], [data-game="witcher3"], [data-game="hogwarts"], [data-game="rdr2"], [data-game="phantomblade"], [data-game="dragonsword"], [data-game="silverpalace"], [data-game="endfield"]) #sidebar .filter-item { font-size: 14.5px; }
 html[data-game] .bx-marks .search-item { font-size: 14px; }
 /* у Manrope нет курсива — наклон был бы искусственным */
 html[data-game] :is(#sidebar, .bx-marks) :is(.si-zone, .search-empty, .io-status, .filters-note) { font-style: normal; }

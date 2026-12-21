@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru" data-game="endfield">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+    <meta name="tdm-reservation" content="1">
+    <meta name="description" content="Интерактивная карта Arknights: Endfield на русском: Долина IV, Улин, Отклонения Долины и Суймин — сундуки с ороберилом, дельта-боты, аурилен, талозит, жилы и растения, этажи подземелий и зданий, прогресс на всех устройствах.">
+    <meta name="theme-color" content="#0b0c08">
+    <link rel="icon" href="../favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <title>Интерактивная карта Arknights: Endfield — BroskiPlay</title>
+    <link rel="canonical" href="https://broskiplay.ru/arknights-endfield-map/">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <!-- ld:start — генерируется: python3 scripts/seo.py -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://broskiplay.ru/arknights-endfield-map/#app",
+          "name": "Интерактивная карта Arknights: Endfield",
+          "url": "https://broskiplay.ru/arknights-endfield-map/",
+          "description": "Интерактивная карта Arknights: Endfield на русском: Долина IV, Улин, Отклонения Долины и Суймин — сундуки с ороберилом, дельта-боты, аурилен, талозит, жилы и растения, этажи подземелий и зданий, прогресс на всех устройствах.",
+          "applicationCategory": "GameApplication",
+          "operatingSystem": "Любой (браузер)",
+          "inLanguage": "ru",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "RUB"
+          },
+          "about": {
+            "@type": "VideoGame",
+            "name": "Arknights: Endfield"
+          },
+          "isPartOf": {
+            "@id": "https://broskiplay.ru/#website"
+          },
+          "author": {
+            "@type": "Person",
+            "name": "BroskiPlay",
+            "url": "https://broskiplay.ru/"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Интерактивные карты",
+              "item": "https://broskiplay.ru/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Интерактивная карта Arknights: Endfield",
+              "item": "https://broskiplay.ru/arknights-endfield-map/"
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+    <!-- ld:end -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="BroskiPlay">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="Интерактивная карта Arknights: Endfield — BroskiPlay">
+    <meta property="og:description" content="Интерактивная карта Arknights: Endfield на русском: Долина IV, Улин, Отклонения Долины и Суймин — сундуки с ороберилом, дельта-боты, аурилен, талозит, жилы и растения, этажи подземелий и зданий, прогресс на всех устройствах.">
+    <meta property="og:image" content="https://broskiplay.ru/og/arknights-endfield.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Интерактивная карта Arknights: Endfield на русском — BroskiPlay">
+    <meta property="og:url" content="https://broskiplay.ru/arknights-endfield-map/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://broskiplay.ru/og/arknights-endfield.jpg">
+    <meta name="twitter:image:alt" content="Интерактивная карта Arknights: Endfield на русском — BroskiPlay">
+    <link rel="stylesheet" href="../vendor/maplibre/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/bp-map.css?v=1">
+    <link rel="stylesheet" href="../fonts/fonts.css?v=4">
+    <!-- Тайлы и данные карты лежат на broskiplay.ru/assets/endfield-assets: соединение открываем заранее -->
+    <link rel="preconnect" href="/assets/endfield-assets">
+    <link rel="preconnect" href="/assets/endfield-assets" crossorigin>
+    <!-- early-data:start — список тайлов (manifest.json) и данные меток запрашиваем сразу, не дожидаясь скриптов карты.
+         Карту выбираем так же, как js/app.js; адреса совпадают с его fetch(), поэтому браузер берёт уже скачанное.
+         Сгенерировано scripts/early_data.py по настройкам карты: после изменения списка карт или путей запустите его снова. -->
+    <script>
+        (function () {
+            var C = {"maps":{"valley-iv":["/assets/endfield-assets/tiles/valley-iv/manifest.json","data/aef_valley-iv_markers.json?v=5"],"wuling":["/assets/endfield-assets/tiles/wuling/manifest.json","data/aef_wuling_markers.json?v=5"],"valleys-aberrants":["/assets/endfield-assets/tiles/valleys-aberrants/manifest.json","data/aef_valleys-aberrants_markers.json?v=5"],"suiming":["/assets/endfield-assets/tiles/suiming/manifest.json","data/aef_suiming_markers.json?v=5"]},"def":"valley-iv","last":"aef_last_map"};
+            // Карта — из адреса /<игра>/<карта>/ (у страниц локаций <base href="../">, поэтому "." — папка игры)
+            var home = new URL(".", document.baseURI).pathname, seg = location.pathname.slice(home.length).split("/")[0];
+            var u = new URLSearchParams(location.search), q = u.get("map");
+            if (q !== null) {
+                // Старые ссылки ?map=<id>: переходим на страницу локации, у одной карты — просто убираем параметр
+                u.delete("map");
+                var rest = u.toString() ? "?" + u.toString() : "";
+                if (!C.single && C.maps[q] && !C.maps[seg]) { location.replace(home + q + "/" + rest + location.hash); return; }
+                try { history.replaceState(history.state, "", location.pathname + rest + location.hash); } catch (e) { /* без History API */ }
+            }
+            var id = C.single ? C.def : C.maps[seg] ? seg : null;
+            if (!id && C.last) { try { var l = localStorage.getItem(C.last); id = C.maps[l] ? l : (C.legacy && C.legacy[l]) || null; } catch (e) { /* нет доступа */ } }
+            (C.maps[id || C.def] || []).forEach(function (u) {
+                var e = document.createElement("link");
+                e.rel = "preload"; e.as = "fetch"; e.crossOrigin = "anonymous"; e.href = u;
+                document.head.appendChild(e);
+            });
+        })();
+    </script>
+    <!-- early-data:end -->
+    <!-- Основной шрифт (им набран список фильтров) — заранее, чтобы список не «прыгал» при подмене шрифта -->
+    <link rel="preload" href="../fonts/manrope-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../fonts/tektur-cyrillic-var.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="../css/spatial.css?v=dark4">
+    <link rel="stylesheet" href="../css/map-nm.css?v=39">
+    <link rel="stylesheet" href="../css/map-ux.css?v=31">
+    <link rel="stylesheet" href="../css/marker-stack.css?v=2">
+    <script src="../js/report-marker.js?v=8" defer></script>
+    <link rel="stylesheet" href="../css/support-toast.css?v=6">
+    <script src="../js/support-toast.js?v=8" defer></script>
+    <link rel="stylesheet" href="../css/map-about.css?v=5">
+    <link rel="stylesheet" href="../css/brand-mark.css?v=2">
+    <script src="/js/metrika.js?v=1" defer></script>
+    <link rel="stylesheet" href="../css/sidebar-common.css?v=5">
+    <link rel="stylesheet" href="../css/map-base.css?v=12t">
+    <link rel="stylesheet" href="../css/map-sidebar.css?v=2">
+<link rel="stylesheet" href="../css/ui-system.css?v=dark4">
+    <link rel="stylesheet" href="../css/popup-card.css?v=6">
+    <link rel="stylesheet" href="../css/user-shots.css?v=6">
+    <link rel="stylesheet" href="../css/map-plans.css?v=5">
+    <link rel="stylesheet" href="../css/map-floors.css?v=2">
+</head>
+<body>
+
+<!-- mtb:start — верхнее меню карты: генерируется python3 scripts/site_menu.py, не править вручную -->
+<header class="mtb" id="mtb">
+    <a class="mtb-pill mtb-home" href="/" aria-label="BroskiPlay — на главную"><img src="/icons/logo-badge-96.png" width="30" height="30" alt=""><span>Главная</span></a>
+    <button type="button" class="mtb-burger mtb-pill" id="mtb-burger" aria-expanded="false" aria-controls="mtb-panel" aria-label="Открыть меню"><span></span><span></span><span></span></button>
+    <div class="mtb-panel" id="mtb-panel">
+        <nav class="mtb-pill mtb-nav" aria-label="Разделы сайта">
+            <div class="mtb-dd"><button type="button" class="mtb-link" aria-expanded="false" aria-controls="mtb-games" aria-haspopup="true">Игры<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="mtb-menu" id="mtb-games" hidden><a href="/stellar-blade-map/">Stellar Blade</a><a href="/tainted-grail-map/">Tainted Grail</a><a href="/gothic-remake-map/">Gothic Remake</a><a href="/dimraeth-map/">Dimraeth</a><a href="/palworld-map/">Palworld</a><a href="/oblivion-remake-map/">Oblivion Remastered</a><a href="/skyrim-map/">Skyrim</a><a href="/witcher3-map/">Ведьмак 3</a><a href="/cyberpunk2077-map/">Cyberpunk 2077</a><a href="/hogwarts-legacy-map/">Hogwarts Legacy</a><a href="/phantom-blade-zero-map/">Phantom Blade Zero</a><a href="/rdr2-map/">Red Dead Redemption 2</a><a href="/gta6-map/">Grand Theft Auto VI</a><a href="/silver-palace-map/">Silver Palace</a><a href="/mortal-shell-2-map/">Mortal Shell II</a><a href="/baldurs-gate-3-map/">Baldur's Gate 3</a><a href="/arknights-endfield-map/" aria-current="true">Arknights: Endfield</a><a href="/cs2-map/">CS 2</a><a class="mtb-all" href="/games/">Все игры</a></div></div>
+            <a class="mtb-link" href="/db/">База данных</a>
+        </nav>
+        <div class="mtb-pill mtb-actions">
+            <a href="https://www.twitch.tv/broskiplay" target="_blank" rel="noopener noreferrer" class="mtb-social social-btn social-twitch" aria-label="Twitch BroskiPlay">
+                <svg class="sp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.25 3.5H19.5v10.25l-3.75 3.75h-4l-3 3v-3H4.5V6.25z"/><path d="M11 8v4.25M15.25 8v4.25"/></svg>
+                <span>Twitch</span>
+            </a>
+<a href="https://youtube.com/@broskiplayt" target="_blank" rel="noopener noreferrer" class="mtb-social social-btn social-youtube" aria-label="YouTube BroskiPlay">
+                <svg class="sp-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4.5"/><path class="f" d="M10 9.2v5.6l4.8-2.8z"/></svg>
+                <span>YouTube</span>
+            </a>
+<a href="https://www.donationalerts.com/r/broskiplay" target="_blank" rel="noopener noreferrer" class="mtb-social social-btn social-donate" aria-label="Поддержать проект">
+                <svg class="sp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.7c0 5.4-7.5 10-7.5 10Z"/></svg>
+                <span>Поддержать</span>
+            </a>
+            <div class="auth-mini-box">
+    <a class="auth-mini-cab" href="/cabinet/">Кабинет</a>
+    <div class="auth-mini-info">
+        <img id="auth-avatar" class="auth-mini-avatar" src="" alt="Аватар">
+        <div id="auth-status" class="auth-mini-text"><b>Локальный режим</b><br><span>Синхронизация выключена</span></div>
+    </div>
+    <button id="auth-btn" type="button" class="auth-mini-btn"></button>
+</div>
+        </div>
+    </div>
+</header>
+<!-- mtb:end -->
+
+<div id="sidebar">
+    <div class="scroll-body">
+        <div class="sidebar-header">
+<!-- mtb-side:start — кнопка меню сайта для телефона (генерируется scripts/site_menu.py) -->
+        <button type="button" class="mtb-side-btn" id="mtb-side-btn" aria-label="Меню сайта: игры, вход"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Меню сайта</span><small>игры · вход</small></button>
+        <!-- mtb-side:end -->
+            <div class="header-top-row">
+                <h1>
+                    <span class="logo-top">Долина IV · Улин</span>
+                    <a class="aef-logo" href="../" title="На главную" aria-label="Arknights: Endfield — на главную страницу"><span class="aef-logo-a">Arknights</span><span class="aef-logo-e">Endfield</span></a>
+                    <span class="logo-sub">Интерактивная карта</span>
+                </h1>
+            </div>
+
+        </div>
+
+        <div class="section">
+            <p class="section-label">Карта</p>
+            <div id="map-switch" class="map-switch"></div>
+
+            <div class="progress-card" aria-label="Общий прогресс">
+                <div class="progress-head"><span>Найдено меток</span><strong id="progress-value">0%</strong></div>
+                <div class="progress-track" role="progressbar" aria-label="Прогресс исследования карты" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar"><span id="progress-fill"></span></div>
+                <div class="progress-count" id="progress-count"></div>
+                <div class="aef-orb" id="orb-count" hidden></div>
+            </div>
+
+            <div class="search-wrap">
+                <input type="search" id="search-input" placeholder="Поиск: сундук, аурилен, жила…" autocomplete="off" aria-controls="search-results">
+                <div class="search-results" id="search-results" role="listbox" aria-label="Результаты поиска"></div>
+            </div>
+
+            <div class="btn-group">
+                <button type="button" id="show-all-btn">Показать все</button>
+                <button type="button" id="hide-all-btn">Скрыть все</button>
+                <button type="button" id="hide-found-btn" class="wide" aria-pressed="false">Скрыть отмеченные</button>
+            </div>
+
+            <button type="button" id="add-marker-btn" class="add-marker-btn">Добавить свою метку</button>
+
+            <div class="io-row">
+                <button type="button" id="export-progress-btn" title="Сохранить найденное и свои метки в JSON-файл">⬇ Экспорт прогресса</button>
+                <button type="button" id="import-progress-btn" title="Загрузить прогресс из JSON-файла">⬆ Импорт прогресса</button>
+            </div>
+            <input type="file" id="import-progress-input" accept="application/json,.json" hidden>
+            <p class="io-status" id="io-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="filters-list" id="filters-container"></div>
+
+        <p class="bp-credit">Метки, этажи и подложка — по данным endfieldtools.dev, названия — из русской версии игры. Сборка карт и перенос на движок — BroskiPlay.</p>
+
+        <!-- about:start — пишется вручную -->
+        <details class="bp-about" id="bp-about">
+            <summary>О карте</summary>
+            <h2>Arknights: Endfield: что отмечено на карте</h2>
+            <p>Интерактивная карта Arknights: Endfield на русском: Долина IV и Улин целиком (все участки региона на одной карте), Отклонения Долины и Суймин. Сундуки показывают, сколько в них ороберила, у подземелий и зданий есть этажи — переключатель «+2 … −2» справа. Отмечайте найденное, ищите по названию и добавляйте свои метки. Прогресс сохраняется в браузере, а после входа через Google синхронизируется между устройствами.</p>
+        <!-- cats:start — генерируется: python3 scripts/category_pages.py -->
+        <h3>Все категории Arknights: Endfield</h3>
+        <ul class="bp-cats">
+            <li><strong>Сундуки и роботы:</strong> <a href="c/chest-gorgeous/">Роскошный сундук</a>, <a href="c/chest-locked/">Запертый сундук</a>, <a href="c/chest-high/">Высокоуровневый сундук</a>, <a href="c/chest-normal/">Обычный сундук</a>, <a href="c/chest-basic/">Простой сундук</a>, <a href="c/chest-equip/">Ящик шаблонов снаряжения</a>, <a href="c/chest-supply/">Ящик снабжения</a>, <a href="c/delta-bot/">Дельта-бот</a>, <a href="c/datalogger/">Протокольный регистратор</a>.</li>
+            <li><strong>Точки добычи:</strong> <a href="c/raid-ore/">Залежи минералов</a>, <a href="c/vein-originium/">Ориджиниевая жила</a>, <a href="c/vein-iron/">Ферриевая жила</a>, <a href="c/vein-copper/">Куприевая жила</a>, <a href="c/gas-inert/">Точка выброса инергена</a>, <a href="c/gas-xiranite/">Точка выброса ксирагена</a>, <a href="c/vein-quartz/">Аметистовая жила</a>, <a href="c/gas-team/">Точка выброса</a>.</li>
+            <li><strong>Редкие минералы:</strong> <a href="c/spc-spcstone-1-2/">Ауроникс</a>, <a href="c/spc-spcstone-1-1/">Кальценикс</a>, <a href="c/spc-spcstone-1-3/">Умброникс</a>, <a href="c/spc-spcstone-2-1/">Огнеозит</a>, <a href="c/spc-spcstone-2-2/">Улинит</a>, <a href="c/spc-core-spcstone-2/">Редкий минерал</a>.</li>
+            <li><strong>Растения:</strong> <a href="c/plant-grass-2/">Ячжэнь</a>, <a href="c/plant-grass-1/">Цзиньцао</a>, <a href="c/plant-insect-1/">Светожук</a>, <a href="c/plant-flower-1/">Гречецвет</a>, <a href="c/plant-grass-spc-1/">Пышный цзиньцао</a>, <a href="c/plant-insect-2/">Огнежук</a>, <a href="c/plant-flower-2/">Цитром</a>, <a href="c/plant-grass-spc-2/">Колючий ячжэнь</a>, <a href="c/plant-bbflower-1/">Акетин</a>, <a href="c/plant-flower-3/">Песчанолист</a>, <a href="c/plant-mushroom-1-2/">Красный гриб</a>, <a href="c/plant-mushroom-1-1/">Розовый гриб</a>, <a href="c/plant-crylplant-1-2/">Хризодендра</a>, <a href="c/plant-corp-4/">Янтарный рис</a>, <a href="c/plant-crylplant-1-1/">Калкодендра</a>, <a href="c/plant-grass-spmushroom-1/">Болтливый гриб</a>, <a href="c/plant-corp-3/">Нефритовый женьшень</a>, <a href="c/plant-flower-spc-1/">Огнегреч</a>, <a href="c/plant-flower-spc-2/">Умбралин</a>, <a href="c/plant-mushroom-1-3/">Рубиновый гриб</a>, <a href="c/plant-crylplant-1-3/">Витродендра</a>, <a href="c/plant-crylplant-2-1/">Моровый яшмолист</a>, <a href="c/plant-crylplant-2-2/">Ложная аггела</a>, <a href="c/plant-crylplant-2-3/">Багровый копьелист</a>, <a href="c/plant-mushroom-2-2/">Космовратник</a>, <a href="c/plant-mushroom-2-1/">Кровянник</a>, <a href="c/plant-corp-2/">Терпкий перец</a>, <a href="c/plant-mushroom-2-3/">Талосник</a>, <a href="c/plant-corp-1/">Тростниковая рожь</a>.</li>
+            <li><strong>Быстрое перемещение:</strong> <a href="c/tp/">Точка ТП</a>.</li>
+            <li><strong>Коллекционное:</strong> <a href="c/aurylene/">Аурилен</a>, <a href="c/talosite/">Талозит</a>, <a href="c/talosite-high/">Высококачественный талозит</a>, <a href="c/white-fragment/">Белый фрагмент</a>, <a href="c/breakable-box/">Разрушаемый ящик</a>, <a href="c/oil/">Ёмкость с маслом</a>, <a href="c/purification/">Узел очистки</a>, <a href="c/aether-lock/">Эфирный энергозамок</a>, <a href="c/erosion-core/">Ядро эрозии</a>, <a href="c/boss-treasure/">Сокровище босса</a>, <a href="c/collectible/">Предмет коллекции</a>.</li>
+            <li><strong>Трофеи монстров:</strong> <a href="c/raid-enemy-drop-1/">Фрагмент маски</a>, <a href="c/raid-enemy-drop-7/">Трубчатый фрагмент</a>, <a href="c/raid-enemy-drop-11/">Фрагмент тактического снаряжения</a>, <a href="c/raid-enemy-drop-5/">Инкрустированный фрагмент</a>, <a href="c/raid-enemy-drop-9/">Фрагмент плотнита</a>, <a href="c/raid-enemy-drop-3/">Ржавый фрагмент</a>.</li>
+            <li><strong>Собираемые ресурсы:</strong> <a href="c/raid-chest-area4-1/">Засекречено: огромный арсенал</a>, <a href="c/raid-chest-area5-1/">Засекречено: сотрудник бюро безопасности</a>, <a href="c/raid-chest-area6-1/">Засекречено: Родан</a>, <a href="c/raid-chest-area1-1/">Засекречено: мясокомбинат</a>, <a href="c/raid-chest-area2-1/">Засекречено: Эберрей</a>, <a href="c/raid-chest-area3-1/">Засекречено: Стая</a>, <a href="c/raid-chest-area1-3/">Засекречено: аггельский гнилоцвет</a>, <a href="c/raid-chest-area4-2/">Золотая статуэтка Ивонны</a>, <a href="c/raid-chest-area3-2/">Золотая статуэтка Вулфгарда</a>, <a href="c/raid-chest-area2-2/">Золотая статуэтка Чэнь Цяньюй</a>, <a href="c/raid-chest-area5-2/">Золотая статуэтка старого бомбохвоста</a>, <a href="c/raid-chest-area1-4/">Золотая статуэтка большекрыла</a>, <a href="c/raid-chest-area1-2/">Золотая статуэтка Тэта</a>, <a href="c/raid-chest-area6-2/">Золотая статуэтка Перлики</a>, <a href="c/vendor-area1-1/">Образец: моровая броня</a>, <a href="c/vendor-area3-1/">Образец: дельта-аггел</a>, <a href="c/vendor-area4-1/">Образец: надувной профессор</a>, <a href="c/vendor-area1-2/">Образец: хлеб</a>, <a href="c/vendor-area2-1/">Образец: ориджиниевая ветвь</a>, <a href="c/vendor-area5-1/">Образец: модуль искусств</a>, <a href="c/vendor-area6-1/">Образец: куклы Костоломов</a>.</li>
+            <li><strong>Здания:</strong> <a href="c/shop/">Магазин</a>, <a href="c/redistribution/">Терминал перераспределения резервов</a>, <a href="c/depot/">Узел склада</a>.</li>
+            <li><strong>Фрагменты истории:</strong> <a href="c/fragment/">Фрагменты истории</a>.</li>
+            <li><strong>Испытания и механизмы:</strong> <a href="c/challenge/">Вход в испытание</a>, <a href="c/mechanism/">Механизм</a>.</li>
+            <li><strong>Терминалы:</strong> <a href="c/reading/">Терминал чтения</a>, <a href="c/repair-scheme/">Ремонтная схема</a>, <a href="c/term-mark-settlement-defense-terminal/">Терминал раннего оповещения</a>.</li>
+            <li><strong>Подземелья:</strong> <a href="c/rift/">Протокольный разлом</a>, <a href="c/rematch/">Реванш</a>.</li>
+            <li><strong>Враги:</strong> <a href="c/enemy/">Враги</a>.</li>
+            <li><strong>Прочее:</strong> <a href="c/balloon/">Аэроэвакуация</a>, <a href="c/supply-crate/">Ящики с припасами</a>, <a href="c/recycler/">Станция переработки</a>, <a href="c/rift-2/">Разлом</a>.</li>
+        </ul>
+        <!-- cats:end -->
+        </details>
+        <!-- about:end -->
+
+        <button type="button" class="sidebar-collapse-mobile" id="sidebar-collapse-mobile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg><span>Свернуть меню</span></button>
+    </div>
+</div>
+
+<button id="sidebar-toggle-btn" title="Скрыть / показать меню" aria-label="Скрыть / показать меню">◀</button>
+
+<main id="map" aria-label="Карта"></main>
+<div id="map-empty"></div>
+<div class="cp-toast" id="cp-toast" role="status" aria-live="polite"></div>
+
+<script src="../vendor/maplibre/maplibre-gl.js" defer></script>
+<script src="../js/bp-map.js?v=28" defer></script>
+<script src="../js/lightbox-zoom.js?v=4" defer></script>
+
+<script src="../js/marker-stack.js?v=2" defer></script>
+<script src="js/categories.js?v=5" defer></script>
+<script src="../js/nm-pin.js?v=3" defer></script>
+<script src="../js/firebase-lazy.js?v=5" defer></script>
+<script src="../js/map-extras.js?v=26" defer></script>
+<script src="../js/popup-card.js?v=6" defer></script>
+<script src="../js/map-plans.js?v=5" defer></script>
+<script src="../js/map-floors.js?v=2" defer></script>
+<script src="../js/user-shots.js?v=10" defer></script>
+<script src="../js/marker-edits.js?v=8" defer></script>
+<script src="../js/map-topbar.js?v=5" defer></script>
+<script src="../js/map-core.js?v=22" defer></script>
+<script src="../js/map-layers.js?v=2" defer></script>
+<script src="js/app.js?v=7" defer></script>
+<script src="../js/map-ux.js?v=22" defer></script>
+</body>
+</html>

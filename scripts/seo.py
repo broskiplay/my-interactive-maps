@@ -47,6 +47,7 @@ GAMES = [
     ("silver-palace", "silver-palace-map", "Silver Palace"),
     ("mortal-shell-2", "mortal-shell-2-map", "Mortal Shell II"),
     ("baldurs-gate-3", "baldurs-gate-3-map", "Baldur's Gate 3"),
+    ("arknights-endfield", "arknights-endfield-map", "Arknights: Endfield"),
     ("cs2", "cs2-map", "Counter-Strike 2"),
 ]
 

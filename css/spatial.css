@@ -80,6 +80,7 @@
 :root[data-game="cs2"], [data-sp-scope="cs2"] { --sp-base: #0f131b; --sp-text: #eef1f6; --sp-muted: #9aa3b3; --sp-accent: #e8a33d; }
 :root[data-game="ms2"], [data-sp-scope="ms2"] { --sp-base: #15120f; --sp-text: #f1ebe2; --sp-muted: #b9ad9c; --sp-accent: #d4553f; }
 :root[data-game="bg3"], [data-sp-scope="bg3"] { --sp-base: #120f0c; --sp-text: #efe5d2; --sp-muted: #a89a82; --sp-accent: #d6ae62; }
+:root[data-game="endfield"], [data-sp-scope="endfield"] { --sp-base: #0b0c08; --sp-text: #f2f1e4; --sp-muted: #a3a38c; --sp-accent: #fef01b; }
 :root[data-game="silverpalace"], [data-sp-scope="silverpalace"] { --sp-base: #05070f; --sp-text: #e6e9f4; --sp-muted: #8e95ad; --sp-accent: #8fa6ff; }
 :root[data-game="phantomblade"], [data-sp-scope="phantomblade"] { --sp-base: #12100e; --sp-text: #ece3d0; --sp-muted: #a49a88; --sp-accent: #d23c2e; }
 /* на страницах игры (карта, база) общие акценты сайта — цвет игры, а не фирменный лайм/циан: ими красятся выбранные
