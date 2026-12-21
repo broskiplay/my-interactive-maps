@@ -1352,7 +1352,11 @@ class Game:
             meta += f", урон {st['damage'][0]:g}–{st['damage'][1]:g}"
         if st.get("armor"):
             meta += f", броня {st['armor']:g}"
-        meta += ". " + (desc + " " if desc else "") + ("Где найти — метки на карте." if r["markers"] else "")
+        facts = [f"цена {r['price']:g}" if r.get("price") else "", f"вес {r['weight']:g}" if r.get("weight") else ""]
+        facts = ", ".join(f for f in facts if f)
+        meta += ". " + (desc + " " if desc else "") + (facts[0].upper() + facts[1:] + ". " if facts and not desc else "") + (f"Где найти — {len(r['markers'])} меток на карте." if r["markers"] else "")
+        if len(meta) < 70:
+            meta = meta.rstrip() + " Описание и связанные предметы — в базе игры."
         return shell(f"{r['name']} — {self.cfg['short']}", meta.strip()[:300], self.base() + f"items/{r['slug']}/",
                      "    " + "\n    ".join(b for b in body if b), self.crumbs(tab, r["name"], query))
 

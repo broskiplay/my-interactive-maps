@@ -5,7 +5,7 @@ import "../globals.css";
 
 const TITLE = "Интерактивные карты игр на русском — BroskiPlay";
 const DESCRIPTION =
-  "Интерактивные карты игровых миров на русском: Stellar Blade, Skyrim, Ведьмак 3, Cyberpunk 2077, Oblivion Remastered, Palworld, Tainted Grail, Gothic 1 Remake и Dimraeth. Метки на русском и синхронизация прогресса между устройствами через Google.";
+  "Интерактивные карты игр на русском: Skyrim, Ведьмак 3, Cyberpunk 2077, GTA 6, RDR2, Baldur's Gate 3 и другие. Метки, поиск и синхронизация прогресса.";
 const OG_ALT =
   "Интерактивные карты BroskiPlay на русском: Stellar Blade, Tainted Grail, Gothic 1 Remake, Dimraeth, Palworld, Oblivion Remastered, Skyrim, Ведьмак 3, Cyberpunk 2077, Hogwarts Legacy, Phantom Blade Zero, Red Dead Redemption 2, Silver Palace";
 const SOCIALS = [
