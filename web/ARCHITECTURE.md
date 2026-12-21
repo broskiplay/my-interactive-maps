@@ -450,7 +450,7 @@ Cloudflare (Worker `db-proxy`, R2, cdn-поддомены) снят 21.11.2026 �
 - `/cabinet/` → кабинет; `/design/` → справочник оформления.
 - `data/lastmod.json` → даты/хеши для SEO; `data/games.json` — дополнительный
   реестр данных, не подмена текущего `web/data/home-games.json`.
-- `scripts/seo.py` → список `GAMES`, SEO-разметка, `sitemap.xml`;
+- `scripts/seo.py` → список `GAMES`, SEO-разметка, `sitemap.xml`. В конце `npm run site` режим `--site` берёт локации, категории и базу из готовой `_site/`, обновляет XML в корне и в сборке. У записей базы нет достоверной даты изменения, поэтому для них `lastmod` пропускается;
   `scripts/site_menu.py` + `scripts/mtb_parts.html` → меню исходных страниц.
 - `scripts/early_data.py` → ранние запросы manifest/данных карты в исходном HTML.
 - `manifest.webmanifest`, `js/pwa.js`, `sw.js` → установка и кэширование PWA. Кнопка «Установить» только в кабинете (`#cab-install`), в шапках её нет.

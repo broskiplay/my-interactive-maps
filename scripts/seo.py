@@ -2,6 +2,7 @@
 """SEO-разметка страниц карт, sitemap.xml и превью для соцсетей. Идемпотентный: можно гонять сколько угодно.
 
     python3 scripts/seo.py
+    python3 scripts/seo.py --site  # только sitemap после сборки _site
 
 Что делает:
   • в <game>-map/index.html: og:image / twitter:image ведут на og/<игра>.jpg (см. make_og_images.py),
@@ -212,38 +213,51 @@ def game_lastmod():
     return {k: v["date"] for k, v in out.items()}
 
 
-def sitemap():
+def sitemap(source=ROOT):
     changelog = json.loads(read(os.path.join(ROOT, "data", "changelog.json")))
     last = max(e["date"] for e in changelog)
     mods = game_lastmod()
     rows = [f"    <url><loc>{SITE}</loc><lastmod>{last}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>"]
     rows.append(f"    <url><loc>{SITE}games/</loc><lastmod>{last}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>")  # библиотека игр (web/app/(games))
-    pages = all_map_pages()
+    # В чистой сборке локации есть только в экспорте Next, в корне их нет.
+    pages = all_map_pages() if source == ROOT else [
+        (folder, os.path.basename(os.path.dirname(page)))
+        for _, folder, _ in GAMES
+        for page in sorted(glob.glob(os.path.join(source, folder, "*", "index.html")))
+    ]
     for _, folder, _ in GAMES:
         lm = f"<lastmod>{mods[folder]}</lastmod>"
         rows.append(f"    <url><loc>{SITE}{folder}/</loc>{lm}<changefreq>weekly</changefreq><priority>0.8</priority></url>")
         for _, mid in (x for x in pages if x[0] == folder):  # страницы локаций (scripts/map_pages.py)
             rows.append(f"    <url><loc>{SITE}{folder}/{mid}/</loc>{lm}<changefreq>weekly</changefreq><priority>0.7</priority></url>")
-        for page in sorted(glob.glob(os.path.join(ROOT, folder, "c", "*", "index.html"))):  # страницы категорий (scripts/category_pages.py)
+        for page in sorted(glob.glob(os.path.join(source, folder, "c", "*", "index.html"))):  # страницы категорий (scripts/category_pages.py)
             slug = os.path.basename(os.path.dirname(page))
             rows.append(f"    <url><loc>{SITE}{folder}/c/{slug}/</loc>{lm}<changefreq>monthly</changefreq><priority>0.6</priority></url>")
-    db_last = max([last] + [mods.get(f, last) for f in mods])
-    for page in sorted(glob.glob(os.path.join(ROOT, "db", "**", "index.html"), recursive=True)):  # база данных (scripts/db_pages.py)
+    # Для записей базы нет индивидуальной даты изменения.
+    for page in sorted(glob.glob(os.path.join(source, "db", "**", "index.html"), recursive=True)):  # база данных (scripts/db_pages.py)
         if os.path.getsize(page) < 2000 and 'http-equiv="refresh"' in open(page, encoding="utf-8").read():
             continue   # переадресация записи на общую страницу (db_pages.py → stub_page)
-        rel = os.path.relpath(os.path.dirname(page), ROOT).replace(os.sep, "/") + "/"
+        rel = os.path.relpath(os.path.dirname(page), source).replace(os.sep, "/") + "/"
         depth = rel.count("/")
         pr = "0.7" if depth <= 2 else "0.5"
-        rows.append(f"    <url><loc>{SITE}{rel}</loc><lastmod>{db_last}</lastmod><changefreq>monthly</changefreq><priority>{pr}</priority></url>")
+        rows.append(f"    <url><loc>{SITE}{rel}</loc><changefreq>monthly</changefreq><priority>{pr}</priority></url>")
     rows.append(f"    <url><loc>{SITE}updates/</loc><lastmod>{last}</lastmod><changefreq>weekly</changefreq><priority>0.4</priority></url>")  # все обновления (scripts/changelog.py)
     rows.append(f"    <url><loc>{SITE}fixes/</loc><changefreq>weekly</changefreq><priority>0.3</priority></url>")  # журнал исправлений (scripts/fixes.py)
     rows.append(f"    <url><loc>{SITE}privacy.html</loc><priority>0.2</priority></url>")
-    write(os.path.join(ROOT, "sitemap.xml"),
-          '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-          + "\n".join(rows) + "\n</urlset>\n")
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+           + "\n".join(rows) + "\n</urlset>\n")
+    write(os.path.join(ROOT, "sitemap.xml"), xml)
+    if source != ROOT:
+        write(os.path.join(source, "sitemap.xml"), xml)
 
 
 def main():
+    if sys.argv[1:] == ["--site"]:
+        site = os.path.join(ROOT, "_site")
+        if not os.path.isfile(os.path.join(site, "db", "index.html")):
+            sys.exit("Нет готовой базы в _site. Сначала соберите страницы сайта.")
+        sitemap(site)
+        return 0
     for slug, folder, game in GAMES:
         if not os.path.exists(os.path.join(ROOT, "og", slug + ".jpg")):
             print(f"Нет og/{slug}.jpg — сначала python3 scripts/make_og_images.py", file=sys.stderr)

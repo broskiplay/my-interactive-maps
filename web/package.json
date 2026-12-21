@@ -7,7 +7,7 @@
     "build": "next build && node scripts/install-home.mjs",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"app/**/*.{ts,tsx}\" \"components/**/*.tsx\" \"lib/*.ts\"",
-    "site": "node scripts/assemble.mjs"
+    "site": "node scripts/assemble.mjs && python3 ../scripts/seo.py --site"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
