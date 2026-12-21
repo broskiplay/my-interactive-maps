@@ -21,7 +21,7 @@ const CATEGORIES = [
         {"key": "patrol", "name": "Совместный патруль", "icon": [512, 0], "color": "#3c58b8"},
         {"key": "response", "name": "Особое реагирование", "icon": [512, 0], "color": "#2b8a99"},
         {"key": "challenge", "name": "Испытания", "icon": [512, 0], "color": "#8f43a8"},
-        {"key": "nightmare", "name": "Коллективные кошмары", "icon": [576, 0], "color": "#5b3fa0"}
+        {"key": "nightmare", "name": "Всеобщий кошмар", "icon": [576, 0], "color": "#5b3fa0"}
     ] },
     { title: "Мини-загадки", items: [
         {"key": "maze", "name": "Настенный лабиринт", "icon": [640, 0], "color": "#3c58b8"},
@@ -69,8 +69,8 @@ const CATEGORIES = [
     ] },
     { title: "Еда и подарки на улицах", items: [
         {"key": "ounce", "name": "Унции", "icon": [704, 64], "color": "#7d8696", "hidden": true, "dot": true},
-        {"key": "milk", "name": "Свежее молоко", "icon": [768, 64], "color": "#a2703c", "hidden": true, "dot": true},
-        {"key": "blacktea", "name": "Черный чай", "icon": [832, 64], "color": "#a2703c", "hidden": true, "dot": true},
+        {"key": "milk", "name": "Молоко «Силач»", "icon": [768, 64], "color": "#a2703c", "hidden": true, "dot": true},
+        {"key": "blacktea", "name": "Тройной черный чай", "icon": [832, 64], "color": "#a2703c", "hidden": true, "dot": true},
         {"key": "sausage", "name": "Колбасная нарезка", "icon": [896, 64], "color": "#a2703c", "hidden": true, "dot": true},
         {"key": "beebread", "name": "Хлеб пчелки-труженицы", "icon": [960, 64], "color": "#a2703c", "hidden": true, "dot": true},
         {"key": "raisins", "name": "Изюм", "icon": [0, 128], "color": "#a2703c", "hidden": true, "dot": true},

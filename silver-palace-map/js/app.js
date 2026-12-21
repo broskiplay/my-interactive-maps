@@ -42,6 +42,7 @@ function renderDesc(src) {
     // Ссылки вида [Название](loc:123) превращаются в переход к метке (на этой или соседней карте)
     const inline = s => escapeHtml(s)
         .replace(/\[([^\]]+)\]\(loc:([\w-]+)\)/g, '<a href="#" class="cp-link" data-goto="$2">$1</a>')
+        .replace(/\[([^\]]+)\]\((https:\/\/(?:wotpack|mygrind)\.ru\/[\w\-\/]*)\)/g, '<a href="$2" class="cp-ext" target="_blank" rel="noopener">$1</a>')
         .replace(/\[([^\]]+)\]\s*\(https?:[^)]*\)/g, "$1")
         .replace(/\s*\(https?:\/\/[^)]*\)/g, "")
         .replace(/\((основное|второстепенное) задание\)/g, (_, k) => `<span class="cp-qtag cp-qtag-${k === "основное" ? "main" : "side"}">${k} задание</span>`)
