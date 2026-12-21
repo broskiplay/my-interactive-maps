@@ -1236,6 +1236,7 @@ onDomReady(() => {
             let del = {}; try { del = JSON.parse(localStorage.getItem("bp_recent_del") || "{}") || {}; } catch (e) { del = {}; }
             del[btn.dataset.game + "/" + btn.dataset.map] = Date.now();
             localStorage.setItem("bp_recent_del", JSON.stringify(del));
+            dispatchEvent(new Event("bp:recent"));
         } catch (error) { /* localStorage недоступен */ }
         renderRecent();
         document.dispatchEvent(new Event("bp:progress"));
@@ -1250,6 +1251,7 @@ onDomReady(() => {
     // Блок «Продолжить» над библиотекой: последние открытые карты всех игр (bp_recent пишет js/map-extras.js на картах)
     const recentStore = new Map();
     window.bpProgress = { games: {}, maps: recentStore };   // читает js/home-lib.js («Продолжить» в шапке, «Мой прогресс», фильтры)
+    addEventListener("bp:recent", () => renderRecent());   // пришли из облака (js/library-sync.js) или убраны крестиком
     function renderRecent() {
         const box = document.getElementById("recent-maps");
         if (!box) return;

@@ -606,6 +606,7 @@
         const list = LS.json("bp_recent", []);
         const next = [{ game, map, at: Date.now() }].concat((Array.isArray(list) ? list : []).filter(r => r && !(r.game === game && r.map === map))).slice(0, 8);
         LS.set("bp_recent", JSON.stringify(next));
+        dispatchEvent(new Event("bp:recent"));
     }
 
     // ---------- Предложить правку места метки (кнопка добавляется js/report-marker.js) ----------

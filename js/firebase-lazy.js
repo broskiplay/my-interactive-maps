@@ -10,6 +10,7 @@
     var SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
     var SIGNED_IN_KEY = "bp_signed_in";
     var CLOUD_JS = "/js/cloud-store.js?v=3";
+    var LIB_JS = "/js/library-sync.js?v=1";
     var promise = null, starter = null;
 
     function loadScript(src) {
@@ -27,7 +28,8 @@
         promise = loadScript(SDK + "firebase-app-compat.js")
             .then(function () {
                 return Promise.all([loadScript(SDK + "firebase-auth-compat.js"), loadScript(SDK + "firebase-firestore-compat.js"),
-                    window.BPCloud || loadScript(CLOUD_JS).catch(function (e) { console.warn("Облако сайта недоступно, прогресс — только в Firestore:", e); })]);
+                    window.BPCloud || loadScript(CLOUD_JS).catch(function (e) { console.warn("Облако сайта недоступно, прогресс — только в Firestore:", e); }),
+                    window.BPLib || loadScript(LIB_JS).catch(function (e) { console.warn("Синхронизация избранного недоступна:", e); })]);
             })
             .then(function () { return window.firebase; })
             .catch(function (error) {

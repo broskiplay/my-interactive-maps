@@ -334,6 +334,7 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
     document.addEventListener("DOMContentLoaded", function () { });   // js/topbar.js (bpLastMap) подключён после этого файла
     document.addEventListener("bp:progress", function () { layout(); renderProgressMenu(); saveSummary(); });
-    addEventListener("bp:fav", saveSummary);
+    addEventListener("bp:fav", function () { favs = read("bp_fav", []); if (!Array.isArray(favs)) favs = []; syncStars(); layout(); saveSummary(); });
+    addEventListener("bp:recent", function () { layout(); renderProgressMenu(); });   // пришли из облака (js/library-sync.js)
     addEventListener("pageshow", function (e) { if (e.persisted) { favs = read("bp_fav", []); syncStars(); layout(); } });
 })();

@@ -4,7 +4,7 @@
 //
 // Данные (ключи — часть совместимости, не менять):
 //   localStorage: bp_fav (избранное, ключи игр BPP.GAMES), bp_ach ({id: "ГГГГ-ММ-ДД"}), bp_recent (пишет js/map-extras.js на картах),
-//                 bp_prog (сводка BPP.refresh), bp_fav_sync:<uid> (база трёхстороннего слияния избранного),
+//                 bp_prog (сводка BPP.refresh), bp_fav_sync:<uid> (слияние избранного и последних карт — js/library-sync.js),
 //                 bp_profile:<uid> ({name, avatar, src, at} — его же читает js/auth-lite.js для шапки),
 //                 bp_cab_synced:<uid> (время последней подтверждённой синхронизации), bp_cab_hist:<uid> (копия истории);
 //   Firestore:    users/{uid}/mapProgress/bp_cabinet — {fav, ach, recent, hist, profile, updatedAt} (те же правила, что у прогресса карт).
@@ -137,31 +137,13 @@
     var syncedKey = function () { return user ? "bp_cab_synced:" + user.uid : "bp_cab_synced:-"; };
 
     // ---------- слияние кабинета с облаком ----------
-    // Избранное — трёхстороннее относительно прошлой синхронизации (bp_fav_sync): к облачному списку добавляем то, что добавили здесь,
-    // и убираем то, что здесь удалили после прошлой синхронизации. Без базы (первая синхронизация на устройстве) — объединение.
-    // Достижения — самая ранняя дата; последние карты — запись с большей меткой времени; профиль — более поздний.
+    // Избранное и последние карты — js/library-sync.js; достижения — самая ранняя дата; профиль — более поздний.
     function merge(local, remote, base) {
-        var lf = Array.isArray(local.fav) ? local.fav : [], rf = Array.isArray(remote.fav) ? remote.fav : [];
-        var fav = rf.slice();
-        lf.forEach(function (g) { if (fav.indexOf(g) < 0 && (!base || base.indexOf(g) < 0)) fav.push(g); });
-        if (base) fav = fav.filter(function (g) { return !(base.indexOf(g) >= 0 && lf.indexOf(g) < 0); });
-        else lf.forEach(function (g) { if (fav.indexOf(g) < 0) fav.push(g); });
         var ach = Object.assign({}, remote.ach && typeof remote.ach === "object" ? remote.ach : {});
         Object.keys(local.ach || {}).forEach(function (k) { if (!ach[k] || local.ach[k] < ach[k]) ach[k] = local.ach[k]; });
-        var del = mergeDel(local.recentDel, remote.recentDel);
-        var seen = {}, recent = (Array.isArray(local.recent) ? local.recent : []).concat(Array.isArray(remote.recent) ? remote.recent : [])
-            .filter(function (r) { return r && r.game && r.map && !(del[r.game + "/" + r.map] >= (r.at || 0)); })
-            .sort(function (x, y) { return (y.at || 0) - (x.at || 0); })
-            .filter(function (r) { var k = r.game + "/" + r.map; return seen[k] ? false : (seen[k] = true); }).slice(0, 8);
         var lp = local.profile, rp = remote.profile && typeof remote.profile === "object" ? remote.profile : null;
         var prof = lp && (!rp || (lp.at || 0) >= (rp.at || 0)) ? lp : rp;
-        return { fav: fav, ach: ach, recent: recent, recentDel: del, profile: prof ? { name: cleanName(prof.name).slice(0, 32), avatar: String(prof.avatar || "google"), at: +prof.at || 0 } : null };
-    }
-    // убранные крестиком карты: {"игра/карта": время}; запись в bp_recent новее времени удаления (карту открыли снова) — показывается
-    function mergeDel(a, b) {
-        var d = {}, now = Date.now();
-        [a, b].forEach(function (x) { if (x && typeof x === "object") Object.keys(x).forEach(function (k) { var t = +x[k] || 0; if (now - t < 180 * 864e5 && (!d[k] || t > d[k])) d[k] = t; }); });
-        return d;
+        return Object.assign(BPLib.merge(local, remote, base), { ach: ach, profile: prof ? { name: cleanName(prof.name).slice(0, 32), avatar: String(prof.avatar || "google"), at: +prof.at || 0 } : null });
     }
     function localState() {
         var p = user && read("bp_profile:" + user.uid, null);
@@ -320,7 +302,7 @@
         var nextKey = (btns[i + 1] || btns[i - 1] || {}).dataset; nextKey = nextKey && nextKey.del;
         var d = read("bp_recent_del", {}); if (!d || typeof d !== "object") d = {};
         d[key] = Date.now();
-        var ok = write("bp_recent", arr("bp_recent").filter(function (r) { return !(r && r.game + "/" + r.map === key); })) && write("bp_recent_del", mergeDel(d));
+        var ok = write("bp_recent", arr("bp_recent").filter(function (r) { return !(r && r.game + "/" + r.map === key); })) && write("bp_recent_del", BPLib.mergeDel(d));
         if (!ok) { announce("Не удалось сохранить: хранилище браузера недоступно."); return; }
         announce("Убрано из «Продолжить»: " + title);
         markDirty();
