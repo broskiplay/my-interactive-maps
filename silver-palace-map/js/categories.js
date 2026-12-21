@@ -17,16 +17,16 @@ const CATEGORIES = [
         {"key": "adversary", "name": "Грозный противник", "icon": [384, 0], "color": "#8c2f3c"},
         {"key": "contamination", "name": "Зачистка зараженной области", "icon": [448, 0], "color": "#a0483a"},
         {"key": "hostages", "name": "Спасение заложников", "icon": [448, 0], "color": "#b8702f"},
-        {"key": "tide", "name": "Прилив скверны", "icon": [448, 0], "color": "#7a3f8c"},
+        {"key": "tide", "name": "Волна скверны", "icon": [448, 0], "color": "#7a3f8c"},
         {"key": "patrol", "name": "Совместный патруль", "icon": [512, 0], "color": "#3c58b8"},
-        {"key": "response", "name": "Особое реагирование", "icon": [512, 0], "color": "#2b8a99"},
+        {"key": "response", "name": "Особые меры", "icon": [512, 0], "color": "#2b8a99"},
         {"key": "challenge", "name": "Испытания", "icon": [512, 0], "color": "#8f43a8"},
         {"key": "nightmare", "name": "Всеобщий кошмар", "icon": [576, 0], "color": "#5b3fa0"}
     ] },
     { title: "Мини-загадки", items: [
         {"key": "maze", "name": "Настенный лабиринт", "icon": [640, 0], "color": "#3c58b8"},
         {"key": "lighting", "name": "Настройка освещения", "icon": [640, 0], "color": "#b8902f"},
-        {"key": "streetscape", "name": "Воссоздание уличной сцены", "icon": [640, 0], "color": "#2f8a55"},
+        {"key": "streetscape", "name": "Воссоздание улиц", "icon": [640, 0], "color": "#2f8a55"},
         {"key": "grid", "name": "Отключение энергосети", "icon": [640, 0], "color": "#a0483a"},
         {"key": "lockbox", "name": "Сейф-головоломка", "icon": [640, 0], "color": "#8f43a8"},
         {"key": "spinotrode", "name": "Перезапуск спинотрода", "icon": [640, 0], "color": "#2b8a99"},
@@ -41,15 +41,15 @@ const CATEGORIES = [
         {"key": "extra", "name": "Дополнительное задание", "icon": [832, 640], "color": "#3a8f9a"}
     ] },
     { title: "Тайники", items: [
-        {"key": "tier1", "name": "Простой сундук", "icon": [768, 0], "color": "#3c58b8"},
-        {"key": "tier2", "name": "Хороший сундук", "icon": [768, 0], "color": "#6d4fc7"},
-        {"key": "tier3", "name": "Роскошный сундук", "icon": [768, 0], "color": "#b8902f"},
+        {"key": "tier1", "name": "Обычный сундук", "icon": [768, 0], "color": "#3c58b8"},
+        {"key": "tier2", "name": "Изысканный сундук", "icon": [768, 0], "color": "#6d4fc7"},
+        {"key": "tier3", "name": "Великолепный сундук", "icon": [768, 0], "color": "#b8902f"},
         {"key": "postbox", "name": "Почтовый ящик", "icon": [768, 0], "color": "#a0483a"},
         {"key": "festive", "name": "Праздничный сундук", "icon": [768, 0], "color": "#2f8a55"}
     ] },
     { title: "Посылки и сплетни", items: [
         {"key": "package", "name": "Потерянная посылка", "icon": [832, 0], "color": "#a2703c", "about": "Верните посылку на почту «Воробей» и получите щедрую награду."},
-        {"key": "gossip", "name": "Уличные сплетни", "icon": [896, 0], "color": "#4b5670", "hidden": true, "about": "Вывески, объявления и мелочи, которые можно осмотреть на улицах."}
+        {"key": "gossip", "name": "Уличные слухи", "icon": [896, 0], "color": "#4b5670", "hidden": true, "about": "Вывески, объявления и мелочи, которые можно осмотреть на улицах."}
     ] },
     { title: "Материалы", items: [
         {"key": "mistletoe", "name": "Серебряная омела", "icon": [960, 0], "color": "#2f8a55", "hidden": true, "dot": true},
@@ -83,7 +83,7 @@ const CATEGORIES = [
         {"key": "latte", "name": "Вторничный латте", "icon": [448, 128], "color": "#a2703c", "hidden": true, "dot": true},
         {"key": "pizza", "name": "Томатная пицца (целая)", "icon": [512, 128], "color": "#a2703c", "hidden": true, "dot": true},
         {"key": "porter", "name": "Пенный портер", "icon": [576, 128], "color": "#a2703c", "hidden": true, "dot": true},
-        {"key": "rosebouquet", "name": "Букет роз «Пылающее сердце»", "icon": [640, 128], "color": "#a2703c", "hidden": true, "dot": true},
+        {"key": "rosebouquet", "name": "Букет роз «Пылкое сердце»", "icon": [640, 128], "color": "#a2703c", "hidden": true, "dot": true},
         {"key": "dahliabouquet", "name": "Букет георгинов «Мотылек и пламя»", "icon": [704, 128], "color": "#a2703c", "hidden": true, "dot": true}
     ] }
 ];
