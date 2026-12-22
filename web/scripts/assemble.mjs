@@ -15,7 +15,7 @@ const site = path.join(root, "_site");
 // исходники, настройки редактора, документация репозитория — не публикуется. Новую папку/файл сайта добавлять сюда.
 const PUBLISH = new Set([
   ".well-known", "api", "cabinet", "css", "data", "db", "design", "fixes", "fonts", "icons", "img", "js", "og", "reports", "updates", "vendor",
-  "404.html", "CNAME", "apple-touch-icon.png", "favicon-120.png", "favicon.ico", "index.html", "llms.txt", "manifest.webmanifest",
+  "404.html", "CNAME", "ads.txt", "apple-touch-icon.png", "favicon-120.png", "favicon.ico", "index.html", "llms.txt", "manifest.webmanifest",
   "og-preview.jpg", "privacy.html", "robots.txt", "sitemap.xml", "sw.js", "ui-feedback.js",
 ]);
 // плюс папки карт и файлы подтверждения прав на сайт (Google, Яндекс и т. п.)

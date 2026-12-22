@@ -1,11 +1,12 @@
 // Загрузочный экран карт — общий для всех игр: сборка вставляет его в каждую страницу карты одинаково.
 // Картинки — <игра>-map/loading.webp и loading-mobile.webp, цвета — css/map-loader.css по data-game,
-// логика — js/map-loader.js (экран) и js/map-boot.js (загрузка данных карты).
+// логика — js/map-screen.js (экран) и js/map-boot.js (загрузка данных карты).
 import { existsSync } from "node:fs";
 import path from "node:path";
 
 const CSS = "/css/map-loader.css?v=2";
-const SCRIPTS = ["/js/map-loader.js?v=1", "/js/map-boot.js?v=2"];
+// Имя без «loader.js»: РСЯ, увидев на странице такой скрипт, не запрашивает объявление.
+const SCRIPTS = ["/js/map-screen.js?v=1", "/js/map-boot.js?v=2"];
 const FONT = "/fonts/noto-serif-cyrillic-italic-400.woff2";
 /** Вертикальный арт — окна не шире 4:5; то же условие в css/map-loader.css. */
 const PORTRAIT = "(max-aspect-ratio: 4/5)";

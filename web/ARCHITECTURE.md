@@ -190,7 +190,7 @@ data/db/<игра>/*.json ───── db_pages.py ──────→ db/
 | `js/bp-map.js`, `css/bp-map.css` | WebGL-карта, тайлы, метки; совместимый с прежним Leaflet интерфейс; поворот `o.bearing` / `setBearing` (CS2: своя сторона снизу); `BPMap.fetchRetry` — загрузка тайлов и `manifest.json` с повторами при сбоях (необязательные `onProgress`/`onRetry` — для загрузочного экрана) |
 | `js/map-core.js` | Общие операции состояния, найденных меток, облачной записи, видимости, категорий и URL |
 | `js/map-boot.js` | Запуск данных карты для всех игр: `MapBoot.start({map, manifest, files, addTiles, prepare})` — параллельная загрузка с повторами, ошибки, «открыть без подложки»; работает и без экрана; накладывает правки автора (`js/marker-edits.js`, §7) |
-| `js/map-loader.js`, `css/map-loader.css` | Загрузочный экран: настоящий взвешенный прогресс, статусы, обрыв связи, закрытие. Про игру не знает; цвет игры — `--c`/`--bg` по `data-game` в CSS |
+| `js/map-screen.js`, `css/map-loader.css` | Загрузочный экран: настоящий взвешенный прогресс, статусы, обрыв связи, закрытие. Про игру не знает; цвет игры — `--c`/`--bg` по `data-game` в CSS |
 | `js/nm-pin.js` | Общий рисунок спрайтов пинов |
 | `js/map-plans.js`, `css/map-plans.css` | Планы помещений поверх карты (Silver Palace): `MapPlans.init({map, plans, base, onChange, busy})`; выход — клик по карте мимо нарисованного этажа или Escape (кнопки «На карту» нет) → `open(id,{floor,fit})`/`close`; картинка этажа — `map.addImageOverlay` (`bp-map.js`) с затемнением, плашка с этажами и «← На карту», Esc. Уровни меток: `levels/levelOf/text/reveal/shows/caption`, открытый план — `MapPlans.current` (§7). Подземная метка (`under`) получает значок «вниз» (`badges → {under}`, `MapExtras.badgeSprite("under")`, слой s=2 в `bp-map.js`) |
 | `js/map-floors.js`, `css/map-floors.css` | Этажи всей карты (Arknights: Endfield, как на endfieldtools.dev): `MapFloors.init({map, floors:{list, tiers}, base, markers, onChange})` → этажи «+2 … −2» со счётчиками сеткой по три в левом верхнем углу (виден только переключатель с текущим этажом, список и панель раскрываются по нажатию), на этаже ≠ 0 — затемнение, картинки планов этажа (`addImageOverlay`), подписи зон, панель «Зоны на этом этаже» и «Скрыть точки других этажей». `state(m)` → on/dim/hide, `dir(m)` → стрелка вверх/вниз на приглушённом пине (рисует игровой `app.js`), `reveal(m)` — нажатие по метке другого этажа переключает этаж |
@@ -558,7 +558,7 @@ href/src во всех HTML) и `node --check` для `js/*.js` и `*-map/js/*.j
 | Состав/порядок боковой панели карт | `web/components/map/map-sidebar.ts`, `js/map-ux.js` (compactSidebar), `css/map-ux.css` §5 |
 | Группы и строки категорий, «Только / Вернуть», подсветка | `css/map-sidebar.css`, `js/map-ux.js` (sbDecorate), `js/map-core.js` (soloState, locateCategory), §17в |
 | Пины и попапы всех игр | `js/nm-pin.js`, `css/map-nm.css`, `js/bp-map.js` |
-| Загрузочный экран карт | `web/lib/map-loader.ts`, `css/map-loader.css`, `js/map-loader.js`, `js/map-boot.js` |
+| Загрузочный экран карт | `web/lib/map-loader.ts`, `css/map-loader.css`, `js/map-screen.js`, `js/map-boot.js` |
 | Ошибка одной игры | Её `js/app.js`, `js/categories.js` и `data/` |
 | Прогресс/синхронизация | `js/map-core.js`, `js/map-extras.js`, игровой `app.js`, `js/script.js` |
 | URL/SEO локаций | `web/lib/maps.ts`, маршруты `(loc)`, `scripts/seo.py` |
