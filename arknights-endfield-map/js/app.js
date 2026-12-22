@@ -192,7 +192,7 @@ function renderFilters() {
 // Спрайт: размер w×h, остриё капельки в точке (ax, ay) — она совпадает с координатой метки.
 const PIN = { w: 48, h: 64, cx: 24, cy: 26, r: 15, ax: 24, ay: 26, hover: 1.15 }; // круг, как у endfieldtools: координата — центр
 // Меток тысячи, и стоят они густо: рисуем их мельче, а при приближении (с z14) — крупнее
-const pinScale = z => z >= mapCfg.pinFull ? 1.05 : z <= mapCfg.minZoom ? 0.62 : 0.62 + 0.43 * (z - mapCfg.minZoom) / (mapCfg.pinFull - mapCfg.minZoom);
+const pinScale = z => z >= mapCfg.pinFull ? 1.3 : z <= mapCfg.minZoom ? 0.78 : 0.78 + 0.52 * (z - mapCfg.minZoom) / (mapCfg.pinFull - mapCfg.minZoom);
 
 // Окна и фильтры (.cp-glyph) берут тот же файл, что и метки на карте: версия спрайта — только в categories.js
 document.documentElement.style.setProperty("--icon-sheet", `url("${ICON_IMG.src}")`);
@@ -208,13 +208,21 @@ function drawIcon(ctx, icon, cx, cy, size) {
 // спрайты уже лежат в WebGL — после загрузки иконок перерисовываем их там
 if (!ICON_IMG.complete) ICON_IMG.addEventListener("load", () => { pinSprites.clear(); if (state.pins) state.pins.redrawSprites(); });
 
-// Как у найденных меток: цвет на 70% к серому
-function desaturate(hex, k) {
-    const n = parseInt(hex.slice(1), 16);
-    const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-    const gray = r * 0.3 + g * 0.59 + b * 0.11;
-    const mix = v => Math.round(v + (gray - v) * k);
-    return `rgb(${mix(r)},${mix(g)},${mix(b)})`;
+// Диск метки: тёмная середина, кольцо цвета группы, снаружи чёрная и светлая кромки — край виден и на снегу, и на тёмной подложке
+function disc(ctx, cx, cy, r, color, core = "#3b3e34", ring = 1.7) {
+    const circle = (rr, fill) => { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
+    circle(r + 3, "rgba(255,255,255,.55)");
+    circle(r + 2, "#090a07");
+    circle(r, color);
+    circle(r - ring, core);
+}
+
+// Значок со светлым ореолом по контуру: тёмные сундуки не сливаются с диском
+function drawGlyph(ctx, icon, cx, cy, size, k) {
+    ctx.save();
+    ctx.shadowColor = "rgba(255,255,255,.9)"; ctx.shadowBlur = 2 * k;
+    drawIcon(ctx, icon, cx, cy, size);
+    ctx.restore();
 }
 
 // Пин метки. o.orb — ороберил в сундуке (подпись под пином, как у источника); o.dir — метка с другого этажа:
@@ -227,16 +235,20 @@ function buildPinSprite(cat, found, o = {}) {
     canvas.width = g.w * k; canvas.height = g.h * k;
     const ctx = getCtx(canvas);
     ctx.scale(k, k);
-    const color = found ? desaturate(def.color, 0.7) : def.color, rim = "rgba(20,14,0,.7)";
 
     if (g === DOT) {
-        NMPin.dot(ctx, g.cx, g.cy, g.r, color, k, rim);
-        drawIcon(ctx, icon, g.cx, g.cy, 15);
+        if (cat === "aurylene") {
+            // значок сам круглый: без цветного диска, во всю ширину до чёрной кромки (в ячейке спрайта он занимает 50 из 64)
+            disc(ctx, g.cx, g.cy, g.r, "#090a07", "#090a07");
+            drawIcon(ctx, icon, g.cx, g.cy, 2 * g.r * ICON_SHEET.cell / 50);
+        } else {
+            disc(ctx, g.cx, g.cy, g.r, def.color);
+            drawGlyph(ctx, icon, g.cx, g.cy, 15, k);
+        }
         if (found) { ctx.font = "700 10px sans-serif"; ctx.fillStyle = "#9be29b"; ctx.fillText("✓", g.cx, g.cy - 14); }
     } else {
-        // круг цвета группы, значок игры как есть — один в один с endfieldtools
-        NMPin.dot(ctx, PIN.cx, PIN.cy, PIN.r, color, k, rim);
-        drawIcon(ctx, icon, PIN.cx, PIN.cy, 26);
+        disc(ctx, PIN.cx, PIN.cy, PIN.r, def.color);
+        drawGlyph(ctx, icon, PIN.cx, PIN.cy, 26, k);
         if (o.orb) {
             // плашка «◆ 30» под остриём: тёмная, цифры цветом игры
             const t = String(o.orb);

@@ -3,13 +3,13 @@
 
 const CATEGORIES = [
     { title: "Сундуки и роботы", items: [
-        {"key": "chest-gorgeous", "name": "Роскошный сундук", "icon": [0, 0], "color": "#ffa500"},
-        {"key": "chest-locked", "name": "Запертый сундук", "icon": [64, 0], "color": "#ffa500"},
-        {"key": "chest-high", "name": "Высокоуровневый сундук", "icon": [128, 0], "color": "#ffa500"},
-        {"key": "chest-normal", "name": "Обычный сундук", "icon": [192, 0], "color": "#ffa500"},
-        {"key": "chest-basic", "name": "Простой сундук", "icon": [256, 0], "color": "#ffa500"},
-        {"key": "chest-equip", "name": "Ящик шаблонов снаряжения", "icon": [320, 0], "color": "#ffa500"},
-        {"key": "chest-supply", "name": "Ящик снабжения", "icon": [384, 0], "color": "#ffa500"},
+        {"key": "chest-gorgeous", "name": "Роскошный сундук", "icon": [0, 0], "color": "#ff4d4d"},
+        {"key": "chest-locked", "name": "Запертый сундук", "icon": [64, 0], "color": "#ff9a1f"},
+        {"key": "chest-high", "name": "Высокоуровневый сундук", "icon": [128, 0], "color": "#b86bff"},
+        {"key": "chest-normal", "name": "Обычный сундук", "icon": [192, 0], "color": "#3fa0ff"},
+        {"key": "chest-basic", "name": "Простой сундук", "icon": [256, 0], "color": "#a7aa9c"},
+        {"key": "chest-equip", "name": "Ящик шаблонов снаряжения", "icon": [320, 0], "color": "#8d8f82"},
+        {"key": "chest-supply", "name": "Ящик снабжения", "icon": [384, 0], "color": "#8d8f82"},
         {"key": "delta-bot", "name": "Дельта-бот", "icon": [448, 0], "color": "#ffa500"},
         {"key": "datalogger", "name": "Протокольный регистратор", "icon": [512, 0], "color": "#ffa500"}
     ] },
@@ -123,7 +123,7 @@ const CATEGORIES = [
         {"key": "depot", "name": "Узел склада", "icon": [320, 384], "color": "#00ced1"}
     ] },
     { title: "Фрагменты истории", items: [
-        {"key": "fragment", "name": "Фрагменты истории", "icon": [384, 384], "color": "#9370db"}
+        {"key": "fragment", "name": "Фрагменты истории", "icon": [384, 384], "color": "#6f8f86"}
     ] },
     { title: "Испытания и механизмы", items: [
         {"key": "challenge", "name": "Вход в испытание", "icon": [448, 384], "color": "#ffa500"},
@@ -137,8 +137,8 @@ const CATEGORIES = [
         {"key": "term-mark-p-domain-sewage-treat-plant", "name": "Узел рафинирования", "icon": [832, 384], "color": "#00ced1"}
     ] },
     { title: "Подземелья", items: [
-        {"key": "rift", "name": "Протокольный разлом", "icon": [896, 384], "color": "#9370db"},
-        {"key": "rematch", "name": "Реванш", "icon": [960, 384], "color": "#9370db"}
+        {"key": "rift", "name": "Протокольный разлом", "icon": [896, 384], "color": "#6f8f86"},
+        {"key": "rematch", "name": "Реванш", "icon": [960, 384], "color": "#6f8f86"}
     ] },
     { title: "Враги", items: [
         {"key": "enemy", "name": "Враги", "icon": [0, 448], "color": "#dc143c", "track": false, "hidden": true, "dot": true}

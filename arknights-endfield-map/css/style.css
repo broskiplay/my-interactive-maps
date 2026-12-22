@@ -379,3 +379,11 @@ body:has(#sidebar.collapsed) #sidebar-toggle-btn { left: 0; }
 .aef-loot img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
 .aef-loot span { font-size: 15px; line-height: 1.2; color: var(--ink); }
 .aef-loot b { font: 700 14px var(--font-display); color: #fef01b; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+
+/* Окно метки: рядом с названием крупный значок игры, без кружка метки */
+html .bp-card .bp-card-cat > :is(.bp-card-icon, .bp-card-pic.is-cat) { width: 44px; height: 44px; background: none; border: 0; box-shadow: none; border-radius: 0; }
+html .bp-card .bp-card-cat > :is(.bp-card-icon, .bp-card-pic.is-cat) > .cp-glyph { width: 44px; height: 44px; }
+
+/* Легенда сундуков в списке: полоска того же цвета, что кольцо на карте */
+html[data-game="endfield"] .filter-item[data-cat^="chest-"] .cp-filter-icon { position: relative; }
+html[data-game="endfield"] .filter-item[data-cat^="chest-"] .cp-filter-icon::after { content: ""; position: absolute; top: 0; bottom: 0; right: -2px; width: 2px; background: var(--c); }
