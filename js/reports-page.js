@@ -211,12 +211,15 @@
             btn.textContent = src ? (box.classList.contains("is-clear") ? "Скрыть" : "Показать скриншот") : errs.has(key) ? "Не загрузилось: " + errs.get(key) : "Загрузка…";
         };
         const now = () => box._tok === tok && box._sync(chosen(g).key);
-        g.items.forEach(x => shots.image(x).then(src => {
+        const get = x => shots.image(x).then(src => {
             srcs.set(x.key, src);
             const t = tiles.find(y => y.dataset.pick === x.key);
             if (t) { const im = t.querySelector("img"); im.src = src; im.hidden = false; }
             now();
-        }, e => { errs.set(x.key, errText(e)); now(); }));
+        }, e => { errs.set(x.key, errText(e)); now(); });
+        // сначала выбранный, остальные миниатюры — по одной: все разом тормозят и его
+        const first = chosen(g);
+        g.items.filter(x => x !== first).reduce((p, x) => p.then(() => box._tok === tok && get(x)), get(first));
         now();
     }
 
@@ -494,26 +497,50 @@
         $("rq-app").hidden = $("rq-tools").hidden = !!html;
         if (html && isOpen()) closeView();
     }
+    function warn(text) {
+        $("rq-warn").hidden = !text;
+        $("rq-warn").textContent = text;
+    }
+    // Сообщения показываются сразу, скриншоты добавляются, когда ответит сервер (он ходит на Яндекс Диск и заметно медленнее)
+    const isPic = x => x.kind === "shot" || x.kind === "marker";
     async function load() {
-        const my = ++run, [texts, pics] = await Promise.allSettled([source.load(), shots.load()]);
-        if (my !== run) return;
-        if (texts.status === "rejected") {
-            const e = texts.reason, user = fb.auth().currentUser;
+        const my = ++run, pics = shots.load();
+        pics.catch(() => {});   // разбираем ниже, после сообщений
+        let texts;
+        try {
+            texts = await source.load();
+        } catch (e) {
+            if (my !== run) return;
+            const user = fb.auth().currentUser;
             gate(e.code === "permission-denied" || /permission/i.test(errText(e))
                 ? `<p>У этого аккаунта нет доступа к очереди. Доступ задаётся правилами Firestore. Идентификатор аккаунта: <code>${esc(user ? user.uid : "—")}</code></p><button type="button" class="rq-b" data-auth="out">Выйти</button>`
                 : `<p>Очередь не загрузилась: ${esc(errText(e))}</p><button type="button" class="rq-b is-main" data-auth="retry">Повторить</button>`);
             return;
         }
-        const lost = pics.status === "rejected";
-        const warn = lost ? "Скриншоты не загрузились: " + errText(pics.reason)
-            : pics.value.disk ? "" : "Нет доступа к Яндекс Диску: новые скриншоты не сохраняются. Скорее всего, истёк ключ доступа, его нужно выпустить заново.";
-        $("rq-warn").hidden = !warn;
-        $("rq-warn").textContent = warn;
-        items = texts.value.items.concat(lost ? [] : pics.value.items).sort(byTime);
+        if (my !== run) return;
+        items = texts.items.concat(items.filter(isPic)).sort(byTime);   // при обновлении прежние скриншоты не пропадают
+        warn("Скриншоты загружаются…");
         gate("");
         render();
-        texts.value.synced.then(n => { if (n && my === run) say("Добавлено в журнал исправлений (в работе): " + n); },
+        texts.synced.then(n => { if (n && my === run) say("Добавлено в журнал исправлений (в работе): " + n); },
             e => say("Журнал не обновился: " + errText(e) + " — проверьте правила Firestore для коллекции fixes"));
+        try {
+            const r = await pics;
+            if (my !== run) return;
+            warn(r.disk ? "" : "Нет доступа к Яндекс Диску: новые скриншоты не сохраняются. Скорее всего, истёк ключ доступа, его нужно выпустить заново.");
+            items = items.filter(x => !isPic(x)).concat(r.items).sort(byTime);
+        } catch (e) {
+            if (my === run) warn("Скриншоты не загрузились: " + errText(e));
+            return;
+        }
+        // перерисовка не должна сбивать набор заметки или поиска
+        const el = document.activeElement, id = el && el.id, at = el && el.selectionStart;
+        render();
+        const next = id && $(id);
+        if (next && next !== document.activeElement) {
+            next.focus({ preventScroll: true });
+            if (at != null) next.setSelectionRange(at, at);
+        }
     }
     function onUser(user) {
         run++;

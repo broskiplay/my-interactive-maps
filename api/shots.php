@@ -115,9 +115,9 @@ try {
     // ---------- Дальше — только автор сайта ----------
     if (!is_owner($user)) fail(403, 'owner', 'Нет доступа');
 
+    // файлы из корзины удаляют accept, reject и block: в queue это задерживало бы открытие страницы
     if ($a === 'count') reply(array('count' => (int) q($db, 'SELECT COUNT(*) FROM queue WHERE ready = 1')->fetchColumn() + suggest_count($db)));
     if ($a === 'queue') {
-        sweep($db, $disk);
         $items = q($db, 'SELECT id, g, map, marker, title, uid, bytes, at, repl FROM queue WHERE ready = 1 ORDER BY g, map, marker, at')->fetchAll();
         foreach ($items as &$it) {
             $game = isset($games[$it['g']]) ? $games[$it['g']] : null;
@@ -126,7 +126,11 @@ try {
             $it['href'] = $map ? $map['href'] : '/' . $it['g'] . '-map/';
         }
         unset($it);
-        reply(array('items' => array_merge($items, suggest_items($db, $games)), 'disk' => $disk->ok()));
+        // проверка доступа — запрос к Яндексу, удачную помним час
+        $mark = $private . '/yadisk.ok';
+        $ok = is_file($mark) && time() - filemtime($mark) < 3600;
+        if (!$ok && ($ok = $disk->ok())) @touch($mark);
+        reply(array('items' => array_merge($items, suggest_items($db, $games)), 'disk' => $ok));
     }
     if (preg_match(SUGGEST_ID, post('id'))) suggest_review($db, $disk, $public, $games, $a);
 
