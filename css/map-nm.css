@@ -364,6 +364,7 @@ html[data-game] #sidebar .bp-keys-link, html[data-game] #sidebar .bp-keys-link:h
 .bp-picking, .bp-picking .leaflet-interactive { cursor: crosshair !important; }
 .bp-suggest {
     position: fixed; left: 50%; bottom: 18px; z-index: 1200; transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); box-sizing: border-box;
+    max-height: calc(100dvh - 36px - var(--bx-dock, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain;
     padding: 14px 16px; border-radius: var(--radius-xl); background: var(--sp-base); color: var(--sp-text);
     box-shadow: var(--sp-drop), 0 0 0 1px color-mix(in srgb, var(--sp-accent) 30%, transparent);
 }

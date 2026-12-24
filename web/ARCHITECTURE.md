@@ -298,6 +298,8 @@ NM-пины → Firebase lazy → MapExtras → MapCore → слои → игр�
   ≤1920 px в `/assets/user-assets/popups/<игра>/` (эту папку rsync при публикации не трогает), прочие заявки метки
   удаляются. Очередь, принятые и блокировки — `~/broskiplay.ru/shots.sqlite`, токен Диска — `~/broskiplay.ru/yadisk.token`
   (оба вне public_html). Игры, карты и их адреса сервер берёт из `data/progress-maps.json` (исключения — `$CLOSED`).
+  «Редактировать» под превью во всех формах выбора снимка (`UserShots.edit`/`editButton`) лениво грузит `js/shot-editor.js` +
+  `css/shot-editor.css` (обрезка, замазывание, пометки в браузере; `?v=` — в загрузчике в `js/user-shots.js`).
   Новая игра: подключить `user-shots.css/js` и `UserShots.init` в её `app.js`; папка на Диске создаётся сама. Нет PHP (GitHub Pages) — кнопки нет. Описано в `privacy.html#screenshots`.
   «Неправильное изображение»: кнопка в окне «Сообщить об ошибке» (`reportError` в `js/map-extras.js`, только у метки с изображением, нужен
   `UserShots.current.canReplace`) + по желанию свой скриншот (вход Google, согласие). Уходит `a=send … replace=1` (`queue.repl = 1`) и обычное

@@ -80,13 +80,14 @@
             document.body.appendChild(dlg);
             const $ = s => dlg.querySelector(s);
             const input = $('input[type="file"]'), ok = $('input[type="checkbox"]'), img = $(".us-drop img"), send = $(".us-send"), msg = $(".us-msg");
-            let file = null, busy = false, preview = "";
+            let file = null, busy = false, preview = "", editBtn = null;
             const say = (text, bad) => { msg.textContent = text; msg.classList.toggle("is-bad", !!bad); };
             const update = () => {
                 $(".us-guest").hidden = !!user;
                 $(".us-fields").hidden = send.hidden = !user;
                 send.disabled = busy || !file || !ok.checked || blocked;
-                input.disabled = ok.disabled = busy || blocked;
+                input.disabled = ok.disabled = editBtn.disabled = busy || blocked;
+                editBtn.hidden = !file;
                 if (user && blocked) say("Отправка скриншотов для вашего аккаунта закрыта", true);
             };
             const setFile = f => {
@@ -101,6 +102,7 @@
             img.onerror = () => { if (file) { setFile(null); say("Файл не открывается как изображение", true); } };
             input.addEventListener("change", () => setFile(input.files[0]));
             paste(input, setFile, text => say(text, true));
+            editBtn = editButton(input.closest("label"), input, () => file, setFile, text => say(text, true));
             ok.addEventListener("change", update);
             // горячие клавиши карты не должны срабатывать, пока открыта форма
             dlg.addEventListener("keydown", e => e.stopPropagation());
@@ -177,6 +179,62 @@
     /** Подходит ли файл для отправки: текст ошибки или пустая строка. */
     const check = f => f && !TYPES.includes(f.type) ? "Подходят только PNG, JPG, JPEG и WebP" : f && f.size > MAX ? "Файл больше 20 МБ — выберите поменьше" : "";
 
+    // Редактор снимка (js/shot-editor.js) — общий для всех форм, его файлы подгружаются при первом нажатии «Редактировать»
+    let loading = null, editing = false; // editing — пока грузится и открыт редактор, вставка из буфера не должна менять файл формы
+    const done = new WeakSet(); // файлы, прошедшие «Готово»: рамку на UID второй раз не предлагаем — снимок мог быть обрезан, а рамка снята намеренно
+    function loadEditor() {
+        if (window.ShotEditor) return Promise.resolve();
+        if (loading) return loading;
+        const add = (tag, props) => new Promise((resolve, reject) => {
+            const el = Object.assign(document.createElement(tag), props);
+            el.onload = resolve;
+            el.onerror = () => { el.remove(); reject(new Error("load")); };
+            document.head.appendChild(el);
+        });
+        const css = document.querySelector('link[href^="/css/shot-editor.css"]') ? null : add("link", { rel: "stylesheet", href: "/css/shot-editor.css?v=1" });
+        return loading = Promise.all([css, add("script", { src: "/js/shot-editor.js?v=1" })])
+            .then(() => { if (!window.ShotEditor) throw new Error("load"); })
+            .catch(() => { loading = null; throw new Error("Редактор не загрузился — проверьте интернет и нажмите ещё раз"); });
+    }
+
+    /** Открыть снимок в редакторе: File — результат (без изменений тот же file), null — отмена или форма уже не ждёт ответа (alive() → false). */
+    async function edit(file, { alive } = {}) {
+        if (editing) return null;
+        editing = true;
+        try {
+            await loadEditor();
+            if (alive && !alive()) return null;
+            // у Silver Palace место UID известно: редактор сам ставит на него рамку до обрезки
+            const out = await window.ShotEditor.open(file, { uidCorner: /\/silver-palace-map\//.test(location.pathname) && !done.has(file) })
+                .catch(e => { throw new Error(e && e.message || "Не получилось открыть снимок в редакторе"); });
+            if (out) done.add(out);
+            return out;
+        } finally { editing = false; }
+    }
+
+    // Кнопка «Редактировать» под превью (после anchor); показывает и прячет её форма (hidden).
+    // get() — выбранный сейчас файл, take(файл) — то же, что делает выбор файла; say(текст) — ошибка под полями;
+    // kept() — «Готово» без правок: файл прежний, но рамку, предложенную редактором, могли снять.
+    function editButton(anchor, input, get, take, say, kept) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "us-btn us-edit";
+        btn.textContent = "Редактировать";
+        btn.addEventListener("click", async () => {
+            const file = get(), alive = () => btn.isConnected && !btn.disabled && get() === file; // disabled — форма уже отправляется
+            if (!file) return;
+            try {
+                const out = await edit(file, { alive });
+                if (!out || !alive()) return;
+                if (out === file) { if (kept) kept(); return; }
+                input.value = ""; // иначе повторный выбор исходного файла не сбросит правки
+                take(out);
+            } catch (e) { say(e.message); }
+        });
+        anchor.after(btn);
+        return btn;
+    }
+
     // Картинка из буфера для любого выбора файла: Ctrl+V, пока форма открыта, и кнопка под полем (на телефоне клавиш нет).
     // input — <input type="file"> внутри окна (dialog или .bp-suggest), take(файл) — то же, что делает выбор файла; say(текст) — ошибка под полями.
     function paste(input, take, say) {
@@ -185,7 +243,7 @@
         const onPaste = e => {
             if (!form.isConnected) return document.removeEventListener("paste", onPaste);
             const top = document.querySelector("dialog[open]");
-            if (!usable() || top && top !== form) return;
+            if (editing || !usable() || top && top !== form) return;
             // в поле ввода скопированный текст вставляется как обычно, даже если рядом с ним в буфере картинка
             if (e.target.closest && e.target.closest("textarea, input[type=text]") && e.clipboardData.types.includes("text/plain")) return;
             const f = [...e.clipboardData.files].find(x => x.type.startsWith("image/"));
@@ -210,5 +268,5 @@
         input.closest("label").after(btn);
     }
 
-    window.UserShots = { init, check, paste, current: null };
+    window.UserShots = { init, check, paste, edit, editButton, current: null };
 })();

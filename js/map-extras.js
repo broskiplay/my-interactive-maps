@@ -823,10 +823,11 @@
         suggestUi = { bar, layers: [], onClick: null };
         const $ = s => bar.querySelector(s);
         const ta = $("textarea"), send = $(".bp-suggest-send"), msg = $(".bp-suggest-msg");
-        let wrong = false, wrongCat = false, wrongLvl = false, file = null, preview = "", busy = false, off = null, uploaded = false;
+        let wrong = false, wrongCat = false, wrongLvl = false, file = null, preview = "", busy = false, off = null, uploaded = false, editBtn = null;
         const say = (t, bad) => { msg.textContent = t; msg.hidden = !t; msg.classList.toggle("is-bad", !!bad); };
         const update = () => {
             if (shots) {
+                if (editBtn) { editBtn.hidden = !file; editBtn.disabled = busy; }
                 $(".bp-suggest-ok").hidden = !file;
                 $(".bp-suggest-login").hidden = !file || shots.signedIn();
             }
@@ -851,6 +852,8 @@
             // автору очередь и согласие не нужны: вместо них — его окно замены скриншота (js/marker-edits.js)
             const own = f => { if (!window.BPOwner || !window.MarkerEdits || !MarkerEdits.addShot(id, true, f)) return false; cancelSuggest(); return true; };
             US.paste(input, f => { if (own(f)) return; if (!wrong) chip.click(); setFile(f); }, text => say(text, true));
+            editBtn = US.editButton(input.closest("label"), input, () => file, setFile, text => say(text, true));
+            editBtn.hidden = true;
             $(".bp-suggest-ok input").addEventListener("change", update);
             $(".bp-suggest-login button").addEventListener("click", () => shots.login());
             chip.addEventListener("click", () => {
@@ -1038,7 +1041,7 @@
         ui.bar.dispatchEvent(new Event("bp-suggest-close"));
         ui.bar.remove();
     }
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && suggestUi && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) cancelSuggest(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && suggestUi && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !e.target.closest?.("dialog")) cancelSuggest(); });
 
     window.MapExtras = {
         fitPopup: () => context && fitPopup(context.map()), progressCard, mapsProgress, settingsSync, marks, badges, focusMode, hotkeys,

@@ -326,6 +326,9 @@
 
     function changeShot(m, has, first) { // first — файл, который уже вставили из буфера
         let blob = null, url = "", point = null; // point — середина UID в долях кадра; null — обычное место игры
+        // после редактора угол сам не замазываем: снимок мог быть обрезан, а рамка — уже запечена или снята намеренно
+        let edited = false;
+        const corner = () => UID_CORNER && !edited;
         const dlg = dialog({
             title: has ? "Сменить скриншот" : "Добавить скриншот", name: m.title, action: has ? "Заменить" : "Добавить",
             body: `<label class="us-drop"><input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"><span><b>Выбрать изображение</b><small>или вставить из буфера · PNG, JPG, WebP до 20 МБ</small></span></label>` +
@@ -334,7 +337,7 @@
                 `<p class="us-hint">Водяной знак добавится сам.${has ? " Прежний скриншот удалится." : ""}</p>`,
             async onSave() {
                 if (!blob) throw new Error("Выберите изображение");
-                if (hide.checked && !point && !UID_CORNER) throw new Error("Нажмите на снимке, где написан UID, или снимите галочку");
+                if (hide.checked && !point && !corner()) throw new Error("Нажмите на снимке, где написан UID, или снимите галочку");
                 const uid = !hide.checked ? "none" : point ? point.map(v => v.toFixed(4)).join(",") : "";
                 await send(m.id, { a: "shot", uid, file: blob });
                 say("Скриншот обновлён — у всех появится в течение минуты");
@@ -344,20 +347,32 @@
         // та же рамка, что посчитает shot_hide() на сервере
         function frame() {
             const W = img.naturalWidth, H = img.naturalHeight, s = Math.min(W / 1920, H / 1080);
-            box.hidden = !W || !hide.checked || (!point && !UID_CORNER);
+            box.hidden = !W || !hide.checked || (!point && !corner());
             if (box.hidden) return;
             const r = point ? [point[0] * W - 90 * s, point[1] * H - 20 * s, 180 * s, 40 * s] : [34 * s, H - 38 * s, 160 * s + (W - 1920 * s) / 2, 38 * s];
             box.style.cssText = `left:${r[0] / W * 100}%;top:${r[1] / H * 100}%;width:${r[2] / W * 100}%;height:${r[3] / H * 100}%`;
         }
-        function setFile(f) {
+        function setFile(f, fromEditor) {
             if (!f) return;
             if (!TYPES.includes(f.type)) return dlg.say("Подходят только PNG, JPG и WebP", true);
             if (f.size > MAX) return dlg.say("Файл больше 20 МБ — выберите поменьше", true);
             URL.revokeObjectURL(url);
+            // точка относилась к прежнему кадру: если она была, просим показать UID заново; новый файл — снова как при открытии формы
+            if (UID_CORNER && fromEditor) hide.checked = !!point || edited && hide.checked;
+            else if (UID_CORNER && edited) hide.checked = true;
+            edited = !!fromEditor;
             blob = f; point = null; url = URL.createObjectURL(f); img.src = url;
             dlg.querySelector(".us-shot").hidden = false;
             dlg.querySelector(".us-drop b").textContent = "Выбрать другое";
+            dlg.say(UID_CORNER && edited && hide.checked ? "Нажмите на снимке, где написан UID, или снимите галочку" : "");
+        }
+        // «Готово» без правок на Silver Palace — рамку редактора сняли
+        function keptFile() {
+            if (!corner()) return;
+            edited = true;
+            if (!point) hide.checked = false;
             dlg.say("");
+            frame();
         }
         img.addEventListener("load", frame);
         img.addEventListener("error", () => { blob = null; dlg.querySelector(".us-shot").hidden = true; dlg.say("Файл не открывается как изображение", true); });
@@ -373,7 +388,10 @@
             else dlg.say("");
         });
         input.addEventListener("change", () => setFile(input.files[0]));
-        if (window.UserShots) UserShots.paste(input, setFile, text => dlg.say(text, true));
+        if (window.UserShots) {
+            UserShots.paste(input, setFile, text => dlg.say(text, true));
+            UserShots.editButton(dlg.querySelector(".us-frame"), input, () => blob, f => setFile(f, true), text => dlg.say(text, true), keptFile);
+        }
         dlg.addEventListener("close", () => URL.revokeObjectURL(url));
         setFile(first);
     }
@@ -479,7 +497,7 @@
     }
     function addForm(pos) {
         const mine = !window.BPOwner; // игрок: предложение, а не готовая метка
-        let blob = null, url = "", icon = "";
+        let blob = null, url = "", icon = "", edited = false; // edited — снимок прошёл редактор: угол на сервере не замазываем
         const groups = CATEGORIES.map(g => g.title);
         const opts = catOptions(), levels = levelsAt(pos);
         const dlg = dialog({
@@ -522,7 +540,7 @@
                     say("Спасибо! Предложение отправлено на проверку");
                     return;
                 }
-                if (blob) Object.assign(set, { file: blob, uid: UID_CORNER ? "" : "none" });
+                if (blob) Object.assign(set, { file: blob, uid: UID_CORNER && !edited ? "" : "none" });
                 await send(null, set);
                 say("Метка добавлена — у всех появится в течение минуты");
             }
@@ -566,11 +584,12 @@
         sel.addEventListener("change", toggle);
         toggle(); drawIcons(); // значки рисуем сразу: «Новая категория» может понадобиться в любой момент
         const input = dlg.querySelector('input[type="file"]'), img = dlg.querySelector(".us-frame img");
-        function setFile(f) {
+        function setFile(f, fromEditor) {
             if (!f) return;
             if (!TYPES.includes(f.type)) return dlg.say("Подходят только PNG, JPG и WebP", true);
             if (f.size > MAX) return dlg.say("Файл больше 20 МБ — выберите поменьше", true);
             URL.revokeObjectURL(url);
+            edited = !!fromEditor;
             blob = f; url = URL.createObjectURL(f); img.src = url;
             dlg.querySelector(".us-shot").hidden = false;
             dlg.querySelector(".us-drop b").textContent = "Выбрать другой скриншот";
@@ -578,7 +597,10 @@
         }
         img.addEventListener("error", () => { blob = null; dlg.querySelector(".us-shot").hidden = true; dlg.say("Файл не открывается как изображение", true); });
         input.addEventListener("change", () => setFile(input.files[0]));
-        if (window.UserShots) UserShots.paste(input, setFile, text => dlg.say(text, true));
+        if (window.UserShots) {
+            UserShots.paste(input, setFile, text => dlg.say(text, true));
+            UserShots.editButton(dlg.querySelector(".us-frame"), input, () => blob, f => setFile(f, true), text => dlg.say(text, true), () => { edited = true; });
+        }
         dlg.addEventListener("close", () => URL.revokeObjectURL(url));
         dlg.querySelector('[name="title"]').focus();
     }
