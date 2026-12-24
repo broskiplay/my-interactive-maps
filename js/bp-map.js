@@ -714,6 +714,8 @@
 
         M.openPopup = opts => {
             M.closePopup();
+            // поиск снимает фокус с поля раньше, чем долетит карта и откроется окно, — тогда возвращаемся к тому, что было в фокусе последним
+            const from = document.activeElement === document.body ? lastFocus : document.activeElement;
             const p = new Popup(opts);
             popup = M._popup = p;
             p._map = M;
@@ -723,6 +725,14 @@
             p.layout();
             p.choose();
             p.place();
+            // окно метки — диалог; открытое с клавиатуры получает фокус и возвращает его при закрытии
+            if (p.card) {
+                const w = p._wrapper, title = w.querySelector("h3");
+                w.setAttribute("role", "dialog");
+                w.setAttribute("aria-label", title ? title.textContent : "Метка");
+                w.tabIndex = -1;
+                if (byKey) { p._from = from; w.focus({ preventScroll: true }); }
+            }
             fire("popupopen", { popup: p });
             p.pan();
             p.fitUntil = Date.now() + 1500;
@@ -749,7 +759,9 @@
             popup = M._popup = null;
             if (p._ro) p._ro.disconnect();
             p._map = null;
+            const back = p._from && p._from.isConnected && p._container.contains(document.activeElement);
             p._container.remove();
+            if (back) p._from.focus({ preventScroll: true });
             if (p._ring) p._ring.remove();
             fire("popupclose", { popup: p });
             return M;
@@ -1118,6 +1130,21 @@
         whenReady(setup);
         return api;
     }
+
+    // Чем пользуются сейчас — клавиатурой или указателем
+    let byKey = false, lastFocus = null;
+    document.addEventListener("focusin", e => { if (!e.target.closest(".leaflet-popup")) lastFocus = e.target; });
+    document.addEventListener("keydown", () => { byKey = true; }, true);
+    document.addEventListener("pointerdown", () => { byKey = false; }, true);
+    // «К карте» и «К поиску меток» в начале страницы (web/components/map/map-shell.tsx). Кнопки, а не ссылки: у страниц локаций <base>
+    document.addEventListener("click", e => {
+        const b = e.target.closest("[data-skip]"),
+            // селекторы через запятую — по очереди: querySelector с общим списком вернул бы #map раньше его canvas
+            t = b && b.dataset.skip.split(",").map(s => document.querySelector(s)).find(Boolean);
+        if (!t) return;
+        if (t.tabIndex < 0) t.tabIndex = -1;
+        t.focus();
+    });
 
     window.BPMap = { create, Browser, popupWidth, belowOn, fetchRetry };
 })();

@@ -20,7 +20,7 @@ export function mapLoader(folder: string): { head: string; html: string; scripts
   const artM = `/${folder}/loading-mobile.webp`;
   for (const f of [art, artM]) if (!existsSync(path.join(process.cwd(), "..", f))) throw new Error(`нет картинки загрузочного экрана: ${f}`);
   const image = (href: string, media: string) =>
-    `<link rel="preload" as="image" type="image/webp" href="${href}" media="${media}" fetchpriority="high">`;
+    `<link rel="preload" as="image" type="image/webp" href="${href}" media="${media}">`;
   const tiles = TILES_TEXT[folder] ? ` data-tiles-text="${TILES_TEXT[folder]}"` : "";
   return {
     // тёмный фон до стилей — вместо белой вспышки
@@ -33,7 +33,7 @@ export function mapLoader(folder: string): { head: string; html: string; scripts
     html: `<div id="map-loader" class="bpl" data-state="load"${tiles} style="--art:url(${art});--art-m:url(${artM})">
     <picture>
         <source media="${PORTRAIT}" srcset="${artM}" width="936" height="1664">
-        <img class="bpl-art" src="${art}" width="1664" height="936" alt="" decoding="async" fetchpriority="high">
+        <img class="bpl-art" src="${art}" width="1664" height="936" alt="" decoding="async">
     </picture>
     <div class="bpl-hud">
         <div class="bpl-row">

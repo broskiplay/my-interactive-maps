@@ -3,6 +3,7 @@ import { LegacyScripts } from "@/components/shell/legacy-scripts";
 import { props, RawHead } from "@/components/shell/raw-head";
 import { Rail } from "@/components/shell/rail";
 import { TOPBAR_SCRIPTS, Topbar } from "@/components/shell/topbar";
+import { bundleStyles } from "@/lib/css-bundle";
 import { dbHref, findGames, mapPage } from "@/lib/maps";
 import { parseSidebar } from "@/lib/sidebar";
 import { sidebarHtml } from "./map-sidebar";
@@ -21,12 +22,14 @@ export function MapDocument({ folder, mapId, children }: { folder: string; mapId
   const p = mapPage(folder, mapId);
   // bp-sb (компактная панель, css/map-ux.css) — с первой отрисовки, а не после js/map-ux.js: иначе панель перестраивается на глазах (CLS)
   const cls = [p.htmlAttrs.class, "bp-sb"].filter((c) => typeof c === "string" && c).join(" ");
+  const head = bundleStyles([
+    ...p.head.filter((tag) => !(typeof tag.attrs.href === "string" && tag.attrs.href.includes("/css/ui-system.css"))),
+    ...["/css/shell.css?v=dark24", "/css/ui-system.css?v=dark6"].map((href) => ({ tag: "link", attrs: { rel: "stylesheet", href } })),
+  ]);
   return (
     <html {...props({ ...p.htmlAttrs, class: cls })}>
       <head>
-        <RawHead tags={p.head.filter((tag) => !(typeof tag.attrs.href === "string" && tag.attrs.href.includes("/css/ui-system.css")))} />
-        <link rel="stylesheet" href="/css/shell.css?v=dark23" />
-        <link rel="stylesheet" href="/css/ui-system.css?v=dark6" />
+        <RawHead tags={head} />
         {/* скрипты движка подключаются только после гидратации (LegacyScripts) — качаем их заранее, параллельно с Next */}
         {[PWA, ...p.scripts].map((src) => (
           <link key={src} rel="preload" as="script" href={src} fetchPriority="low" />
@@ -50,6 +53,8 @@ export function MapBody({ folder, mapId }: { folder: string; mapId: string | nul
   return (
     <>
       <div dangerouslySetInnerHTML={{ __html: p.loader }} />
+      <button type="button" className="bx-skip" data-skip="#map canvas, #map">К карте</button>
+      {sb?.search ? <button type="button" className="bx-skip" data-skip="#search-input">К поиску меток</button> : null}
       <div className="bx-app bx-app-map">
         {sb?.search ? <Topbar search={<MarkerSearch html={sb.search} hint={sb.hint} />} searchLabel="Найти метку" /> : <Topbar games={findGames()} />}
         <Rail active="games" dbHref={dbHref(folder)} />

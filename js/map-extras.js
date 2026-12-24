@@ -173,6 +173,7 @@
             return cache;
         };
         const save = () => { const all = load(); Object.keys(all).length ? LS.set(cacheKey, JSON.stringify(all)) : LS.del(cacheKey); };
+        window.addEventListener("storage", e => { if (e.key === cacheKey) cacheKey = null; }); // записала соседняя вкладка
         return {
             get: id => load()[String(id)] || "",
             set(id, v) { const all = load(), c = cleanVal(v); if (c) all[String(id)] = c; else delete all[String(id)]; save(); },
@@ -190,6 +191,10 @@
                     if ((was[id] || "") === (local[id] || "")) return; // на этом устройстве не трогали
                     if (local[id]) next[id] = local[id]; else delete next[id];
                     changed = true;
+                });
+                // отметки гостя: чего в облаке нет — добавляем, облачное не перебиваем
+                if (typeof localIsGuest === "function" && localIsGuest()) Object.keys(local).forEach(id => {
+                    if (!next[id]) { next[id] = local[id]; changed = true; }
                 });
                 cache = next;
                 save();

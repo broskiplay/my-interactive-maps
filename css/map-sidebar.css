@@ -129,6 +129,12 @@ html.bp-sb[data-game] #sidebar[data-bp-cards] {
 
     :is(.filter-item, .filter-locate, .bp-only, .group-toggle, .bp-gcol):focus-visible { outline: 2px solid var(--sp-accent); outline-offset: -1px; }
 
+    /* пальцем: область нажатия больше самой кнопки, вид не меняется */
+    @media (pointer: coarse), (max-width: 700px) {
+        :is(.bp-only, .group-toggle, .filter-locate) { position: relative; }
+        :is(.bp-only, .group-toggle, .filter-locate)::after { content: ""; position: absolute; inset: -8px -2px; }
+    }
+
     .filters-note { display: none; } /* «двойной клик — показать только её»: рядом кнопка «Только» */
     :is(.bp-credit, .bp-about) { margin-inline: var(--sb-pad); }
     .scroll-body > :last-child:not(.sidebar-collapse-mobile) { margin-bottom: 12px; }

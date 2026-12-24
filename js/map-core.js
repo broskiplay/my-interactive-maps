@@ -33,6 +33,28 @@ const unsyncedKey = () => "bp_cloud_base:" + foundKey();
 const signedInBefore = () => { try { return localStorage.getItem("bp_signed_in") === "1"; } catch (e) { return false; } };
 const mineSigns = () => state.markers.filter(m => m.user).map(m => [String(m.id), JSON.stringify([m.title, m.desc, m.cat, m.pos])]);
 
+// Отметки в этом браузере, которых ещё нет в облаке: сделаны без входа (или карта здесь ни разу не синхронизировалась).
+// Их объединяем с облачными, а не заменяем ими. Данные другого аккаунта не подмешиваем.
+const syncedKey = () => "bp_synced:" + foundKey();
+const guestKey = () => "bp_guest:" + foundKey(); // были правки без входа — в том числе после выхода из аккаунта
+function localIsGuest() {
+    if (!cloud.user) return false;
+    const synced = LS.read(syncedKey(), ""), owner = synced || LS.read("bp_cloud_uid", "");
+    if (owner && owner !== cloud.user.uid) return false;
+    return !synced || !!LS.read(guestKey(), 0);
+}
+
+// Две вкладки одной карты: подхватываем записанное соседней, иначе следующее сохранение затрёт её отметки
+window.addEventListener("storage", e => {
+    if (typeof state === "undefined" || !state.loaded || !e.key) return;
+    if (e.key === foundKey()) loadFound();
+    else if (typeof userKey === "function" && e.key === userKey()) state.markers = state.markers.filter(m => !m.user).concat(loadUserMarkers());
+    else return;
+    buildMarkers();
+    renderFilters();
+    renderProgress();
+});
+
 /** Запомнить, что было на карте до правок этого визита. Вызывает app.js, когда метки готовы. */
 function cloudBase() {
     const kept = signedInBefore() && LS.read(unsyncedKey(), null), ok = kept && Array.isArray(kept.found) && Array.isArray(kept.mine);
@@ -44,6 +66,7 @@ function cloudBase() {
 }
 
 function cloudPush(col, data) {
+    if (!cloud.user && !signedInBefore()) LS.write(guestKey(), "1");
     if (!cloud.db || !cloud.user || cloud.synced !== cloud.user.uid) {
         if (!cloud.base || !(cloud.user || signedInBefore())) return; // гость: прогресс только в этом браузере
         if (!cloud.unsynced) {
@@ -86,11 +109,12 @@ function mergeLocalEdits(cloudSet) {
         cloud.base = null; cloud.mine = null;
         marks.snapshot();
     }
-    const base = cloud.base;
+    // без точки отсчёта (вышли и снова вошли, не перезагружая карту) отметки без входа только добавляются
+    const guest = localIsGuest(), base = cloud.base || (guest ? new Set() : null);
     cloud.base = null;
     let changed = false;
     if (!base) return cloudSet;
-    state.found.forEach(id => { if (!base.has(id) && !cloudSet.has(id)) { cloudSet.add(id); changed = true; } });
+    state.found.forEach(id => { if ((guest || !base.has(id)) && !cloudSet.has(id)) { cloudSet.add(id); changed = true; } });
     base.forEach(id => { if (!state.found.has(id) && cloudSet.delete(id)) changed = true; });
     if (changed) setTimeout(() => cloudPush("mapProgress", { foundIds: [...state.found] }), 0);
     return cloudSet;
@@ -98,12 +122,13 @@ function mergeLocalEdits(cloudSet) {
 
 /** То же для своих меток: list — метки из облака; добавленное, изменённое и удалённое здесь до синхронизации сильнее. */
 function mergeLocalMine(list) {
-    const was = cloud.mine;
+    const guest = localIsGuest(), was = cloud.mine || (guest ? new Map(mineSigns()) : null);
     cloud.mine = null;
-    if (!was) return list;
+    // правки прошлого визита из другого аккаунта (документа отметок могло не быть, и mergeLocalEdits их не отбросил)
+    if (!was || (cloud.baseUid && cloud.baseUid !== cloud.user.uid)) return list;
     const local = new Map(state.markers.filter(m => m.user).map(m => [String(m.id), m])), now = new Map(mineSigns()), out = new Map(list.map(m => [String(m.id), m]));
     let changed = false;
-    now.forEach((sign, id) => { if (was.get(id) !== sign) { out.set(id, local.get(id)); changed = true; } });
+    now.forEach((sign, id) => { if (was.get(id) !== sign || (guest && !out.has(id))) { out.set(id, local.get(id)); changed = true; } });
     was.forEach((_, id) => { if (!now.has(id) && out.delete(id)) changed = true; });
     if (changed) setTimeout(() => saveUserMarkers(), 0);
     return [...out.values()];
@@ -111,8 +136,10 @@ function mergeLocalMine(list) {
 
 function extrasAfterPull() {
     LS.write("bp_cloud_uid", JSON.stringify(cloud.user.uid));
+    LS.write(syncedKey(), JSON.stringify(cloud.user.uid));
+    cloud.mine = null;
     setTimeout(() => { // наложенные правки уже в очереди отправки
-        try { localStorage.removeItem(unsyncedKey()); } catch (e) { /* localStorage недоступен */ }
+        try { localStorage.removeItem(guestKey()); localStorage.removeItem(unsyncedKey()); } catch (e) { /* localStorage недоступен */ }
         cloud.unsynced = 0;
         showCloudState();
     }, 50);
@@ -375,10 +402,15 @@ function setAll(visible) {
     applyVisibility();
 }
 
-const toggleSidebar = () => {
+// e — только от нажатия кнопки: на узком экране запоминаем выбор игрока, чтобы панель не закрывала карту при каждом заходе
+const SIDEBAR_KEY = "bp_sidebar_closed";
+const narrowScreen = () => window.matchMedia("(max-width: 700px)").matches;
+const toggleSidebar = e => {
     const collapsed = document.getElementById("sidebar").classList.toggle("collapsed");
     document.getElementById("sidebar-toggle-btn").textContent = collapsed ? "▶" : "◀";
+    if (e && e.type === "click" && narrowScreen()) LS.write(SIDEBAR_KEY, collapsed ? "1" : "0");
 };
+if (document.getElementById("sidebar") && narrowScreen() && LS.read(SIDEBAR_KEY, 0) === 1 && !document.getElementById("sidebar").classList.contains("collapsed")) toggleSidebar();
 
 // Узкое окно: открытая панель закрывает карту целиком (до 480 px) или оставляет полосу уже окна метки (до 700 px,
 // те же границы в css/map-base.css) — после перехода к метке или району сворачиваем её. Смотрим на ширину, а не на тип устройства.

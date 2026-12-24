@@ -15,3 +15,9 @@ RewriteRule ^ https://broskiplay.ru/%1 [R=301,L]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^(.*[^/])$ https://broskiplay.ru/$1/ [R=301,L]
 </IfModule>
+# Данные карт и базы (метки до 2,3 МБ) — сжатыми; HTML, CSS и JS сжимает nginx Beget
+<IfModule mod_deflate.c>
+<IfModule mod_filter.c>
+AddOutputFilterByType DEFLATE application/json application/manifest+json
+</IfModule>
+</IfModule>

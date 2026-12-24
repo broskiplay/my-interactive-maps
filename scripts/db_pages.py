@@ -321,6 +321,45 @@ def write(p, s):
         f.write(s)
 
 
+def distinct_heads(out):
+    """Записи-тёзки (разные вещи с одним названием): в заголовок и описание добавляется название в оригинале, а если и оно совпало — номер."""
+    pages = {}
+    for dp, _, fs in sorted(os.walk(out)):
+        if "index.html" in fs:
+            p = os.path.join(dp, "index.html")
+            with open(p, encoding="utf-8") as fh:
+                s = fh.read()
+            if 'http-equiv="refresh"' not in s:
+                pages[p] = s
+    changed = {}
+    for rx in (r"<title>(.*?)</title>", r'<meta name="description" content="(.*?)">'):
+        groups = {}
+        for p, s in pages.items():
+            m = re.search(rx, s)
+            if m:
+                groups.setdefault(m.group(1), []).append(p)
+        for value, paths in groups.items():
+            if len(paths) < 2:
+                continue
+            names = {p: m.group(1) if (m := re.search(r'<p class="db-en" lang="en">(.*?)</p>', pages[p])) else "" for p in paths}
+            seen = list(names.values())
+            for i, p in enumerate(sorted(paths), 1):
+                q = names[p] if names[p] and seen.count(names[p]) == 1 else f"вариант {i}"
+                s = changed.get(p, pages[p])
+                if rx.startswith("<title>"):
+                    head, sep, tail = value.removesuffix(" — BroskiPlay").rpartition(" — ")
+                    new = f"{head} ({q}){sep}{tail}" if sep else f"{tail} ({q})"
+                    s = s.replace(f"<title>{value}</title>", f"<title>{new} — BroskiPlay</title>", 1)
+                    s = s.replace(f'<meta property="og:title" content="{value.removesuffix(" — BroskiPlay")}">', f'<meta property="og:title" content="{new}">', 1)
+                else:
+                    new = f"{value} ({q})"
+                    for attr in ('name="description"', 'property="og:description"'):
+                        s = s.replace(f'<meta {attr} content="{value}">', f'<meta {attr} content="{new}">', 1)
+                changed[p] = s
+    for p, s in changed.items():
+        write(p, s)
+
+
 def game_cfg(path):
     return next((c for c in DB if path.startswith(f"db/{c['slug']}/")), None)
 
@@ -1354,7 +1393,7 @@ class Game:
             meta += f", броня {st['armor']:g}"
         facts = [f"цена {r['price']:g}" if r.get("price") else "", f"вес {r['weight']:g}" if r.get("weight") else ""]
         facts = ", ".join(f for f in facts if f)
-        meta += ". " + (desc + " " if desc else "") + (facts[0].upper() + facts[1:] + ". " if facts and not desc else "") + (f"Где найти — {len(r['markers'])} меток на карте." if r["markers"] else "")
+        meta += ". " + (desc + " " if desc else "") + (facts[0].upper() + facts[1:] + ". " if facts and not desc else "") + (f"Где найти — {len(r['markers'])} {plural(len(r['markers']), ('метка', 'метки', 'меток'))} на карте." if r["markers"] else "")
         if len(meta) < 70:
             meta = meta.rstrip() + " Описание и связанные предметы — в базе игры."
         return shell(f"{r['name']} — {self.cfg['short']}", meta.strip()[:300], self.base() + f"items/{r['slug']}/",
@@ -2298,6 +2337,7 @@ class Game:
         shutil.rmtree(os.path.join(out, "books"), ignore_errors=True)
         for sec in self._secs:
             put(os.path.join(out, sec[0], "index.html"), self.section_page(*sec)); n += 1
+        distinct_heads(out)
         if stubs:
             print(f"{self.cfg['slug']}: объединено в общие страницы {stubs} записей (старые адреса — переадресация)")
         return n

@@ -42,6 +42,7 @@ function cat_spec() {
     }
     $name = need_text('cat_name', MAX_NAME, 'Название категории');
     $group = need_text('cat_group', MAX_NAME, 'Группа');
+    if (preg_match('~[<>"`]~', $name . $group)) fail(400, 'cat_name', 'Уберите из названия символы < > "');
     // значок — JSON: имя («castle») или место в атласе ([x, y]), как icon в categories.js игры
     $icon = json_decode(post('cat_icon'), true);
     $ok = is_string($icon) ? preg_match('~^[A-Za-z0-9_.:-]{1,60}$~', $icon) : is_array($icon) && $icon && count($icon) <= 4;

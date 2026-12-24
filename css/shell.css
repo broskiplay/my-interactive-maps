@@ -439,6 +439,7 @@ html[data-shell] body { padding: 0; }
     background: var(--bx-lime); color: var(--bx-on-lime); font: 700 14px var(--bx-font); text-decoration: none;
     transform: translateY(-160%); transition: transform .2s ease;
 }
+button.bx-skip { border: 0; cursor: pointer; }
 .bx-skip:focus-visible { transform: none; outline: 2px solid var(--bx-cyan, #54dcff); outline-offset: 2px; }
 #bx-content:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { .bx-skip { transition: none; } }

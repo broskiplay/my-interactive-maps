@@ -297,3 +297,47 @@ html .cp.db .db-crumbs[aria-label] .db-crumb-cur { padding: 4px 6px; color: var(
   html .cp.db .db-crumbs[aria-label] a { min-height: 30px; padding: 3px 10px; font-size: 12px; }
   html .cp.db .db-crumbs[aria-label] .db-crumb-cur { font-size: 12px; flex: 1 1 8em; min-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* ================= телефон: записи на первом экране =================
+   Баннер низкий, пояснение про варианты — под списком, управление в две строки; кнопки под палец, текст не мельче 12px. */
+@media (max-width: 760px) {
+  html .cp.db:has(.dbc) .db-crumbs[aria-label] { margin: 0 0 8px; }
+  html .cp.db:has(.dbc) .db-crumbs[aria-label] a { min-height: 36px; }
+
+  .cp.db .dbx.dbb { margin: 0 0 10px; }
+  html[data-game] .cp.db .dbb .dbx-in { padding: 14px 30% 14px 14px; }
+  .cp.db .dbb h1 { font-size: 19px; }
+  .cp.db .dbb h1 small { margin-bottom: 6px; font-size: 12px; letter-spacing: .04em; }
+  .cp.db .dbb .dbx-lead { display: none; }
+  .dbx-acts { margin-top: 10px; flex-wrap: nowrap; gap: 8px; }
+  .dbb .dbx-beasts { top: 4px; }
+  .cp.db .dbb .dbx-beasts.dbx-sheet.dbx-sheet { top: 8px; bottom: auto; width: 36%; }
+  .cp.db .dbb .dbx-cap { max-width: 34%; right: 8px; bottom: 8px; font-size: 12px; }
+  .cp.db .dbb .dbx-cap { min-height: 40px; justify-content: center; }
+  html[data-game="gothic"] .cp.db .dbb .dbx-cap { bottom: 8px; }
+  .cp.db .dbb .dbx-cap small { display: none; }
+
+  /* разделы — по-прежнему лента над поиском, пояснение уезжает под список */
+  .dbc { display: flex; flex-direction: column; align-items: stretch; }
+  .dbc-side { display: contents; }
+  .cp.db .dbc .db-tabs { min-width: 0; margin-bottom: 4px; }
+  .cp.db .dbc .db-tabs a { min-height: 44px; }
+  .cp.db .dbc .db-tabs small { font-size: 12px; }
+  .dbc-note { order: 1; margin: 16px 0 0; font-size: 12px; }
+  .db-qbox { margin-bottom: 8px; }
+  .db-qclear { width: 44px; height: 44px; right: 3px; }
+
+  .cp.db .dbc .db-chips { margin-bottom: 6px; padding-bottom: 0; }
+  .cp.db .dbc :is(.db-chips, .db-chips2) button { min-height: 40px; }
+  .cp.db .dbc .db-chips button small { font-size: 12px; }
+
+  .cp.db .dbc .db-tools { margin: 0 0 8px; gap: 6px; }
+  .cp.db .dbc .db-tools :is(.db-onmap, .db-fbtn, .db-freset), .cp.db .dbc .db-tools .db-sort { min-height: 40px; }
+  .cp.db .dbc .db-sortbox { flex: 1 1 0; min-width: 140px; }
+  .cp.db .dbc .db-tools .db-view { flex: 0 0 auto; padding: 0; }
+  .cp.db .dbc .db-view button { min-height: 40px; padding: 0 10px; font-size: 12px; }
+
+  .dbc-head { margin: 0 0 8px; gap: 2px 12px; align-items: center; }
+  .cp.db .dbc .db-showvar { min-height: 40px; }
+  .cp.db .dbc :is(.db-stat, .db-tier, .db-vcount, .db-vbadge), .cp.db .dbc .db-itable th { font-size: 12px; }
+}

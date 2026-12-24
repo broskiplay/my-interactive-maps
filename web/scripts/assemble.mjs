@@ -146,6 +146,16 @@ for (const d of readdirSync(site, { withFileTypes: true })) {
 }
 console.log(`assemble: страницы категорий в каркасе: ${cn}`);
 
+// ---------- стили карт одним файлом ----------
+// Наборы склеены при сборке Next (lib/css-bundle.ts) — переносим их в сайт.
+const bundles = path.join(web, ".next", "bp-css");
+if (!existsSync(bundles)) {
+  console.error("assemble: нет склеенных стилей карт — сначала next build");
+  process.exit(1);
+}
+cpSync(bundles, path.join(site, "css", "bundle"), { recursive: true });
+console.log(`assemble: наборов стилей карт: ${readdirSync(bundles).length}`);
+
 // ---------- проверка состава: служебные файлы в _site — ошибка сборки ----------
 // Ловит то, что могло проскочить мимо белого списка (в т. ч. из web/out): настройки редактора, документацию,
 // скрипты, кэш, файлы окружения. Ошибка останавливает сборку и публикацию (CI).

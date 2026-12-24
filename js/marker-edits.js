@@ -75,6 +75,14 @@
     }
     // Свои категории автора — в CATEGORIES и CAT_BY_KEY игры (js/categories.js), в группу по названию; новая группа — в конец
     let mine = [];
+    // Категории приходят от игроков и из ?preview=, а панель карты вставляет их в HTML без экранирования — чистим здесь, в одном месте
+    const plain = s => String(s == null ? "" : s).replace(/[<>"'`]/g, "");
+    const token = s => typeof s === "string" && /^[\w.:-]{1,60}$/.test(s);
+    const safeCat = c => ({
+        key: c.key, name: plain(c.name), group: plain(c.group), mine: true,
+        color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#4f8fe6", /* sp-ok: цвет категории по умолчанию */
+        icon: token(c.icon) || (Array.isArray(c.icon) && c.icon.every(Number.isFinite)) ? c.icon : ""
+    });
     function placeCats() {
         if (typeof CATEGORIES === "undefined" || typeof CAT_BY_KEY === "undefined") return;
         mine.forEach(c => {
@@ -84,9 +92,9 @@
             g.items.splice(g.items.indexOf(c), 1);
             if (g.mine && !g.items.length) CATEGORIES.splice(CATEGORIES.indexOf(g), 1);
         });
-        mine = cats.filter(c => !CAT_BY_KEY[c.key]).map(c => ({ key: c.key, name: c.name, icon: c.icon, color: c.color, mine: true }));
-        mine.forEach((c, i) => {
-            const title = cats.find(x => x.key === c.key).group;
+        mine = cats.filter(c => token(c.key) && !CAT_BY_KEY[c.key]).map(safeCat);
+        mine.forEach(c => {
+            const title = c.group;
             let g = CATEGORIES.find(x => x.title === title);
             if (!g) { g = { title, items: [], mine: true }; CATEGORIES.push(g); }
             g.items.push(c);
