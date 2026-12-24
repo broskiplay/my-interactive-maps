@@ -1,27 +1,27 @@
-/* План помещения/канализации поверх карты (js/map-plans.js): плашка с названием, этажами и выходом — снизу по центру карты */
-.bp-plan { position: fixed; z-index: 1090; left: calc(var(--bx-rail-w, 0px) + (100vw - var(--bx-rail-w, 0px)) / 2); bottom: calc(var(--bx-dock, 0px) + 18px); transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: calc(100vw - 24px); pointer-events: none; }
+/* План помещения/канализации поверх карты (js/map-plans.js): кнопка с текущим этажом в левом верхнем углу карты (на телефоне — в нижнем), как .bp-floors;
+   по нажатию — название плана и этажи столбиком. Цвета — --sp-* игры. */
+.bp-plan { position: absolute; z-index: 590; /* под раскрытым .bp-floors (600) */ left: 10px; top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
 .bp-plan[hidden] { display: none; }
+.bp-plan.open { z-index: 610; }
 .bp-plan > * { pointer-events: auto; }
-.bp-plan-head, .bp-plan-floors { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 16px; background: var(--sp-glass-sheen), var(--sp-bar-glass);
-    box-shadow: var(--sp-glass-edge), var(--sp-raise); -webkit-backdrop-filter: blur(var(--sp-blur-strong)); backdrop-filter: blur(var(--sp-blur-strong)); }
-.bp-plan-name { padding: 0 10px; font: 600 14px/1.2 Manrope, system-ui, sans-serif; color: var(--sp-text); }
-.bp-plan-floors button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 11px; font: 600 13px/1 Manrope, system-ui, sans-serif; cursor: pointer;
+.bp-plan-toggle, .bp-plan-menu { border-radius: 14px; background: var(--sp-glass-sheen), var(--sp-bar-glass); box-shadow: var(--sp-glass-edge), var(--sp-raise);
+    -webkit-backdrop-filter: blur(var(--sp-blur-strong)); backdrop-filter: blur(var(--sp-blur-strong)); color: var(--sp-text); }
+.bp-plan-toggle { display: flex; align-items: center; gap: 7px; min-width: 64px; max-width: min(280px, calc(100vw - 80px)); height: 44px; padding: 0 12px; border: 0; cursor: pointer;
+    font: 700 14px/1.2 Manrope, system-ui, sans-serif; }
+.bp-plan-toggle svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bp-plan-toggle b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-plan-menu { display: flex; flex-direction: column; gap: 6px; min-width: 150px; max-width: min(280px, calc(100vw - 80px)); max-height: min(60vh, 460px); overflow: auto; padding: 6px; }
+.bp-plan:not(.open) > .bp-plan-menu { display: none; }
+.bp-plan-name { padding: 6px 6px 2px; font: 600 13px/1.3 Manrope, system-ui, sans-serif; overflow-wrap: anywhere; }
+.bp-plan-floors { display: grid; gap: 4px; }
+.bp-plan-floors[hidden] { display: none; }
+.bp-plan-floors button { min-height: 40px; padding: 4px 12px; border: 0; border-radius: 10px; cursor: pointer; font: 600 13px/1.2 Manrope, system-ui, sans-serif;
     color: var(--sp-text); background: var(--bp-chip-glass); box-shadow: var(--bp-chip-edge); transition: background .15s, color .15s; }
 .bp-plan-floors button:hover { background: color-mix(in srgb, var(--sp-tint) 16%, transparent); }
-.bp-plan-floors button { min-width: 48px; padding: 0 12px; }
 .bp-plan-floors button.on { color: var(--text-on-accent); background: var(--sp-accent); box-shadow: none; }
-.bp-short { display: none; }
-.bp-plan-floors[hidden] { display: none; }
 .bp-plan button:focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: 2px; }
 @media (max-width: 680px) {
-    /* на телефоне — сверху, под шапкой: снизу плашка закрывала бы окно метки */
-    .bp-plan { left: 10px; right: 64px; top: calc(var(--bx-top-h, 64px) + 8px); bottom: auto; transform: none; align-items: stretch; max-width: none; gap: 6px; }
-    .bp-plan-head { justify-content: space-between; }
-    .bp-plan-name { flex: 1; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-    .bp-full { display: none; }
-    .bp-short { display: inline; }
-    .bp-plan-floors button { padding: 0 10px; }
-    .bp-plan-floors { overflow-x: auto; scrollbar-width: none; }
-    .bp-plan-floors button { flex: none; min-height: 36px; white-space: nowrap; }
+    /* на телефоне кнопка внизу, меню раскрывается над ней */
+    .bp-plan { top: auto; bottom: calc(var(--bx-dock, 0px) + 86px); flex-direction: column-reverse; }
+    .bp-plan-menu { margin-left: 22px; /* не под язычком сайдбара у левого края */ max-height: 34vh; }
 }

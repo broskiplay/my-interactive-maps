@@ -381,7 +381,7 @@ function initPins() {
     });
     // Подземная метка и метка на этаже: нажатие само открывает план на нужном уровне (камера остаётся на месте)
     // Метка на этаже интерьера открывает план; метка с другого этажа — переключает этаж (как у источника)
-    state.pins.on("click", m => { if (plans && (m.under || m.floor)) plans.reveal(m); if (floors) floors.reveal(m); openMarkerPopup(m); });
+    state.pins.on("click", m => { if (plans) { if (m.under || m.floor) plans.reveal(m); else if (m.fl) plans.close(true); } if (floors) floors.reveal(m); openMarkerPopup(m); });
     // Подсказка с названием метки; на тач-экранах не нужна
     state.pins.on("mouseover", m => { if (m.title && !BPMap.Browser.mobile) state.map.showTip(escapeHtml(m.title), m.pos, pinAnchor(m), "cp-tip"); });
     state.pins.on("mouseout", () => state.map.hideTip());
@@ -807,11 +807,11 @@ MapBoot.start({
     prepare({ markers: data }) {
         state.raw = data;
         state.xlinks = data.xlinks || {};
-        plans = MapPlans.init({ map: state.map, plans: data.plans, base: ASSETS_ROOT, busy: () => state.adding, onChange: () => { state.map.closePopup(); refreshVisibility(); } });
+        plans = MapPlans.init({ map: state.map, plans: data.plans, base: ASSETS_ROOT, busy: () => state.adding, onChange: cur => { state.map.closePopup(); if (floors) floors.suspend(!!cur); refreshVisibility(); } });
         buildRegionLabels(data.labels);
         state.markers = buildBase().concat(loadUserMarkers());
         // этажи — после меток: переключатель показывает, сколько меток на каждом этаже
-        floors = MapFloors.init({ map: state.map, floors: data.floors, base: ASSETS_ROOT, markers: () => state.markers.filter(m => !m.user), onChange: () => { pinSprites.clear(); refreshVisibility(); } });
+        floors = MapFloors.init({ map: state.map, floors: data.floors, base: ASSETS_ROOT, markers: () => state.markers.filter(m => !m.user), busy: () => state.adding, onChange: () => { pinSprites.clear(); refreshVisibility(); } });
         state.loaded = true;
         cloudBase();
         buildMarkers();

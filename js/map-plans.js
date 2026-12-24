@@ -1,4 +1,5 @@
-// Планы помещений и подземелий поверх карты (Silver Palace): картинка этажа с подложкой-затемнением, переключатель этажей, выход.
+// Планы помещений и подземелий поверх карты (Silver Palace, Endfield): картинка этажа с подложкой-затемнением, переключатель этажей, выход.
+// Переключатель свёрнут в кнопку с текущим этажом (один этаж — с названием плана), как .bp-floors в js/map-floors.js.
 // План: { id, name, under, start, floors: [{ name, img, b: [[s, w], [n, e]] }] }. Этажи — в порядке сверху вниз (как в игре).
 // Выход — нажатием по карте мимо этажа или Escape. busy() → true: нажатие сейчас занято другим (ставят метку), этаж не закрывать.
 // MapPlans.init({ map, plans, base, onChange, busy }) → { get, has, active, open(id, { floor, fit }), close, shows(m), reveal(m), caption(m), levels, level, levelOf, text }
@@ -9,9 +10,6 @@
     "use strict";
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-    // «Уровень 3» на телефоне сжимается до «Ур. 3» (CSS), чтобы все четыре уровня канализации помещались в ряд
-    const label = n => /^Уровень /.test(n) ? `<span class="bp-full">Уровень</span><span class="bp-short">Ур.</span> ${esc(n.slice(8))}` : esc(n);
-
     function init(o) {
         const map = o.map, plans = new Map((o.plans || []).map(p => [p.id, p]));
         const overlay = map.addImageOverlay({ dim: 0.82, dimColor: "#05070f" });
@@ -21,12 +19,20 @@
         const bar = document.createElement("div");
         bar.className = "bp-plan";
         bar.hidden = true;
-        bar.innerHTML = `<div class="bp-plan-head"><b class="bp-plan-name"></b></div><div class="bp-plan-floors" role="tablist" aria-label="Этажи"></div>`;
-        (map.getContainer ? map.getContainer().parentElement : document.body).appendChild(bar);
-        const nameEl = bar.querySelector(".bp-plan-name"), floorsEl = bar.querySelector(".bp-plan-floors");
+        bar.innerHTML = `<button type="button" class="bp-plan-toggle" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 10 9 5 9-5"/></svg><b></b></button>
+            <div class="bp-plan-menu"><b class="bp-plan-name"></b><div class="bp-plan-floors" role="tablist" aria-label="Этажи"></div></div>`;
+        (map.getContainer ? map.getContainer() : document.body).appendChild(bar);
+        const nameEl = bar.querySelector(".bp-plan-name"), floorsEl = bar.querySelector(".bp-plan-floors"), toggle = bar.querySelector(".bp-plan-toggle");
+        const setOpen = v => { bar.classList.toggle("open", v); toggle.setAttribute("aria-expanded", v); };
+        toggle.addEventListener("click", () => setOpen(!bar.classList.contains("open")));
+        document.addEventListener("pointerdown", e => { if (!bar.contains(e.target)) setOpen(false); }, true);
+        // меню лежит внутри контейнера карты: нажатия по нему не должны стать нажатием по карте (оно закрывает план)
+        ["click", "dblclick", "contextmenu"].forEach(t => bar.addEventListener(t, e => e.stopPropagation()));
         floorsEl.addEventListener("click", e => {
             const b = e.target.closest("button[data-i]");
-            if (!b || +b.dataset.i === floor) return;
+            if (!b) return;
+            setOpen(false);
+            if (+b.dataset.i === floor) return;
             showFloor(+b.dataset.i);
             if (o.onChange) o.onChange(cur, cur); // на другом этаже — другие метки
         });
@@ -42,6 +48,9 @@
             mask = null;
             img.onload = () => { if (my === token) mask = readMask(img); apply(); }; img.onerror = apply;
             img.src = url(f);
+            const title = cur.floors.length > 1 ? f.name : cur.name;
+            toggle.querySelector("b").textContent = title;
+            toggle.setAttribute("aria-label", cur.floors.length > 1 ? `${cur.name}: ${f.name}` : cur.name);
             floorsEl.querySelectorAll("button").forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i ? "true" : "false"); });
         }
 
@@ -87,8 +96,9 @@
                 if (!was && opt.fit) { const c = map.getCenter(); saved = { c: [c.lat, c.lng], z: map.getZoom() }; }
                 else if (!was) saved = null;
                 cur = p;
+                setOpen(false);
                 nameEl.textContent = p.name;
-                floorsEl.innerHTML = p.floors.length > 1 ? p.floors.map((f, i) => `<button type="button" role="tab" data-i="${i}">${label(f.name)}</button>`).join("") : "";
+                floorsEl.innerHTML = p.floors.length > 1 ? p.floors.map((f, i) => `<button type="button" role="tab" data-i="${i}">${esc(f.name)}</button>`).join("") : "";
                 floorsEl.hidden = p.floors.length < 2;
                 bar.hidden = false;
                 if (baseMax != null && map.setMaxZoom) map.setMaxZoom(baseMax + (p.under ? 1 : 2));
@@ -104,6 +114,7 @@
                 cur = null; token++;
                 overlay.hide();
                 bar.hidden = true;
+                setOpen(false);
                 if (baseMax != null && map.setMaxZoom) map.setMaxZoom(baseMax);
                 if (saved && !stay) map.setView(saved.c, Math.min(saved.z, map.getMaxZoom()), { animate: true });
                 saved = null;
