@@ -377,6 +377,7 @@ html[data-game] #sidebar .bp-keys-link, html[data-game] #sidebar .bp-keys-link:h
     font-family: inherit; font-size: 16px; line-height: 1.4; outline: none;
 }
 @media (min-width: 700px) { .bp-suggest-ta { font-size: 13px; } }
+.bp-suggest-newcat[hidden] { display: none; }
 .bp-suggest-chip {
     display: inline-flex; align-items: center; min-height: 34px; margin: 0 0 8px; padding: 0 14px; border: 0; border-radius: var(--radius-lg);
     background: var(--sp-btn); color: var(--sp-text); box-shadow: var(--sp-btn-sh); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;

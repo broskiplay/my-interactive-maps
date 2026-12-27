@@ -513,7 +513,7 @@
             body: (mine ? `<p class="us-hint">Автор проверит предложение. Если всё верно, метка появится у всех — возможно, с правками.</p>` : "") +
                 `<label class="us-field"><span>Название</span><input type="text" name="title" maxlength="200" required autocomplete="off"></label>` +
                 `<label class="us-field"><span>Описание</span><textarea name="desc" rows="5" maxlength="20000"></textarea></label>` +
-                `<div class="me-pick"><label class="us-field"><span>Категория — из категорий игры или своя</span><select name="cat">${opts}<option value="">＋ Новая категория…</option></select></label>` +
+                `<div class="me-pick"><label class="us-field"><span>Категория — из категорий игры или своя</span><select name="cat"><option value="">＋ Новая категория…</option>${opts}</select></label>` +
                 `<figure class="me-preview" aria-live="polite"><span class="me-pin"></span><figcaption>Так метка будет на карте</figcaption></figure></div>` +
                 levelField(levels) +
                 `<fieldset class="me-cat"><legend>Новая категория — появится в панели</legend>` +
@@ -554,6 +554,7 @@
             }
         });
         const sel = dlg.querySelector('[name="cat"]'), box = dlg.querySelector(".me-cat"), grid = dlg.querySelector(".me-icons"), color = dlg.querySelector('[name="cat_color"]');
+        sel.selectedIndex = 1; // «Новая категория» стоит первой, но по умолчанию выбрана категория игры
         // уровень по умолчанию — тот, что открыт на экране
         const lvlSel = dlg.querySelector('[name="lvl"]');
         if (lvlSel) lvlSel.value = levels.some(l => l.value === floors().level()) ? floors().level() : "0";

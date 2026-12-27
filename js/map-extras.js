@@ -813,9 +813,9 @@
                 `<p class="bp-suggest-login" hidden>Чтобы отправить скриншот, войдите через Google. <button type="button">Войти</button></p></div>` : "") +
             (cur ? `<button type="button" class="bp-suggest-chip bp-suggest-wrongcat" aria-pressed="false">Не та категория</button>` +
                 `<div class="bp-suggest-cat" hidden><p class="bp-suggest-hint">Сейчас: ${esc(cur.name)}. Какая должна быть?</p>` +
-                `<select class="bp-suggest-ta" aria-label="Правильная категория"><option value="">Не знаю</option>` +
+                `<select class="bp-suggest-ta" aria-label="Правильная категория"><option value="+">＋ Новая категория…</option><option value="" selected>Не знаю</option>` +
                 groups.map(g => `<optgroup label="${esc(g.title)}">${g.items.filter(c => c !== cur).map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("")}</optgroup>`).join("") +
-                `</select></div>` : "") +
+                `</select><input type="text" class="bp-suggest-ta bp-suggest-newcat" maxlength="60" placeholder="Название новой категории" aria-label="Название новой категории" hidden></div>` : "") +
             (levels.length ? `<button type="button" class="bp-suggest-chip bp-suggest-wronglvl" aria-pressed="false">Не тот уровень</button>` +
                 `<div class="bp-suggest-lvl" hidden><p class="bp-suggest-hint">Сейчас: ${esc(plans.text(wasLevel))}. На каком уровне метка на самом деле?</p>` +
                 `<select class="bp-suggest-ta" aria-label="Правильный уровень"><option value="">Не знаю</option>` +
@@ -837,7 +837,8 @@
                 $(".bp-suggest-login").hidden = !file || shots.signedIn();
             }
             const needOk = file ? shots.signedIn() && $(".bp-suggest-ok input").checked : true;
-            send.disabled = busy || !needOk || (wrong || wrongCat || wrongLvl ? false : ta.value.trim().length < 3);
+            const unnamed = wrongCat && $(".bp-suggest-cat select").value === "+" && !$(".bp-suggest-newcat").value.trim();
+            send.disabled = busy || !needOk || unnamed || (wrong || wrongCat || wrongLvl ? false : ta.value.trim().length < 3);
         };
         ["keydown", "keypress", "keyup"].forEach(ev => ta.addEventListener(ev, e => e.stopPropagation()));
         ta.addEventListener("input", update);
@@ -881,6 +882,11 @@
                 $(".bp-suggest-cat").hidden = !wrongCat;
                 update();
             });
+            const pick = $(".bp-suggest-cat select"), name = $(".bp-suggest-newcat");
+            pick.addEventListener("change", () => { name.hidden = pick.value !== "+"; if (!name.hidden) name.focus(); update(); });
+            ["keydown", "keypress", "keyup"].forEach(ev => name.addEventListener(ev, e => e.stopPropagation()));
+            name.addEventListener("input", update);
+            name.addEventListener("keydown", e => { if (e.key === "Escape") cancelSuggest(); });
         }
         if (levels.length) {
             const chip = $(".bp-suggest-wronglvl");
@@ -899,7 +905,7 @@
             if (wrong) text = "Неправильное изображение" + (file ? " (приложен скриншот)" : "") + (text ? ". " + text : "");
             if (wrongCat) {
                 const right = $(".bp-suggest-cat select").value;
-                text = `Не та категория: сейчас «${cur.name}»` + (right ? `, должна быть «${right}»` : "") + (text ? ". " + text : "");
+                text = `Не та категория: сейчас «${cur.name}»` + (right === "+" ? `, нужна новая категория «${$(".bp-suggest-newcat").value.trim()}»` : right ? `, должна быть «${right}»` : "") + (text ? ". " + text : "");
             }
             if (wrongLvl) {
                 const right = $(".bp-suggest-lvl select").value;

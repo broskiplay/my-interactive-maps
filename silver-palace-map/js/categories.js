@@ -50,7 +50,8 @@ const CATEGORIES = [
     ] },
     { title: "Посылки и сплетни", items: [
         {"key": "package", "name": "Потерянная посылка", "icon": [896, 0], "color": "#a2703c", "about": "Верните посылку на почту «Воробей» и получите щедрую награду."},
-        {"key": "gossip", "name": "Уличные слухи", "icon": [960, 0], "color": "#4b5670", "hidden": true, "about": "Вывески, объявления и мелочи, которые можно осмотреть на улицах."}
+        {"key": "gossip", "name": "Уличные слухи", "icon": [960, 0], "color": "#4b5670", "hidden": true, "about": "Вывески, объявления и мелочи, которые можно осмотреть на улицах."},
+        {"key": "rumor", "name": "Уличная молва (необ.)", "icon": [0, 704], "color": "#b5852f", "track": false, "hidden": true, "about": "Необязательные находки: в общий прогресс не входят."}
     ] },
     { title: "Материалы", items: [
         {"key": "mistletoe", "name": "Серебряная омела", "icon": [0, 64], "color": "#2f8a55", "hidden": true, "dot": true},
@@ -93,7 +94,7 @@ const CAT_BY_KEY = {};
 CATEGORIES.forEach(g => g.items.forEach(c => { CAT_BY_KEY[c.key] = c; }));
 
 // Цветной спрайт (не маска): значки рисуются как есть
-const ICON_SHEET = { url: "icons.webp?v=7", w: 1024, h: 704, cell: 64 };
+const ICON_SHEET = { url: "icons.webp?v=9", w: 1024, h: 768, cell: 64 };
 const ICON_IMG = new Image();
 ICON_IMG.src = ICON_SHEET.url;
 function iconSvg(icon) {

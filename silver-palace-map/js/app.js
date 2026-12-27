@@ -34,6 +34,12 @@ try { state.hideFound = !!localStorage.getItem("slv_hide_found"); } catch (e) { 
 // Первый запуск: скрыты категории с hidden (унции, еда, материалы, сплетни…); дальше — выбор игрока.
 // Ключ с «2»: состав категорий сменился вместе с источником меток, прежний выбор к нему не подходит
 state.hidden = new Set(LS.read("slv_hidden_cats2", null) ? LS.read("slv_hidden_cats2", []).filter(k => CAT_BY_KEY[k]) : Object.keys(CAT_BY_KEY).filter(k => CAT_BY_KEY[k].hidden));
+// «Уличная молва» выключена по умолчанию и у тех, чей выбор категорий сохранён до её появления (один раз)
+if (!LS.read("slv_rumor_off", null)) {
+    state.hidden.add("rumor");
+    if (LS.read("slv_hidden_cats2", null)) LS.write("slv_hidden_cats2", [...state.hidden]);
+    LS.write("slv_rumor_off", 1);
+}
 LS.write("slv_last_map", state.mapId);
 document.title = "Интерактивная карта Silver Palace — Серебряный дворец — BroskiPlay";
 
@@ -665,12 +671,13 @@ const marks = MapExtras.marks({
 });
 const settings = MapExtras.settingsSync({
     pfx: "slv", cloud: () => cloud, // не "cp": под ним настройки Cyberpunk
-    read: () => ({ hidden: [...state.hidden], hideFound: state.hideFound }),
+    read: () => ({ hidden: [...state.hidden, "v:rumor"], hideFound: state.hideFound }),
     apply: applySettings
 });
 // Выбор категорий и «Скрыть отмеченные», пришедшие с другого устройства
 function applySettings(s) {
     state.hidden = new Set(s.hidden.filter(k => CAT_BY_KEY[k]));
+    if (!s.hidden.includes("v:rumor")) state.hidden.add("rumor");
     state.hideFound = s.hideFound;
     try { localStorage.setItem("slv_hide_found", state.hideFound ? "1" : ""); } catch (e) { /* localStorage недоступен */ }
     const b = document.getElementById("hide-found-btn");
